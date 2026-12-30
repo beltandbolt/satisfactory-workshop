@@ -1669,4 +1669,10 @@ const DE = {
 "Renommer ou supprimer":"Umbenennen oder löschen",
 "Équipement de « {} »":"Ausrüstung von „{}“",
 "{} usines":"{} Fabriken",
+"Filons déjà exploités":"Bereits genutzte Vorkommen",
+"Bâtir une usine ici ne réserve aucun filon : l’application ignore lequel vous avez choisi. Pour le lui dire, touchez le filon, puis « Marquer exploité ». Facultatif, comme la plupart des bonnes habitudes.":"Eine hier gebaute Fabrik belegt kein Vorkommen: Die App weiß nicht, welches Sie gewählt haben. Tippen Sie dazu auf das Vorkommen und dann auf „Als genutzt markieren“. Freiwillig, wie die meisten guten Gewohnheiten.",
+"Toucher un filon":"Vorkommen antippen",
+"Sa fiche s’ouvre":"Sein Datenblatt öffnet sich",
+"Il n’est plus proposé comme le plus proche":"Wird nicht mehr als nächstes vorgeschlagen",
+"Les filons ne sont jamais marqués automatiquement : vous seul savez lesquels vous exploitez.":"Vorkommen werden nie automatisch markiert: Nur Sie wissen, welche Sie nutzen.",
 };

@@ -1669,4 +1669,10 @@ const RU = {
 "Renommer ou supprimer":"Переименовать или удалить",
 "Équipement de « {} »":"Оборудование: «{}»",
 "{} usines":"Заводов: {}",
+"Filons déjà exploités":"Уже занятые месторождения",
+"Bâtir une usine ici ne réserve aucun filon : l’application ignore lequel vous avez choisi. Pour le lui dire, touchez le filon, puis « Marquer exploité ». Facultatif, comme la plupart des bonnes habitudes.":"Постройка завода здесь не занимает месторождение: приложение не знает, какое вы выбрали. Чтобы указать его, коснитесь месторождения, затем «Отметить занятым». Необязательно, как и большинство хороших привычек.",
+"Toucher un filon":"Коснуться месторождения",
+"Sa fiche s’ouvre":"Откроется его карточка",
+"Il n’est plus proposé comme le plus proche":"Больше не предлагается как ближайшее",
+"Les filons ne sont jamais marqués automatiquement : vous seul savez lesquels vous exploitez.":"Месторождения никогда не отмечаются автоматически: только вы знаете, какие используете.",
 };

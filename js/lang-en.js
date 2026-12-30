@@ -1425,6 +1425,12 @@ const EN = {
 "Renommer ou supprimer":"Rename or delete",
 "Équipement de « {} »":"Equipment of “{}”",
 "{} usines":"{} factories",
+"Filons déjà exploités":"Nodes already in use",
+"Bâtir une usine ici ne réserve aucun filon : l’application ignore lequel vous avez choisi. Pour le lui dire, touchez le filon, puis « Marquer exploité ». Facultatif, comme la plupart des bonnes habitudes.":"Building a factory here does not claim any node: the app cannot know which one you picked. To record it, tap the node, then “Mark as in use”. Optional, like most good habits.",
+"Toucher un filon":"Tap a node",
+"Sa fiche s’ouvre":"Its record opens",
+"Il n’est plus proposé comme le plus proche":"No longer suggested as the closest",
+"Les filons ne sont jamais marqués automatiquement : vous seul savez lesquels vous exploitez.":"Nodes are never marked automatically: only you know which ones you use.",
 };
 // Noms des jalons : les données du jeu sont en anglais, voici leur version française.
 const FR = {

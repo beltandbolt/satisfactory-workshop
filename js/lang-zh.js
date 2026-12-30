@@ -1669,4 +1669,10 @@ const ZH = {
 "Renommer ou supprimer":"重命名或删除",
 "Équipement de « {} »":"“{}”的设备",
 "{} usines":"{} 座工厂",
+"Filons déjà exploités":"已在使用的矿点",
+"Bâtir une usine ici ne réserve aucun filon : l’application ignore lequel vous avez choisi. Pour le lui dire, touchez le filon, puis « Marquer exploité ». Facultatif, comme la plupart des bonnes habitudes.":"在这里建造工厂不会占用任何矿点：应用无法知道您选了哪一个。要记录它，请点按矿点，然后选择“标记为已使用”。可选，正如大多数好习惯。",
+"Toucher un filon":"点按矿点",
+"Sa fiche s’ouvre":"打开它的资料卡",
+"Il n’est plus proposé comme le plus proche":"不再被建议为最近的矿点",
+"Les filons ne sont jamais marqués automatiquement : vous seul savez lesquels vous exploitez.":"矿点绝不会自动标记：只有您知道自己在用哪些。",
 };

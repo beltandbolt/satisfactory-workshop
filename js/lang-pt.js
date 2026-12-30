@@ -1669,4 +1669,10 @@ const PT = {
 "Renommer ou supprimer":"Renomear ou excluir",
 "Équipement de « {} »":"Equipamento de “{}”",
 "{} usines":"{} fábricas",
+"Filons déjà exploités":"Nós já em uso",
+"Bâtir une usine ici ne réserve aucun filon : l’application ignore lequel vous avez choisi. Pour le lui dire, touchez le filon, puis « Marquer exploité ». Facultatif, comme la plupart des bonnes habitudes.":"Construir uma fábrica aqui não reserva nenhum nó: o aplicativo não sabe qual você escolheu. Para informar, toque no nó e depois em “Marcar em uso”. Opcional, como a maioria dos bons hábitos.",
+"Toucher un filon":"Tocar em um nó",
+"Sa fiche s’ouvre":"A ficha dele se abre",
+"Il n’est plus proposé comme le plus proche":"Deixa de ser sugerido como o mais próximo",
+"Les filons ne sont jamais marqués automatiquement : vous seul savez lesquels vous exploitez.":"Os nós nunca são marcados automaticamente: só você sabe quais explora.",
 };
