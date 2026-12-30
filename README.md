@@ -4,7 +4,15 @@
 
 A free, unofficial factory planner for Satisfactory that feels like a village editor. Pick a part, and the whole factory is worked out, placed and connected for you. Made for tablets in landscape first; works on phones and computers.
 
-![A Modular Frame factory, built automatically](docs/factory.webp)
+**1. Say what you want.** A part and a rate, a power plant, or a complete phase: the machines, ores and power are worked out as you type.
+
+![The "New factory" window: 20 computers per minute](docs/calculator.webp)
+
+**2. The factory builds itself.** The same 20 computers per minute: 123 buildings placed and connected, belts in grey and pipes in blue.
+
+![A computer factory, built automatically](docs/factory.webp)
+
+**3. Follow your game.** Progress, base, map and codex.
 
 | | |
 |---|---|
@@ -85,6 +93,7 @@ Still without a picture: the Flying Crab and one steel window, which show their 
 - **Resource positions**: [rockfactory/satisfactory-logistics](https://github.com/rockfactory/satisfactory-logistics), MIT © 2024 Leonardo Ascione, from [Hirashi3630/satisfactory_node_heatmap](https://github.com/Hirashi3630/satisfactory_node_heatmap) (MIT).
 - **Small deposits, spawn points and hazards**: read from the game levels by SatisfactoryMapRenderer (MIT code; the data is © Coffee Stain Studios). Spawn points match Albis0/ficsit_planner. What deposits hold, and where crab hatchers stand, comes from public save files (`tools/build-deposits.py`).
 - **Codex**: the game's own Docs file (Satisfactory 1.2, © Coffee Stain Studios), copy published by [satisfactory-factories/application](https://github.com/satisfactory-factories/application). Official German names through SatisFacts; Chinese equipment names from [factoriolab](https://github.com/factoriolab/factoriolab) (MIT). Other names stay in English until a Docs file of that language is given to `tools/build-codex.js` (in the game folder: `CommunityResources/Docs`).
+- **Creature attacks and weak points**: written for this project, from the official patch notes, the game's Docs file and what players agree on. No health or damage figures, because sources disagree.
 - **Android font**: Saira Semi Condensed (SIL OFL).
 
 Fan project, not affiliated with Coffee Stain Studios. Satisfactory and its trademarks belong to them.

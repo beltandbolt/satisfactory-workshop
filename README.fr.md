@@ -4,7 +4,15 @@
 
 Un planificateur d'usines gratuit et non officiel pour Satisfactory, façon éditeur de village. Choisissez une pièce : l'usine entière est calculée, posée et reliée pour vous. Pensé d'abord pour la tablette en paysage ; marche aussi sur téléphone et ordinateur.
 
-![Une usine de cadres modulaires, bâtie automatiquement](docs/factory.webp)
+**1. Dites ce que vous voulez.** Une pièce et un débit, une centrale ou une phase complète : machines, minerais et courant se calculent à mesure.
+
+![La fenêtre « Nouvelle usine » : 20 ordinateurs par minute](docs/calculator.webp)
+
+**2. L'usine se bâtit seule.** Les mêmes 20 ordinateurs par minute : 123 bâtiments posés et reliés, convoyeurs en gris et tuyaux en bleu.
+
+![Une usine d'ordinateurs, bâtie automatiquement](docs/factory.webp)
+
+**3. Suivez votre partie.** Progression, base, carte et codex.
 
 | | |
 |---|---|
@@ -85,6 +93,7 @@ Encore sans image : le crabe volant et une fenêtre en acier, qui montrent leurs
 - **Positions des ressources** : [rockfactory/satisfactory-logistics](https://github.com/rockfactory/satisfactory-logistics), MIT © 2024 Leonardo Ascione, issues de [Hirashi3630/satisfactory_node_heatmap](https://github.com/Hirashi3630/satisfactory_node_heatmap) (MIT).
 - **Petits gisements, points d'apparition et dangers** : lus dans les niveaux du jeu par SatisfactoryMapRenderer (code MIT ; les données sont © Coffee Stain Studios). Les points d'apparition concordent avec Albis0/ficsit_planner. Le contenu des gisements et la place des nids de crabes viennent de sauvegardes publiques (`tools/build-deposits.py`).
 - **Codex** : fichier Docs du jeu (Satisfactory 1.2, © Coffee Stain Studios), copie publiée par [satisfactory-factories/application](https://github.com/satisfactory-factories/application). Noms allemands officiels par SatisFacts ; noms chinois de l'équipement par [factoriolab](https://github.com/factoriolab/factoriolab) (MIT). Les autres noms restent en anglais tant que le fichier Docs de la langue n'est pas donné à `tools/build-codex.js` (dans le dossier du jeu : `CommunityResources/Docs`).
+- **Attaques et points faibles des créatures** : rédigés pour ce projet, d'après les notes de version officielles, le fichier Docs du jeu et ce sur quoi les joueurs s'accordent. Aucun chiffre de vie ni de dégâts, car les sources se contredisent.
 - **Police Android** : Saira Semi Condensed (SIL OFL).
 
 Projet de fan, sans lien avec Coffee Stain Studios. Satisfactory et ses marques leur appartiennent.

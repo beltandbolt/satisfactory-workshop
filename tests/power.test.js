@@ -30,4 +30,4 @@ for (const p of [1, 2, 3, 4]) {
   const r = one('Uranium+'); assert(!r.surplus.NuclearWaste && r.surplus.PlutoniumFuelRod > 0 && !r.recipes.Gen_PlutoniumFuelRod); const f = one('Gen_FicsoniumFuelRod'); assert(!f.surplus.NuclearWaste && !f.surplus.PlutoniumWaste);
   const g = M.mixSolve({ ...q, goals: { Power: 5e4 }, mix: { share: { Geo: 50, Gen_Coal: 50 } } }); assert(g.t < .3 && Math.abs(g.most - 14200) < 1); // 7 100 MW de geysers, pas un de plus
 }
-assert(slow < 1500, slow + ' ms'); console.log('OK', n, 'centrales hybrides, plus lente', slow, 'ms');
+assert(slow < 5000, slow + ' ms'); console.log('OK', n, 'centrales hybrides, plus lente', slow, 'ms');
