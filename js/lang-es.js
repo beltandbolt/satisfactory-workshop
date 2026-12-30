@@ -1,5 +1,13 @@
 // Español. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const ES = {
+"La carte révèle toutes les ressources, les biomes et les objets cachés. Pour un nouveau pionnier, la découverte fait partie du contrat : sa consultation est déconseillée.":"El mapa revela todos los recursos, biomas y objetos ocultos. Para un nuevo pionero, descubrir forma parte del contrato: no se recomienda consultarlo.",
+"Carte masquée":"Mapa oculto",
+"Avertissement":"Advertencia",
+"Elle reste masquée pour préserver la découverte. Cette décision se modifie ici ou dans les Réglages.":"Sigue oculto para preservar el descubrimiento. Esta decisión se cambia aquí o en Ajustes.",
+"Garder la surprise":"Mantener la sorpresa",
+"Montrer la carte":"Mostrar el mapa",
+"Masquer la carte":"Ocultar el mapa",
+"Pour découvrir le monde par vous-même, sans révélations":"Para descubrir el mundo por cuenta propia, sin spoilers",
 "Bienvenue dans le programme « Save The Day ». Cinq sections. Veuillez les mémoriser.":"Le damos la bienvenida al programa «Save The Day». Cinco secciones. Se ruega memorizarlas.",
 "Voici l’Usine. C’est ici que tout se conçoit : une pièce est demandée, la chaîne complète est calculée, puis vous la construisez.":"Esta es la Fábrica. Aquí se diseña todo: se pide una pieza, se calcula la cadena completa y después se construye.",
 "Changer de section":"Cambiar de sección",

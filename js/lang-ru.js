@@ -1,5 +1,13 @@
 // Русский. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const RU = {
+"La carte révèle toutes les ressources, les biomes et les objets cachés. Pour un nouveau pionnier, la découverte fait partie du contrat : sa consultation est déconseillée.":"Карта раскрывает все ресурсы, биомы и спрятанные предметы. Для нового пионера открытия входят в контракт: смотреть её не рекомендуется.",
+"Carte masquée":"Карта скрыта",
+"Avertissement":"Предупреждение",
+"Elle reste masquée pour préserver la découverte. Cette décision se modifie ici ou dans les Réglages.":"Она скрыта, чтобы сохранить радость открытий. Решение можно изменить здесь или в настройках.",
+"Garder la surprise":"Сохранить интригу",
+"Montrer la carte":"Показать карту",
+"Masquer la carte":"Скрыть карту",
+"Pour découvrir le monde par vous-même, sans révélations":"Чтобы открывать мир самостоятельно, без спойлеров",
 "Bienvenue dans le programme « Save The Day ». Cinq sections. Veuillez les mémoriser.":"Добро пожаловать в программу «Save The Day». Пять разделов. Просьба запомнить.",
 "Voici l’Usine. C’est ici que tout se conçoit : une pièce est demandée, la chaîne complète est calculée, puis vous la construisez.":"Это Завод. Здесь всё проектируется: запрашивается деталь, рассчитывается вся цепочка, затем вы её строите.",
 "Changer de section":"Сменить раздел",

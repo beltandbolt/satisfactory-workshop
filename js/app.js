@@ -427,6 +427,7 @@ function settings() {
   <h3>${_`Apparence`}</h3>${seg('s-theme', [['light', _`Clair`], ['dark', _`Sombre`], ['auto', _`Automatique`]], s.theme)}
 ${matchMedia('(hover:hover)').matches ? `<h3>${_`Son au survol de la souris`}</h3>${seg('s-snd', [[0, _`Aucun son`], [1, _`Très léger`], [2, _`Léger`]], +s.snd)}` : ''}
   <h3>${_`Partie`}</h3><button class="li go" data-act="games"><div><b>${esc(gname())}</b><small>${_`Changer de partie ou en commencer une autre`}</small></div></button>
+  <h3>${_`Carte`}</h3><button class="sw${S.me.map === 0 ? ' on' : ''}" data-act="s-map" aria-pressed="${S.me.map === 0}"><span>${_`Masquer la carte`}<small>${_`Pour découvrir le monde par vous-même, sans révélations`}</small></span></button>
   <h3>${_`Mon équipement`}</h3>${gear()}
   <h3>${_`Aide`}</h3><div class="bts" style="margin:0 0 8px"><button class="bt" data-act="h-visit">${_`Tutoriel`}</button><button class="bt" data-act="h-again">${_`Refaire les questions de départ`}</button></div><button class="sw${s.tips ? ' on' : ''}" data-act="s-tips"><span>${_`Afficher les conseils`}<small>${_`Une ligne en haut du terrain te dit quoi faire ensuite`}</small></span></button>
   <h3>${_`Recettes`}</h3><div id="wk">${wikiBox()}</div>
@@ -584,6 +585,7 @@ const A = {
   haul: d => { shut(); Object.assign(S.tr, { item: d.i, rate: Math.max(1, Math.round(d.q)) }); go('transport'); },
   undo: () => { if (undo.length) { redo.push(snap()); restore(undo.pop()); save(); render(); } }, redo: () => { if (redo.length) { undo.push(snap()); restore(redo.pop()); save(); render(); } },
   tidy: () => { if (P.nodes.length) { act(() => { P.h = land(); autolink(P); tidy(P); }); fit(); } }, cat: d => { cat = d.v; dq = $('#q-dock').value = ''; $('#catm').hidden = true; dock(); $('#tray').scrollTo(0, 0); },
+  's-map': () => { S.me.map = S.me.map === 0 ? 1 : 0; local(); if (S.view === 'map') App.show.map(); settings(); },
   's-snd': d => { S.set.snd = +d.v; local(); App.tick?.(); settings(); },
   'wk-go': () => { wkMsg = _`Vérification…`; $('#wk').innerHTML = wikiBox(); wikiGo(true); }, 'wk-use': () => { WIKI.apply(); local(); location.reload(); },
   lock: () => { S.set.lock = !S.set.lock; local(); render(); },

@@ -1,5 +1,13 @@
 // 简体中文. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const ZH = {
+"La carte révèle toutes les ressources, les biomes et les objets cachés. Pour un nouveau pionnier, la découverte fait partie du contrat : sa consultation est déconseillée.":"地图会揭示所有资源、生态区和隐藏物品。对新先锋而言，探索是合同的一部分：不建议查看。",
+"Carte masquée":"地图已隐藏",
+"Avertissement":"警告",
+"Elle reste masquée pour préserver la découverte. Cette décision se modifie ici ou dans les Réglages.":"地图保持隐藏，以保留探索乐趣。可在此处或设置中更改。",
+"Garder la surprise":"保留惊喜",
+"Montrer la carte":"显示地图",
+"Masquer la carte":"隐藏地图",
+"Pour découvrir le monde par vous-même, sans révélations":"自行探索世界，避免剧透",
 "Bienvenue dans le programme « Save The Day ». Cinq sections. Veuillez les mémoriser.":"欢迎加入“Save The Day”计划。共五个区域。请牢记。",
 "Voici l’Usine. C’est ici que tout se conçoit : une pièce est demandée, la chaîne complète est calculée, puis vous la construisez.":"这里是工厂。一切都在此设计：提出所需零件，计算整条产线，然后由您建造。",
 "Changer de section":"切换区域",

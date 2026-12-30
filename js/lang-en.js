@@ -1,5 +1,13 @@
 // English interface. Keys are the French sentences used in the code; {} marks a value, {0} {1} reorder them.
 const EN = {
+"La carte révèle toutes les ressources, les biomes et les objets cachés. Pour un nouveau pionnier, la découverte fait partie du contrat : sa consultation est déconseillée.":"The map reveals every resource, biome and hidden item. For a new pioneer, discovery is part of the contract: viewing it is not recommended.",
+"Carte masquée":"Map hidden",
+"Avertissement":"Warning",
+"Elle reste masquée pour préserver la découverte. Cette décision se modifie ici ou dans les Réglages.":"It stays hidden to preserve discovery. This decision can be changed here or in Settings.",
+"Garder la surprise":"Keep the surprise",
+"Montrer la carte":"Show the map",
+"Masquer la carte":"Hide the map",
+"Pour découvrir le monde par vous-même, sans révélations":"To discover the world on your own, without spoilers",
 "Bienvenue dans le programme « Save The Day ». Cinq sections. Veuillez les mémoriser.":"Welcome to the “Save The Day” program. Five sections. Please memorise them.",
 "Voici l’Usine. C’est ici que tout se conçoit : une pièce est demandée, la chaîne complète est calculée, puis vous la construisez.":"This is the Factory. Everything is designed here: a part is requested, the whole chain is calculated, then you build it.",
 "Changer de section":"Switch section",

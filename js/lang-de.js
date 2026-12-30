@@ -1,5 +1,13 @@
 // Deutsch. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const DE = {
+"La carte révèle toutes les ressources, les biomes et les objets cachés. Pour un nouveau pionnier, la découverte fait partie du contrat : sa consultation est déconseillée.":"Die Karte verrät alle Ressourcen, Biome und versteckten Gegenstände. Für neue Pioniere gehört das Entdecken zum Vertrag: Vom Ansehen wird abgeraten.",
+"Carte masquée":"Karte ausgeblendet",
+"Avertissement":"Warnung",
+"Elle reste masquée pour préserver la découverte. Cette décision se modifie ici ou dans les Réglages.":"Sie bleibt ausgeblendet, um das Entdecken zu bewahren. Änderbar hier oder in den Einstellungen.",
+"Garder la surprise":"Überraschung bewahren",
+"Montrer la carte":"Karte zeigen",
+"Masquer la carte":"Karte ausblenden",
+"Pour découvrir le monde par vous-même, sans révélations":"Um die Welt selbst zu entdecken, ohne Spoiler",
 "Bienvenue dans le programme « Save The Day ». Cinq sections. Veuillez les mémoriser.":"Willkommen im Programm „Save The Day“. Fünf Bereiche. Bitte einprägen.",
 "Voici l’Usine. C’est ici que tout se conçoit : une pièce est demandée, la chaîne complète est calculée, puis vous la construisez.":"Das ist die Fabrik. Hier wird alles entworfen: Ein Teil wird angefordert, die ganze Kette berechnet, dann wird gebaut.",
 "Changer de section":"Bereich wechseln",
