@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Images du codex (img/cx/*.webp, 96 px) à partir des icônes du jeu publiées par des projets de fans, dans l'ordre de préférence.
-Usage : python3 -I tools/build-codex-pics.py <SatisfactoryMapRenderer/gamedata/icons> <ErpForFactoryGames/.assets/icons/items> <SatisFacts/assets/icons>
+"""Images du codex, une par une (96 px), à partir des icônes du jeu publiées par des projets de fans, dans l'ordre de préférence.
+Usage : python3 -I tools/build-codex-pics.py <SatisfactoryMapRenderer/gamedata/icons> <ErpForFactoryGames/.assets/icons/items> <SatisFacts/assets/icons> <dossier de sortie>, puis tools/build-codex-sheets.py
 Les objets qui ont déjà une image dans img/ ne sont pas repris. Les absents sont listés : le codex les montre dans une case neutre."""
 import json, os, re, subprocess, sys
 from PIL import Image
-root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); out = os.path.join(root, 'img/cx'); os.makedirs(out, exist_ok=True)
+root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); out = sys.argv.pop(); os.makedirs(out, exist_ok=True)
 D = json.loads(subprocess.run(['node', '-e', 'const C=require(process.argv[1]);console.log(JSON.stringify({I:Object.keys(C.I),B:Object.entries(C.B).flatMap(([k,e])=>[k,...(e[4]||[]).map(v=>v[0])])}))', os.path.join(root, 'js/codex-data.js')], capture_output=True, text=True, check=True).stdout)
 have = set(json.loads('[' + re.search(r'GAMEPICS = new Set\(\[(.*?)\]\)', open(os.path.join(root, 'js/pics.js'), encoding='utf-8').read()).group(1) + ']'))
 ALIAS = {'Trinket_AirFreshener': 'Trinket_AirFrechener', 'Skin_Buildgun_Camo': 'Skin_Buildgun_Cammo', 'CandyCaneBasher': 'EquipmentDescriptorCandyCane', 'PortableMiner': 'ItemDescriptorPortableMiner'} # orthographe des fichiers du jeu
