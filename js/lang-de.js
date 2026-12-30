@@ -1736,4 +1736,5 @@ const DE = {
 "Sa fiche s’ouvre":"Sein Datenblatt öffnet sich",
 "Il n’est plus proposé comme le plus proche":"Wird nicht mehr als nächstes vorgeschlagen",
 "Les filons ne sont jamais marqués automatiquement : vous seul savez lesquels vous exploitez.":"Vorkommen werden nie automatisch markiert: Nur Sie wissen, welche Sie nutzen.",
+"Une seule source suffit à cette puissance. Demandez davantage, ou réglez les parts vous-même.":"Für diese Leistung genügt eine einzige Quelle. Fordern Sie mehr an oder legen Sie die Anteile selbst fest.",
 };

@@ -1736,4 +1736,5 @@ const RU = {
 "Sa fiche s’ouvre":"Откроется его карточка",
 "Il n’est plus proposé comme le plus proche":"Больше не предлагается как ближайшее",
 "Les filons ne sont jamais marqués automatiquement : vous seul savez lesquels vous exploitez.":"Месторождения никогда не отмечаются автоматически: только вы знаете, какие используете.",
+"Une seule source suffit à cette puissance. Demandez davantage, ou réglez les parts vous-même.":"Для такой мощности хватает одного источника. Запросите больше или задайте доли сами.",
 };

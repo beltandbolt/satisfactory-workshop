@@ -1736,4 +1736,5 @@ const ES = {
 "Sa fiche s’ouvre":"Se abre su ficha",
 "Il n’est plus proposé comme le plus proche":"Deja de proponerse como el más cercano",
 "Les filons ne sont jamais marqués automatiquement : vous seul savez lesquels vous exploitez.":"Los nodos nunca se marcan automáticamente: solo usted sabe cuáles explota.",
+"Une seule source suffit à cette puissance. Demandez davantage, ou réglez les parts vous-même.":"Una sola fuente basta para esta potencia. Pida más o ajuste las partes usted mismo.",
 };

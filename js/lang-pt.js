@@ -1736,4 +1736,5 @@ const PT = {
 "Sa fiche s’ouvre":"A ficha dele se abre",
 "Il n’est plus proposé comme le plus proche":"Deixa de ser sugerido como o mais próximo",
 "Les filons ne sont jamais marqués automatiquement : vous seul savez lesquels vous exploitez.":"Os nós nunca são marcados automaticamente: só você sabe quais explora.",
+"Une seule source suffit à cette puissance. Demandez davantage, ou réglez les parts vous-même.":"Uma única fonte basta para esta potência. Peça mais ou ajuste as partes manualmente.",
 };
