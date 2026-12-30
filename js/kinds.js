@@ -63,8 +63,9 @@ App.kindFor = o => { if (o.kind) return App.setKind(o.kind); if ('want' in o) Ap
 App.kindBar = c => `<div class="k3"><h3>${_`Que voulez-vous bâtir ?`}</h3><div role="group">${[['part', icon('IronPlateReinforced'), _`Une pièce`, _`N’importe laquelle, à votre rythme`], ['power', icon('Power'), _`Une centrale électrique`, _`Du courant, avec votre combustible`], ['phase', App.phaseIcon(0), _`Une phase complète`, _`Tout ce qu’exige une phase, de 1 à 5`]].map(([k, i, t, d]) => `<button class="pickc big${c.kind === k ? ' on' : ''}" data-act="nu-go" data-v="${k}" aria-pressed="${c.kind === k}">${i}<span><b>${t}</b><small>${d}</small></span>${c.kind === k ? CHECK : ''}</button>`).join('')}</div></div>`;
 // Une centrale prête à bâtir : hybride dès que deux sources sont débloquées. mix : le dosage d'un plan déjà calculé.
 // Le dosage du plan planète ne vaut que si toutes ses sources sont débloquées et que la carte suit ; sinon, le dosage conseillé.
-const able = (u, mix) => { const ok = sources(); if (!Object.keys(mix).every(id => ok.includes(id))) return false; const s = mixSolve(App.mixReq({ rate: u, mode: 'rate', mix }, {})); return s.ok && s.t > .999; };
-const plant = App.plant = (u, mix) => { if (u && mix && !able(u, mix)) mix = null; App.setKind('power', { gen: firstFuel(), mix: mix || null, rec: {}, cut: 0 }); if (u) power(u); show(); };
+// S'il manque un rien de minerai pour la dernière centrale, elle garde le dosage et sort un peu moins : changer de combustible viderait un autre filon.
+const able = (u, mix) => { const ok = sources(); if (!Object.keys(mix).every(id => ok.includes(id))) return 0; const s = mixSolve(App.mixReq({ rate: u, mode: 'rate', mix }, {})); return !s.ok || s.t < .8 ? 0 : s.t > .999 ? u : Math.floor(s.most); };
+const plant = App.plant = (u, mix) => { if (u && mix) { const v = able(u, mix); v ? u = v : mix = null; } App.setKind('power', { gen: firstFuel(), mix: mix || null, rec: {}, cut: 0 }); if (u) power(u); show(); };
 const show = () => App.setCalc({}), power = u => { App.toRate(); if (u) S.calc.rate = u; };
 Object.assign(A, {
   calc: () => { App.setKind('part'); show(); }, // « Bâtir pour moi »
