@@ -14,7 +14,7 @@ const group = i => NODES[i][5] < 0 ? [i] : NODES.map((n, k) => k).filter(k => NO
 const shown = n => !M.hide.includes(KEY(n)) && M.pur[n[1]];
 
 const page = $('#map');
-page.innerHTML = '<canvas id="m3"></canvas><canvas id="mc" tabindex="0"></canvas><aside id="leg"></aside><button id="legb" data-act="m-leg"></button><div id="mcard" hidden></div><div id="mtop" hidden></div><div id="mzoom"><button data-act="m-north" id="mnorth"><svg viewBox="0 0 40 40"><path d="M20 4l7 16H13z" fill="#e2503f"/><path d="M20 36l7-16H13z" fill="#e8eaec"/></svg></button><button data-act="m-tilt" id="mtilt"></button><button data-act="m-under" id="munder"></button><button data-act="m-in">+</button><button data-act="m-out">−</button></div>';
+page.innerHTML = '<canvas id="m3"></canvas><canvas id="mc" tabindex="0"></canvas><aside id="leg"></aside><button id="legb" data-act="m-leg"></button><div id="mcard" hidden></div><div id="mtop" hidden></div><div id="mzoom"><button data-act="m-north" id="mnorth"><svg viewBox="0 0 40 40"><path d="M20 4l7 16H13z" fill="#e2503f"/><path d="M20 36l7-16H13z" fill="#e8eaec"/></svg></button><button data-act="m-tilt" id="mtilt"></button><button data-act="m-under" id="munder"></button><button data-act="m-home" id="mhome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 12l9-8 9 8M6 10v10h12V10"/></svg></button><button data-act="m-in">+</button><button data-act="m-out">−</button></div>';
 cv = $('#mc'); cx = cv.getContext('2d');
 gc = $('#m3');
 
@@ -33,10 +33,15 @@ const GEY = '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" vi
 const icn = k => { const i = k.replace('*', ''); return i === 'Geyser' ? `<img class="ic" alt="" src="data:image/svg+xml,${encodeURIComponent(GEY)}">` : FIND[i]?.[1] ? `<i class="ltr" style="background:${FIND[i][1]}">${FIND[i][2]}</i>` : icon(FIND[i]?.[0] || i); };
 
 const cam = () => V.cam, sc = () => V.scale(cam().d), P2 = (x, y, z) => V.project(x, y, z);
-function home() { Object.assign(cam(), { x: 520, y: land() ? 60 : 200, yaw: 0, tilt: V.gl ? (land() ? 58 : 66) * Math.PI / 180 : Math.PI / 2, d: 1, focus: undefined }); const w = cv.clientWidth, h = cv.clientHeight, l = land() && legend ? $('#leg').offsetWidth : 0; cam().d = Math.max(V.scale(1) * 7700 / (w - l), V.scale(1) * 6300 / h * (V.gl ? .95 : 1.05)); V.limit(); if (l) { const g = V.plane(w / 2 - l / 2, h / 2); if (g) { cam().x += g[0] - cam().x; } } cam().z = 0; V.limit(); }
+function home() {
+  const w = cv.clientWidth, h = cv.clientHeight, l = land() && legend ? $('#leg').offsetWidth : 0;
+  if (!three()) { const X = NODES.map(n => n[2]), Y = NODES.map(n => n[3]), a = Math.min(...X) - 420, b = Math.max(...X) + 420, c = Math.min(...Y) - 420, d = Math.max(...Y) + 420, k = V.scale(1), D = Math.max(k * (b - a) / (w - l), k * (d - c) / (h - (land() ? 10 : 130))); Object.assign(cam(), { x: (a + b) / 2 - l / 2 * D / k, y: (c + d) / 2, z: 0, yaw: 0, tilt: Math.PI / 2, d: D, focus: undefined }); return V.limit(); }
+  Object.assign(cam(), { x: 520, y: land() ? 60 : 200, yaw: 0, tilt: (land() ? 58 : 66) * Math.PI / 180, d: 1, focus: undefined }); cam().d = Math.max(V.scale(1) * 7700 / (w - l), V.scale(1) * 6300 / h * .95); V.limit(); if (l) { const g = V.plane(w / 2 - l / 2, h / 2); if (g) cam().x = g[0]; } cam().z = 0; V.limit();
+}
 function size() { dpr = Math.min(2, devicePixelRatio || 1); const w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = w * dpr; cv.height = h * dpr; } V.size(w, h, Math.min(dpr, 1.75)); }
 function paint() { if (!raf && V && S.view === 'map') raf = requestAnimationFrame(() => { raf = 0; const more = V.follow(); V.limit(); render(); if (more) paint(); }); }
-const rad = d => Math.max(7, Math.min(21, 4.5 + V.scale(d) * 70));
+const three = () => V.gl && !!M.three, setMode = () => { const c = cam(); c.lock = V.gl && !M.three; c.ex = c.lock ? 0 : M.ex || 2; if (!c.lock && c.tilt > 1.45) c.tilt = 58 * Math.PI / 180; };
+const rad = d => Math.max(5, Math.min(21, 4.5 + V.scale(d) * 70) * (M.ico || 80) / 100);
 const bname = b => local2(b.en, b.fr);
 function render() {
   if (!cv.width) return; const w = cv.width / dpr, h = cv.height / dpr, c = cam(), sel = new Set(M.sel), used = new Set(M.used), L = [];
@@ -62,7 +67,7 @@ function render() {
   if (M.zones !== false && c.d > 900) { cx.textAlign = 'center'; cx.textBaseline = 'middle'; const z = Math.max(12, Math.min(19, sc() * 230)), put = []; cx.font = `700 ${z}px "Saira Semi Condensed",sans-serif`; cx.lineJoin = 'round'; BIOMES.forEach((b, i) => { const [x, y] = V.R.mid[i], p = P2(x, y, V.R.height(x, y)); if (!p) return; const tw = cx.measureText(bname(b)).width / 2 + 4; if (i !== zone && put.some(q => Math.abs(q[0] - p[0]) < q[2] + tw && Math.abs(q[1] - p[1]) < z * 1.1)) return; put.push([p[0], p[1], tw]); cx.lineWidth = 4; cx.strokeStyle = '#26282cdd'; cx.fillStyle = i === zone ? '#ffd9a8' : '#fff'; cx.strokeText(bname(b), p[0], p[1]); cx.fillText(bname(b), p[0], p[1]); hits.push([{ zone: i, r: tw }, p[0], p[1], z * .7]); }); }
   if (S.me.base) { const [x, y] = S.me.base, p = P2(x, y, V.R.height(x, y)); if (p) { cx.beginPath(); cx.arc(p[0], p[1] - 20, 17, 0, 7); cx.moveTo(p[0] - 8, p[1] - 7); cx.lineTo(p[0], p[1]); cx.lineTo(p[0] + 8, p[1] - 7); cx.fillStyle = '#f59331'; cx.fill(); cx.lineWidth = 3; cx.strokeStyle = '#26282c'; cx.beginPath(); cx.arc(p[0], p[1] - 20, 17, 0, 7); cx.stroke(); cx.beginPath(); cx.moveTo(p[0] - 9, p[1] - 20); cx.lineTo(p[0], p[1] - 29); cx.lineTo(p[0] + 9, p[1] - 20); cx.moveTo(p[0] - 6, p[1] - 21); cx.lineTo(p[0] - 6, p[1] - 12); cx.lineTo(p[0] + 6, p[1] - 12); cx.lineTo(p[0] + 6, p[1] - 21); cx.stroke(); } }
   if (route?.a) { const e = route.b || route.a, N = 40, pt = []; for (let k = 0; k <= N; k++) { const x = route.a[0] + (e[0] - route.a[0]) * k / N, y = route.a[1] + (e[1] - route.a[1]) * k / N, p = P2(x, y, V.R.height(x, y) + 3); if (p) pt.push(p); } cx.lineCap = cx.lineJoin = 'round'; for (const [col, l] of [['#26282c', 8], ['#f59331', 4]]) { cx.beginPath(); pt.forEach((p, k) => cx[k ? 'lineTo' : 'moveTo'](p[0], p[1])); cx.lineWidth = l; cx.strokeStyle = col; cx.stroke(); } for (const p of [pt[0], pt[pt.length - 1]]) if (p) { cx.beginPath(); cx.arc(p[0], p[1], 8, 0, 7); cx.fillStyle = '#fff'; cx.fill(); cx.lineWidth = 4; cx.strokeStyle = '#26282c'; cx.stroke(); } }
-  $('#mnorth svg').style.transform = `rotate(${c.yaw}rad)`; const flat = c.tilt > 1.45; $('#mtilt').textContent = flat ? '3D' : '2D'; $('#mtilt').hidden = $('#munder').hidden = !V.gl; $('#munder').classList.toggle('on', c.under); if ($('#munder').dataset.l !== LANG + c.under) { $('#munder').dataset.l = LANG + c.under; $('#munder').innerHTML = c.under ? _`Surface` : _`Sous terre`; $('#mnorth').setAttribute('aria-label', _`Remettre le nord en haut`); }
+  $('#mnorth svg').style.transform = `rotate(${c.yaw}rad)`; const flat = c.tilt > 1.45; $('#mtilt').textContent = flat ? '3D' : '2D'; $('#mtilt').hidden = $('#munder').hidden = !three(); $('#mhome').hidden = !S.me.base; $('#munder').classList.toggle('on', c.under); if ($('#munder').dataset.l !== LANG + c.under) { $('#munder').dataset.l = LANG + c.under; $('#munder').innerHTML = c.under ? _`Surface` : _`Sous terre`; $('#mnorth').setAttribute('aria-label', _`Remettre le nord en haut`); $('#mhome').setAttribute('aria-label', _`Aller à ma base`); }
 }
 
 // ---- Légende ----
@@ -70,6 +75,7 @@ const CNT = {}; NODES.forEach(n => (CNT[KEY(n)] ||= [0, 0, 0])[n[1]]++);
 const GRP = { ore: KINDS.slice(0, 10), fluid: KINDS.slice(10) }, same = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 // Vues toutes prêtes : [id, nom, ressources montrées, objets montrés]
 const PRE = () => [['all', _`Toutes les ressources`, KINDS, []], ['start', _`Débuter`, ['OreIron', 'OreCopper', 'Stone', 'Coal'], []], ['oil', _`Pétrole`, ['LiquidOil', 'LiquidOil*', 'Water*'], []], ['pow', _`Énergie`, ['Coal', 'LiquidOil', 'LiquidOil*', 'OreUranium', 'Geyser'], []], ['late', _`Fin du jeu`, ['OreBauxite', 'OreUranium', 'SAM', 'NitrogenGas'], []], ['explo', _`Exploration`, [], Object.keys(FIND)], ['none', _`Rien`, [], []]];
+const three_ = () => V && three();
 function drawLegend() {
   const on = k => !M.hide.includes(k), y = $('#leg').scrollTop;
   // Groupes repliables avec compteur, et vues toutes prêtes.
@@ -78,9 +84,10 @@ function drawLegend() {
   $('#leg').innerHTML = `<header><h2>${_`Légende`}</h2><button class="x" data-act="m-leg" aria-label="${_`Fermer`}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <div class="prs">${PRE().map(([id, t, k, f]) => `<button data-act="m-pre" data-v="${id}" class="${same(KINDS.filter(on), k) && same(M.finds, f) ? 'on' : ''}">${t}</button>`).join('')}</div>
   ${grp('ore', _`Minerais`, GRP.ore, on, res)}${grp('fluid', _`Fluides et énergie`, GRP.fluid, on, res)}${grp('find', _`À ramasser`, Object.keys(FIND), fon, f => row(f, 'm-find', fon(f), fname(f), FINDS[f].length))}
+  <h3>${_`Taille des icônes`}</h3><label class="rng"><i></i><input id="m-ico" type="range" min="40" max="140" step="5" value="${M.ico || 80}" aria-label="${_`Taille des icônes`}"><i class="g"></i></label>
   <h3>${_`Pureté`} ${inf('pur')}</h3>${[2, 1, 0].map(p => `<div class="lg${M.pur[p] ? ' on' : ''}"><button data-act="m-pur" data-v="${p}" aria-pressed="${!!M.pur[p]}"><i class="cb"></i><span class="dt" style="--c:${PC[p]}">${'<i></i>'.repeat(p + 1)}</span><span>${pname(p)}</span></button></div>`).join('')}
   <h3>${_`Ma base`}</h3><button class="bt wide" style="margin:0" data-act="m-place">${S.me.base ? _`Changer l’emplacement de ma base` : _`Placer ma base`}</button>
-  <h3>${_`Relief et biomes`} ${inf('relief')}</h3><div class="lg${M.zones !== false ? ' on' : ''}"><button data-act="m-zones" aria-pressed="${M.zones !== false}"><i class="cb"></i><span>${_`Noms et frontières des biomes`}</span></button></div>${V?.gl ? `<div class="fld">${_`Hauteur du relief`}${seg('m-ex', [[1, _`Réelle`], [2, '×2'], [3, '×3']], cam().ex)}</div>` : ''}
+  <h3>${_`Relief et biomes`} ${inf('relief')}</h3><div class="lg${M.zones !== false ? ' on' : ''}"><button data-act="m-zones" aria-pressed="${M.zones !== false}"><i class="cb"></i><span>${_`Noms et frontières des biomes`}</span></button></div>${V?.gl ? `<button class="sw${M.three ? ' on' : ''}" data-act="m-three" aria-pressed="${!!M.three}"><span>${_`Relief en 3D`}<small>${_`Pour incliner la carte et regarder sous terre. Les montagnes sont estimées.`}</small></span></button>` : ''}${three_() ? `<div class="fld">${_`Hauteur du relief`}${seg('m-ex', [[1, _`Réelle`], [2, '×2'], [3, '×3']], cam().ex)}</div>` : ''}
   <h3>${_`Fond de carte`}</h3><p class="nt">${_`Tu peux poser ta propre image carrée de la carte du jeu sur le relief.`}</p><label class="bt pk2">${_`Utiliser mon image`}<input type="file" id="mapbg" accept="image/*" hidden></label>${own ? `<button class="bt" data-act="m-nobg" style="width:100%;margin-top:8px">${_`Revenir au relief dessiné`}</button>` : ''}`;
   $('#leg').scrollTop = y; $('#leg').hidden = !legend; $('#legb').hidden = !!legend; $('#legb').textContent = _`Légende et filtres`; page.classList.toggle('lgo', !!legend);
 }
@@ -112,7 +119,7 @@ function drawCard() {
 const fluid2 = r => r === 'Geyser' || fluid(r);
 App.show.map = () => {
   if (legend === null) legend = land() && innerWidth > 900; if (cur >= NODES.length) cur = -1;
-  if (!V) { page.classList.add('wait'); return void setTimeout(() => { if (V) return; V = View3D(gc); V.redraw = paint; if (M.ex && V.gl) cam().ex = M.ex; if (own) V.drape(own); page.classList.remove('wait'); App.show.map(); }, 30); }
+  if (!V) { page.classList.add('wait'); return void setTimeout(() => { if (V) return; V = View3D(gc); V.redraw = paint; setMode(); if (own) V.drape(own); page.classList.remove('wait'); App.show.map(); }, 30); }
   drawLegend(); drawCard(); size(); if (!ready && cv.clientWidth) { ready = true; home(); } paint();
 };
 addEventListener('resize', () => { if (S.view === 'map' && V) { size(); paint(); } });
@@ -132,7 +139,7 @@ cv.addEventListener('pointermove', e => {
   const p = pts.get(e.pointerId); if (!p) return; const [x, y] = at(e); if (!moved && Math.hypot(x - from[0], y - from[1]) < 7) return; moved = true; pts.set(e.pointerId, [x, y]); const c = cam();
   if (pts.size === 1) { if (orbit) { c.yaw -= (x - p[0]) * .006; if (V.gl) c.tilt += (y - p[1]) * .005; V.limit(); } else pin(grab, x, y); return paint(); }
   if (pts.size !== 2 || !two) return; const q = pair(), s = two.s, da = Math.atan2(Math.sin(q.w - s.w), Math.cos(q.w - s.w));
-  if (!two.mode) { const u = q.a[1] - s.a[1], v = q.b[1] - s.b[1]; if (V.gl && Math.min(Math.abs(u), Math.abs(v)) > 9 && u * v > 0 && Math.abs(q.d - s.d) < 18 && Math.abs(da) < .24) two.mode = 'tilt'; else if (Math.abs(q.d - s.d) > 14 || Math.abs(da) > .25 || Math.hypot(q.x - s.x, q.y - s.y) > 26) two.mode = 'free'; else return; }
+  if (!two.mode) { const u = q.a[1] - s.a[1], v = q.b[1] - s.b[1]; if (three() && Math.min(Math.abs(u), Math.abs(v)) > 9 && u * v > 0 && Math.abs(q.d - s.d) < 18 && Math.abs(da) < .24) two.mode = 'tilt'; else if (Math.abs(q.d - s.d) > 14 || Math.abs(da) > .25 || Math.hypot(q.x - s.x, q.y - s.y) > 26) two.mode = 'free'; else return; }
   if (two.mode === 'tilt') { c.tilt += (q.y - two.y) * .007; V.limit(); }
   else { const g = V.plane(two.x, two.y); c.d *= two.d / q.d; if (two.turn || Math.abs(da) > .14) { two.turn = true; c.yaw -= Math.atan2(Math.sin(q.w - two.w), Math.cos(q.w - two.w)); } pin(g, q.x, q.y); }
   Object.assign(two, q); paint();
@@ -143,6 +150,8 @@ cv.addEventListener('wheel', e => { e.preventDefault(); if (V) zoom(Math.exp(-e.
 cv.addEventListener('keydown', e => { const c = cam(), s = c.d * .08, m = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] }[e.key], a = Math.cos(c.yaw), b = Math.sin(c.yaw); if (m) { c.x += m[0] * a + m[1] * b; c.y += -m[0] * b + m[1] * a; c.focus = undefined; } else if (e.key === 'q' || e.key === 'e') c.yaw += e.key === 'q' ? .12 : -.12; else if ((e.key === 'r' || e.key === 'f') && V.gl) c.tilt += e.key === 'r' ? .08 : -.08; else if (e.key === '+' || e.key === '=') c.d /= 1.2; else if (e.key === '-') c.d *= 1.2; else return; e.preventDefault(); V.limit(); paint(); });
 // Base du joueur, et filons libres les plus proches pour couvrir un besoin.
 App.world = () => { const o = {}, c = M.clock; M.clock = 100; NODES.forEach((n, i) => { if (n[0] === 'Geyser') return; const e = o[n[0]] ||= { max: 0, n: 0, used: 0, un: 0 }; e.max += rate(i); e.n++; if (M.used.includes(i)) { e.un++; e.used += rate(i); } }); M.clock = c; return o; };
+App.nearest = item => { const b = S.me.base; if (!b) return null; let r = null; NODES.forEach((n, i) => { if (n[0] !== item || M.used.includes(i)) return; const d = Math.hypot(n[2] - b[0], n[3] - b[1]); if (!r || d < r.d) r = { i, d, p: n[1] }; }); return r; };
+page.addEventListener('input', e => { if (e.target.id === 'm-ico') { M.ico = +e.target.value; local(); paint(); } });
 let placing = null; App.placeBase = cb => { placing = cb || (() => {}); cur = zone = -1; route = null; if (!land()) legend = false; App.go('map'); };
 App.near = (item, q) => { const b = S.me.base, used = new Set(M.used), seen = new Set(), L = []; if (!b) return null; NODES.forEach((n, i) => { if (n[0] !== item || used.has(i) || seen.has(i)) return; const g = group(i); g.forEach(k => seen.add(k)); L.push([Math.hypot(n[2] - b[0], n[3] - b[1]), g.reduce((s, k) => s + rate(k), 0)]); }); L.sort((a, b) => a[0] - b[0]); let got = 0, k = 0; while (k < L.length && got < q - .01) got += L[k++][1]; return k ? { d: Math.round(L[k - 1][0]), k, ok: got >= q - .01 } : null; };
 function tap(x, y) {
@@ -162,8 +171,10 @@ const ok = (w, [i, q]) => { const s = solve({ goals: { [w]: 1 }, max: true, have
 const pickFor = i => ({ OreIron: 'IronPlate', OreCopper: 'Wire', Stone: 'Cement', Coal: 'SteelIngot', OreGold: 'HighSpeedWire', RawQuartz: 'QuartzCrystal', Sulfur: 'Gunpowder', OreBauxite: 'AluminumPlate', OreUranium: 'NuclearFuelRod', SAM: 'SAMIngot', LiquidOil: 'Plastic', NitrogenGas: 'CoolingSystem', Water: 'SulfuricAcid' })[i];
 Object.assign(A, {
   'm-leg': () => { legend = !legend; if (legend && !land()) cur = -1; drawLegend(); drawCard(); paint(); }, 'm-in': () => glide({ d: cam().d / 1.7 }, 260), 'm-out': () => glide({ d: cam().d * 1.7 }, 260),
+  'm-three': () => { M.three = !M.three; setMode(); local(); home(); App.show.map(); }, 'm-home': () => { const [x, y] = S.me.base; cam().focus = undefined; glide({ x, y, d: Math.min(cam().d, 2600) }, 700); },
+  'm-see': d => { const n = NODES[+d.i]; App.go('map'); const f = () => { if (!V || !ready) return setTimeout(f, 60); cur = +d.i; zone = -1; M.hide = M.hide.filter(k => k !== KEY(n)); if (!land()) legend = false; re(); glide({ x: n[2], y: n[3], d: 1300 }, 700); }; f(); },
   'm-north': () => glide({ yaw: 0 }), 'm-tilt': () => glide({ tilt: cam().tilt > 1.45 ? .75 : Math.PI / 2 }), 'm-under': () => { const c = cam(); c.under = !c.under; if (!c.under) { c.focus = undefined; if (c.tilt < .3) c.tilt = .6; } else { if (cur >= 0) c.focus = NODES[cur][4]; toast(_`Le sol devient transparent. Incline avec deux doigts pour passer dessous.`); } V.limit(); paint(); },
-  'm-go': () => { const n = NODES[cur]; if (V.R.kind('n', cur) < 0 && V.gl) cam().under = true; cam().focus = n[4]; glide({ x: n[2], y: n[3], d: 420, ...(V.gl ? { tilt: .62 } : {}) }, 800); },
+  'm-go': () => { const n = NODES[cur]; if (V.R.kind('n', cur) < 0 && three()) cam().under = true; cam().focus = n[4]; glide({ x: n[2], y: n[3], d: 420, ...(three() ? { tilt: .62 } : {}) }, 800); },
   'm-ex': d => { M.ex = +d.v; cam().ex = M.ex; cam().z = V.R.height(cam().x, cam().y) * M.ex; re(); }, 'm-zones': () => { M.zones = M.zones === false; if (!M.zones) zone = -1; re(); },
   'm-tog': d => { flip(M.hide, [d.v], !M.hide.includes(d.v)); re(); }, 'm-solo': d => { M.hide = KINDS.filter(k => k !== d.v); re(); }, 'm-pre': d => { const [, , k, f] = PRE().find(p => p[0] === d.v); M.hide = KINDS.filter(x => !k.includes(x)); M.finds = [...f]; if (f.length) M.open.find = 1; re(); }, 'm-fold': d => { M.open[d.v] = M.open[d.v] ? 0 : 1; re(); }, 'm-grp': d => { if (d.v === 'find') M.finds = +d.on ? Object.keys(FIND) : []; else M.hide = +d.on ? M.hide.filter(k => !GRP[d.v].includes(k)) : [...new Set([...M.hide, ...GRP[d.v]])]; re(); }, 'm-pur': d => { M.pur[d.v] = M.pur[d.v] ? 0 : 1; re(); }, 'm-find': d => { flip(M.finds, [d.v], !M.finds.includes(d.v)); re(); },
   'm-close': () => { cur = zone = -1; drawCard(); paint(); }, 'm-sel': () => { const g = group(cur); flip(M.sel, g, !g.every(i => M.sel.includes(i))); cur = -1; re(); }, 'm-used': () => { const g = group(cur); flip(M.used, g, !g.every(i => M.used.includes(i))); re(); }, 'm-clear': () => { M.sel = []; re(); },

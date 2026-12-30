@@ -10,7 +10,7 @@ const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---- État et sauvegarde ----
 const KEY = 'atelier-usine-v1';
-const DEF = { plans: [], cur: null, gone: {}, view: 'build', set: { lang: myLang(), snd: true, belt: 4, pipe: 1, mk: 2, alts: [], lock: true, fold: false, tips: true, x: true, eq: false, hello: false, theme: 'light' },
+const DEF = { plans: [], cur: null, gone: {}, view: 'build', set: { lang: myLang(), snd: 1, belt: 4, pipe: 1, mk: 2, alts: [], lock: true, fold: false, tips: true, x: true, eq: false, hello: false, theme: 'light' },
   calc: { mode: 'max', have: [['OreIron', 120]], want: 'IronPlateReinforced', rate: 10, alts: 'std', burn: false, only: false, gen: '' },
   prog: { phase: 0, limit: false, ms: MILES.filter(m => m[3] === 't').map(m => m[0]), hours: {}, margin: 25 }, tpl: { tab: 'p0', size: 1 }, tr: { item: 'IronPlate', rate: 1200, by: 'time', rt: 10, m: 2000 }, map: { hide: [], pur: [1, 1, 1], finds: [], sel: [], used: [], clock: 100 }, me: { done: false, seen: false, goal: '', start: '', base: null, own: {}, qty: {}, inf: {}, toured: false } };
 let S = structuredClone(DEF); S.game = 'a'; S.games = [{ id: 'a', name: '' }];
@@ -165,7 +165,7 @@ function render() {
 }
 // Carte d'accueil : montre d'emblée que l'usine peut se bâtir seule. Disparaît dès qu'on s'en sert ou qu'on la ferme.
 // État d'une usine : projet, en cours ou terminée. Cocher les machines une à une compte aussi.
-const ST = () => ({ plan: [_`Projet`, _`Pas encore commencée dans le jeu`], wip: [_`En cours`, _`Tu la construis en ce moment, seule ou avec d’autres`], done: [_`Terminée`, _`Construite dans le jeu. Elle disparaît des propositions`] });
+const ST = () => ({ plan: [_`À bâtir`, _`Pour plus tard : pas encore commencée dans le jeu`], wip: [_`En cours`, _`Tu la construis en ce moment, seule ou avec d’autres`], done: [_`Terminée`, _`Construite dans le jeu. Elle disparaît des propositions`] });
 const stOf = p => { const N = p.nodes.filter(n => n.k !== 'out'), d = N.filter(n => n.done).length; return p.st === 'done' || N.length && d === N.length ? 'done' : p.st === 'wip' || d ? 'wip' : 'plan'; };
 const setSt = (p, v) => { const was = stOf(p); if (v === 'done' || was === 'done' || v === 'plan') p.nodes.forEach(n => { n.done = v === 'done'; if (n.ps) n.ps.forEach(q => q[2] = n.done); }); p.st = v; };
 const stPick = (act, cur, x = '') => `<div class="stp">${Object.entries(ST()).map(([v, [l, d]]) => `<button data-act="${act}" data-v="${v}" ${x} class="${v}${v === cur ? ' on' : ''}" aria-pressed="${v === cur}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>`;
@@ -323,7 +323,7 @@ function calc() {
   <button class="bt" data-act="c-add" style="margin-top:10px;width:100%">${_`Ajouter une ressource`}</button></div>
   <div class="r"><div id="calc-res">${res}</div>${drawOpt()}</div>
   <div class="o"><h3>${_`Recettes permises`} ${inf('alts')}</h3>${seg('c-alts', [['std', _`Standard`], ['mine', _`Mes alternatives (${S.set.alts.length})`], ['all', _`Toutes`]], c.alts)}
-  ${sw('limit', S.prog.limit, _`Seulement ce que j’ai débloqué`, _`Suit ta progression de l’onglet Phases`)}
+  ${sw('limit', S.prog.limit, _`Seulement ce que j’ai débloqué`, _`Suit ce que tu as coché dans l’onglet Progression`)}
   ${sw('c-burn', c.burn, _`Brûler les restes de carburant`, _`Les sous-produits pétroliers alimentent des génératrices au lieu du broyeur`)}
   ${sw('c-only', c.only, _`Rien d’autre que ces ressources`, _`Sinon les minerais manquants sont ajoutés. L’eau reste permise.`)}</div></div>`, foot(), 'calc');
   sheet.classList.add('wide');
@@ -424,10 +424,10 @@ function settings() {
   const s = S.set, np = Object.keys(PICS).length;
   open(_`Réglages`, `<h3>${_`Langue`}</h3><div class="lgs">${Object.entries(LANGS).map(([k, l]) => `<button class="bt${k === LANG ? ' on' : ''}" data-act="s-lang" data-v="${k}">${l.label}</button>`).join('')}</div>
   <h3>${_`Apparence`}</h3>${seg('s-theme', [['light', _`Clair`], ['dark', _`Sombre`], ['auto', _`Automatique`]], s.theme)}
-  ${matchMedia('(hover:hover)').matches ? `<button class="sw${s.snd ? ' on' : ''}" data-act="s-snd" style="margin-top:10px"><span>${_`Petit son au survol`}<small>${_`Un léger tintement métallique quand la souris passe sur une case`}</small></span></button>` : ''}
+${matchMedia('(hover:hover)').matches ? `<h3>${_`Son au survol de la souris`}</h3>${seg('s-snd', [[0, _`Aucun son`], [1, _`Très léger`], [2, _`Léger`]], +s.snd)}` : ''}
   <h3>${_`Partie`}</h3><button class="li go" data-act="games"><div><b>${esc(gname())}</b><small>${_`Changer de partie ou en commencer une autre`}</small></div></button>
   <h3>${_`Mon équipement`}</h3>${gear()}
-  <h3>${_`Aide`}</h3><div class="bts" style="margin:0 0 8px"><button class="bt" data-act="h-visit">${_`Visite guidée (1 minute)`}</button><button class="bt" data-act="h-again">${_`Refaire les questions de départ`}</button></div><button class="sw${s.tips ? ' on' : ''}" data-act="s-tips"><span>${_`Afficher les conseils`}<small>${_`Une ligne en haut du terrain te dit quoi faire ensuite`}</small></span></button>
+  <h3>${_`Aide`}</h3><div class="bts" style="margin:0 0 8px"><button class="bt" data-act="h-visit">${_`Tutoriel`}</button><button class="bt" data-act="h-again">${_`Refaire les questions de départ`}</button></div><button class="sw${s.tips ? ' on' : ''}" data-act="s-tips"><span>${_`Afficher les conseils`}<small>${_`Une ligne en haut du terrain te dit quoi faire ensuite`}</small></span></button>
   <h3>${_`Recettes`}</h3><div id="wk">${wikiBox()}</div>
   <h3>${_`Vraies images du jeu`}</h3><p>${_`Choisis des images sur ton appareil. Chacune est reconnue par son nom de fichier, en français ou en anglais (Iron_Plate.png, Refinery.png). Elles restent sur cet appareil.`}</p><label class="bt pk2">${np ? _`Importer des images (${np} en place)` : _`Importer des images`}<input type="file" id="pics" accept="image/*" multiple hidden></label>${np ? `<button class="bt del" data-act="pics-rm" style="width:100%;margin-top:8px">${_`Revenir aux dessins`}</button>` : ''}
   <p style="margin-top:22px;font-size:14px">${_`Recettes vérifiées avec satisfactory.wiki.gg (contenu CC BY-NC-SA). Projet de fan, sans lien avec Coffee Stain Studios. Satisfactory et ses marques leur appartiennent. Positions des ressources : satisfactory_node_heatmap et satisfactory-logistics (licence MIT).`}</p>`, '', 'settings');
@@ -583,7 +583,7 @@ const A = {
   haul: d => { shut(); Object.assign(S.tr, { item: d.i, rate: Math.max(1, Math.round(d.q)) }); go('transport'); },
   undo: () => { if (undo.length) { redo.push(snap()); restore(undo.pop()); save(); render(); } }, redo: () => { if (redo.length) { undo.push(snap()); restore(redo.pop()); save(); render(); } },
   tidy: () => { if (P.nodes.length) { act(() => { P.h = land(); autolink(P); tidy(P); }); fit(); } }, cat: d => { cat = d.v; dq = $('#q-dock').value = ''; $('#catm').hidden = true; dock(); $('#tray').scrollTo(0, 0); },
-  's-snd': () => { S.set.snd = !S.set.snd; local(); App.tick?.(); settings(); },
+  's-snd': d => { S.set.snd = +d.v; local(); App.tick?.(); settings(); },
   'wk-go': () => { wkMsg = _`Vérification…`; $('#wk').innerHTML = wikiBox(); wikiGo(true); }, 'wk-use': () => { WIKI.apply(); local(); location.reload(); },
   lock: () => { S.set.lock = !S.set.lock; local(); render(); },
   done: () => act(() => { C.N[sel].done = !C.N[sel].done; }), pur: d => whole_(() => { C.N[sel].pur = d.v; }), del: () => { const id = sel; sel = null; act(() => { P.nodes = P.nodes.filter(n => n.id !== id); }); },
@@ -638,7 +638,7 @@ App.back = () => {
   if (!$('#hello').hidden) { A['h-skip'](); return true; } if (!sheet.hidden) { close(); return true; }
   if (S.view === 'build' && sel) { select(null); return true; } if (S.view !== 'build') { go('build'); return true; } return false;
 };
-Object.assign(App, { gname, ST, stOf, setSt, stPick, openPlan: p => openPlan(p), calcSet: o => Object.assign(S.calc, o), unsel: () => select(null), keep: (...l) => { l.filter(Boolean).forEach(p => { p.t = Date.now(); if (cloud) cloud(p); }); local(); }, opts, inf, S, $, A, esc, nf, plain, name, mname, unit, mw, low, local, render, fit, go, open, close, shut, toast, seg, stepper, li, tile, found, craft, mine, lk, calc, sizing, preview, gear, recipesFor, dock, land, norm, slim, idbPut: (u, id) => tx(s => s.put(u, id)), pickItem: pick });
+Object.assign(App, { sheetName: () => sheet.hidden ? '' : sheet.dataset.t, gname, ST, stOf, setSt, stPick, openPlan: p => openPlan(p), calcSet: o => Object.assign(S.calc, o), unsel: () => select(null), keep: (...l) => { l.filter(Boolean).forEach(p => { p.t = Date.now(); if (cloud) cloud(p); }); local(); }, opts, inf, S, $, A, esc, nf, plain, name, mname, unit, mw, low, local, render, fit, go, open, close, shut, toast, seg, stepper, li, tile, found, craft, mine, lk, calc, sizing, preview, gear, recipesFor, dock, land, norm, slim, idbPut: (u, id) => tx(s => s.put(u, id)), pickItem: pick });
 // ---- Démarrage (appelé par start.js une fois toutes les vues chargées) ----
 App.start = () => {
 theme(); S.plans.forEach(p => { p.gm ||= S.game; if (p.saved === undefined) p.saved = !p.demo && p.nodes.length > 0; }); // usines d'avant le bouton Enregistrer

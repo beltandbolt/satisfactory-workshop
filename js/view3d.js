@@ -1,8 +1,8 @@
-// Vue 3D du relief (WebGL2) : caméra libre, courbes de niveau et ombres calculées par la carte graphique.
+// Carte (WebGL2) : vue du dessus par défaut, ou relief en 3D avec caméra libre. Tout est dessiné par la carte graphique.
 // Sans WebGL2, le même relief est dessiné à plat, vu du dessus.
 function View3D(cv) {
   const { X0, Y0, CELL, NX, NY, SEA } = TER, R = Terrain.make(), F = Math.PI, SPAN = Math.hypot(NX, NY) * CELL;
-  const cam = { x: 450, y: -150, z: 0, d: 9000, yaw: 0, tilt: 62 * F / 180, ex: 2, under: false }; let W = 1, H = 1, f = 1, gl = null, G = null, flat = null, own = null, cs = [];
+  const cam = { x: 450, y: -150, z: 0, d: 9000, yaw: 0, tilt: 62 * F / 180, ex: 2, under: false, lock: true }; /* lock : vue du dessus, sans relief */ let W = 1, H = 1, f = 1, gl = null, G = null, flat = null, own = null, cs = [];
   const hgt = (x, y) => R.height(x, y) * cam.ex, inside = (x, y) => x > X0 && y > Y0 && x < X0 + (NX - 1) * CELL && y < Y0 + (NY - 1) * CELL;
   const aim = () => {
     const c = Math.cos(cam.tilt), s = Math.sin(cam.tilt), a = Math.sin(cam.yaw), b = Math.cos(cam.yaw), e = [cam.x + cam.d * c * a, cam.y + cam.d * c * b, cam.z + cam.d * s];
@@ -18,6 +18,7 @@ function View3D(cv) {
   const hidden = (x, y, z) => { const e = cs[3], z0 = z * cam.ex + 6, dx = e[0] - x, dy = e[1] - y, dz = e[2] - z0, n = Math.hypot(dx, dy, dz); for (let t = 26; t < n * .97; t *= 1.28) { const q = t / n, X = x + dx * q, Y = y + dy * q, Z = z0 + dz * q; if (Z > 490 * cam.ex) return false; if (inside(X, Y) && hgt(X, Y) > Z + 4) return true; } return false; };
   function limit() {
     cam.x = Math.max(X0, Math.min(X0 + NX * CELL, cam.x)); cam.y = Math.max(Y0, Math.min(Y0 + NY * CELL, cam.y)); cam.d = Math.max(90, Math.min(17000, cam.d)); cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw));
+    if (cam.lock) { cam.tilt = F / 2; cam.ex = 0; cam.under = false; }
     cam.tilt = Math.max(cam.under ? -80 * F / 180 : 6 * F / 180, Math.min(F / 2, cam.tilt)); aim();
     if (!cam.under) for (let k = 0; k < 60 && cam.tilt < F / 2; k++) { const e = cs[3]; if (!inside(e[0], e[1]) || e[2] > hgt(e[0], e[1]) + 12) break; cam.tilt += .025; aim(); } // la caméra ne passe jamais sous le sol, sauf en vue souterraine
   }
@@ -26,30 +27,51 @@ function View3D(cv) {
   const VS = `#version 300 es
 precision highp float;precision highp sampler2D;uniform sampler2D uH;uniform vec3 uR,uU,uV,uE;uniform vec4 uP;uniform float uX;out vec2 vG;out float vZ;out float vD;
 void main(){ivec2 g=ivec2(gl_VertexID%${NX},gl_VertexID/${NX});float h=texelFetch(uH,g,0).r;vec3 p=vec3(${X0}.+float(g.x)*${CELL}.,${Y0}.+float(g.y)*${CELL}.,h*uX)-uE;float w=dot(p,uV);vG=vec2(g);vZ=h;vD=w;gl_Position=vec4(uP.x*dot(p,uR),uP.y*dot(p,uU),w*uP.z+uP.w,w);}`;
+  // Dessin façon carte illustrée : à chaque pixel, un relief fin (dunes, rochers, collines) et une texture propre au biome. Décoratif entre les points connus.
+  const KINDB = [0, 1, 0, 3, 1, 1, 2, 2, 2, 4, 5, 6, 7, 3, 0, 1, 3, 1, 3, 3, 2]; // 0 herbe, 1 forêt, 2 dunes, 3 roche, 4 jungle, 5 bambous, 6 titans, 7 marais
   const FS = `#version 300 es
-precision highp float;precision highp sampler2D;in vec2 vG;in float vZ;in float vD;out vec4 o;uniform sampler2D uN,uB,uT;uniform vec3 uC[24];uniform float uX,uA,uSel,uBor,uOwn,uDark;
+precision highp float;precision highp sampler2D;in vec2 vG;in float vZ;in float vD;out vec4 o;uniform sampler2D uN,uB,uT;uniform vec3 uC[24];uniform float uK[24];uniform float uS,uA,uSel,uBor,uOwn,uDark;
 float h2(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
+float rg(vec2 p){float s=0.,a=.55;for(int k=0;k<4;k++){float q=1.-abs(2.*ns(p)-1.);s+=a*q*q;p=p*2.07+17.3;a*=.48;}return s;}
 float line(float v,float w){float d=fwidth(v);return (1.-smoothstep(w*.5,w*.5+1.,abs(fract(v-.5)-.5)/max(d,1e-5)))*(1.-smoothstep(.18,.42,d));}
-void main(){vec2 t=(vG+.5)/vec2(${NX}.,${NY}.),m=vG*${CELL}.;vec4 n=texture(uN,t),b=texture(uB,t);vec2 s=(n.rg*2.-1.)*4.*uX;vec3 N=normalize(vec3(-s,1.));int id=int(texelFetch(uB,ivec2(vG+.5),0).r*255.+.5);
-float land=b.a,steep=1.-N.z,near=1.-smoothstep(600.,3500.,vD);float gr=ns(m*.045)*.5+ns(m*.17)*.3+ns(m*.6)*.2*near;
-vec3 c=uC[id>20?21:id];vec3 rock=mix(vec3(.66,.61,.54),c*.9,.45);c=mix(c,c*1.18+.03,smoothstep(40.,330.,vZ));c*=.86+.28*gr;float rk=smoothstep(.22,.55,steep+(gr-.5)*.16);c=mix(c,rock*(.84+.32*ns(vec2(m.x*.02+m.y*.02,vZ*.33))),rk*.8);
-if(uOwn>.5){vec2 q=(vec2(${X0}.,${Y0}.)+m-vec2(-3247.,-3750.))/7500.;if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.)c=texture(uT,q).rgb;}
-float sun=max(0.,dot(N,normalize(vec3(-.55,-.6,.62))));float sh=n.b,ao=n.a;c*=.66+.66*sun*mix(.55,1.,sh);c*=mix(.74,1.14,ao);
-float ink=0.;ink=max(ink,line(vZ/10.,1.)*.26);ink=max(ink,line(vZ/50.,1.5)*.55);ink=max(ink,smoothstep(.24,.05,ao)*.5*smoothstep(.1,.3,steep));
-float e=b.g*128.,w=fwidth(e);float q0=max(w*1.1,9.6),bo=(1.-smoothstep(q0*1.7,q0*2.1,e))*uBor*step(.5,land);
-c=mix(c,vec3(.09,.09,.10),ink);c=mix(c,vec3(1.,.98,.9),bo*.9);c=mix(c,vec3(.10),(1.-smoothstep(q0,q0*1.25,e))*uBor*step(.5,land));
+// relief fin, en mètres, selon le biome
+float dh(vec2 m,int t,float px){
+ if(t==2){float q=dot(m,vec2(.42,.9))+ns(m/310.)*420.+ns(m/95.)*60.,f=fract(q/165.),a=f<.72?f/.72:(1.-f)/.28,r=fract(q/31.+ns(m/60.)),b=r<.7?r/.7:(1.-r)/.3;return a*a*(3.-2.*a)*17.*(.35+ns(m/420.+9.))+b*2.2*(1.-smoothstep(4.,9.,px));}
+ if(t==3){float r=rg(m/330.)*58.,u=r/13.,f=fract(u);return (floor(u)+smoothstep(.62,.95,f))*13.+rg(m/70.)*6.;}
+ if(t==7)return rg(m/210.)*9.;
+ return rg(m/(t==0?290.:240.))*(t==0?24.:30.);}
+// couronnes d'arbres vues du dessus : x = éclairage, y = présence
+vec2 trees(vec2 m,float z,float den){vec2 p=m/z,i=floor(p);float best=9.;vec2 bo=vec2(0);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 c=i+vec2(x,y),r=vec2(h2(c),h2(c+41.7));if(ns(c*z/260.+3.)*.8+h2(c+7.1)*.2>den)continue;vec2 q=p-(c+.2+r*.6);float d=length(q)/(.44+.22*r.x);if(d<best){best=d;bo=q/(.5);}}
+ return vec2(dot(bo,vec2(-.62,-.68)),1.-smoothstep(.86,1.02,best));}
+void main(){vec2 t=(vG+.5)/vec2(${NX}.,${NY}.),m=vG*${CELL}.;vec4 n=texture(uN,t),b=texture(uB,t);int id=int(texelFetch(uB,ivec2(vG+.5),0).r*255.+.5),ty=id>20?0:int(uK[id]+.5);
+float px=max(length(dFdx(m)),length(dFdy(m))),land=b.a,near=1.-smoothstep(3.,9.,px),e=max(px*1.2,5.);
+vec2 g=(n.rg*2.-1.)*4.;float h0=dh(m,ty,px);vec2 gd=vec2(dh(m+vec2(e,0),ty,px)-h0,dh(m+vec2(0,e),ty,px)-h0)/e;
+vec2 s=g*1.35*uS*.5+gd*1.9;vec3 N=normalize(vec3(-s,1.));float steep=1.-N.z,gs=1.-normalize(vec3(-g*uS*.7,1.)).z;
+vec3 c=uC[id>20?21:id],c0=c;float gr=ns(m*.045)*.5+ns(m*.17)*.3+ns(m*.6)*.2*near,pat=ns(m/210.+5.);
+c=mix(c,c*1.16+.03,smoothstep(40.,330.,vZ));c*=.88+.22*gr;c=mix(c,c*vec3(1.1,1.05,.86),smoothstep(.45,.8,pat)*.55);
+vec3 rock=mix(vec3(.63,.58,.52),c0*.85,ty==3?.6:.4);float rk=smoothstep(.2,.5,steep+(gr-.5)*.16)*(ty==2?.45:.85);c=mix(c,rock*(.82+.34*ns(vec2(dot(m,vec2(.03)),(vZ+h0)*.35))),rk);
+float sun=max(0.,dot(N,normalize(vec3(-.55,-.6,.62)))),sh=n.b,ao=n.a;c*=.52+.86*sun*mix(.6,1.,sh);c*=mix(.76,1.13,ao);
+float ink=0.;
+if(ty==1||ty==4||ty==5||ty==6){float z=ty==6?104.:ty==5?34.:ty==4?58.:50.,den=ty==4?.62:ty==6?.66:ty==5?.58:.5,vis=1.-smoothstep(z*.2,z*.42,px);if(vis>0.){vec2 a=trees(m,z,den),q=trees(m+vec2(-.62,-.68)*z*.2,z,den);float on=a.y*(1.-rk*.9)*vis,sd=q.y*(1.-a.y)*(1.-rk)*vis;vec3 tc=ty==4?mix(c0,vec3(.45,.16,.14),.35):ty==5?mix(c0,vec3(.86,.42,.3),.4):c0*vec3(.72,.86,.7);c*=1.-sd*.42;c=mix(c,tc*(.78+.62*clamp(a.x+.35,0.,1.)),on*.92);}else c*=.93;}
+if(ty==0){vec2 a=trees(m+31.,92.,.27);c*=1.-trees(m+31.+vec2(-15.,-16.),92.,.27).y*(1.-a.y)*.3*near;c=mix(c,c0*vec3(.66,.84,.6)*(.8+.5*clamp(a.x+.35,0.,1.)),a.y*(1.-rk)*.85*near);}
+if(ty==7){float w=ns(m/150.)*.6+ns(m/52.)*.4,p=smoothstep(.55,.6,w)*(1.-rk);c=mix(c,vec3(.20,.31,.27)*(1.+.25*ns(m/20.)),p*.85);ink=max(ink,(smoothstep(.535,.55,w)-smoothstep(.565,.585,w))*.35*(1.-rk));}
+if(uOwn>.5){vec2 q=(vec2(${X0}.,${Y0}.)+m-vec2(-3247.,-3750.))/7500.;if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.)c=texture(uT,q).rgb*(.8+.3*sun);}
+else{ink=max(ink,line(vZ/10.,1.)*.2*near);ink=max(ink,line(vZ/50.,1.4)*.42);ink=max(ink,smoothstep(.26,.06,ao)*.5*smoothstep(.06,.2,gs));if(ty==3)ink=max(ink,smoothstep(.34,.62,length(gd))*.42);}
+float ed=b.g*64.,w=fwidth(ed);float q0=max(w*.8,5.),bo=(1.-smoothstep(q0*1.9,q0*2.4,ed))*uBor*step(.5,land);
+c=mix(c,vec3(.09,.09,.10),ink);c=mix(c,vec3(1.,.98,.9),bo*.8);c=mix(c,vec3(.10),(1.-smoothstep(q0,q0*1.3,ed))*uBor*step(.5,land));
 if(uSel>-.5&&float(id)!=uSel)c=mix(c,vec3(dot(c,vec3(.33))),.55)*.8;
-vec3 sea=mix(vec3(.20,.42,.55),vec3(.36,.63,.70),smoothstep(0.,.5,land))*(.94+.12*ns(m*.02));float cw=fwidth(land);sea=mix(sea,vec3(.88,.95,.95),smoothstep(.30,.45,land)*.6);
+vec3 sea=mix(vec3(.20,.42,.55),vec3(.40,.68,.73),smoothstep(0.,.5,land))*(.95+.07*ns(m*.011)+.05*ns(m*.03));float cw=fwidth(land);sea=mix(sea,vec3(.88,.95,.95),smoothstep(.30,.45,land)*.6);
 float L=smoothstep(.5-cw,.5+cw,land);c=mix(sea,c,L);c=mix(c,vec3(.08,.10,.12),(1.-smoothstep(cw*.6,cw*1.4,abs(land-.5)))*.75);
 if(uDark>.5)c*=.72;vec3 bg=uDark>.5?vec3(.13,.25,.33):vec3(.22,.45,.58);vec2 q9=abs(t-.5)*2.;c=mix(c,bg,smoothstep(.86,1.,max(q9.x,q9.y))*(1.-L));
 o=vec4(c,mix(uA*.4,uA,max(ink,max(bo,1.-L))));}`;
+  const soft = A => { let B = A; for (let p = 0; p < 3; p++) { const C = B.slice(); for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) { const k = j * NX + i; if (R.land[k]) C[k] = (B[k] * 4 + 2 * (B[k - 1] + B[k + 1] + B[k - NX] + B[k + NX]) + B[k - NX - 1] + B[k - NX + 1] + B[k + NX - 1] + B[k + NX + 1]) / 16; } B = C; } return B; };
   function data() { // pentes, ombres portées, creux et biomes, rangés dans deux textures
-    const N = NX * NY, n = new Uint8Array(N * 4), b = new Uint8Array(N * 4), h = R.H;
+    const N = NX * NY, n = new Uint8Array(N * 4), b = new Uint8Array(N * 4), h = R.H, Es = soft(R.E.map(v => Math.min(120, v)));
     for (let k = 0; k < N; k++) {
       const i = k % NX, j = k / NX | 0, dx = (h[i < NX - 1 ? k + 1 : k] - h[i ? k - 1 : k]) / (2 * CELL), dy = (h[j < NY - 1 ? k + NX : k] - h[j ? k - NX : k]) / (2 * CELL), q = v => Math.max(0, Math.min(255, Math.round((v / 4 * .5 + .5) * 255)));
       let s = 255; if (R.land[k]) for (let t = 1; t < 26; t++) { const a = i - Math.round(t * .75), c = j - Math.round(t * .8); if (a < 0 || c < 0) break; const d = h[c * NX + a] - h[k] - t * CELL * .42; if (d > 0) { s = Math.max(0, 200 - d * 14); break; } }
-      n.set([q(dx), q(dy), s, Math.round((R.shade[k] * .5 + .5) * 255)], k * 4); b.set([R.B[k], Math.min(255, R.E[k] * 2), 0, R.land[k] * 255], k * 4);
+      n.set([q(dx), q(dy), s, Math.round((R.shade[k] * .5 + .5) * 255)], k * 4); b.set([R.B[k], Math.max(0, Math.min(255, (Es[k] - 11) * 4)), 0, R.land[k] * 255], k * 4);
     }
     const sm = n.slice(); for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) { const k = (j * NX + i) * 4 + 2; n[k] = (sm[k] * 2 + sm[k - 4] + sm[k + 4] + sm[k - NX * 4] + sm[k + NX * 4]) / 6; }
     return { n, b };
@@ -65,7 +87,7 @@ o=vec4(c,mix(uA*.4,uA,max(ink,max(bo,1.-L))));}`;
     const I = new Uint32Array((NX - 1) * (NY - 1) * 6); let k = 0; for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) { const a = j * NX + i; I.set([a, a + NX, a + 1, a + 1, a + NX, a + NX + 1], k); k += 6; }
     const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW);
     const col = new Float32Array(72); [...BIOMES.map(b => b.c), '#8aa'].forEach((c, i) => { const q = parseInt(c.length < 5 ? '88aaaa' : c.slice(1), 16); col.set([(q >> 16) / 255, (q >> 8 & 255) / 255, (q & 255) / 255], i * 3); });
-    gl.useProgram(p); gl.uniform3fv(U.uC, col); gl.uniform1i(U.uH, 0); gl.uniform1i(U.uN, 1); gl.uniform1i(U.uB, 2); gl.uniform1i(U.uT, 3); G = { U, n: I.length }; if (own) drape(own); return true;
+    gl.useProgram(p); gl.uniform3fv(U.uC, col); gl.uniform1fv(U.uK, new Float32Array([...KINDB, 0, 0, 0])); gl.uniform1i(U.uH, 0); gl.uniform1i(U.uN, 1); gl.uniform1i(U.uB, 2); gl.uniform1i(U.uT, 3); G = { U, n: I.length }; if (own) drape(own); return true;
   }
   function drape(im) { own = im; flat = null; if (!gl || !im) return; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
   try { if (!init()) gl = null; } catch (e) { console.warn(e); gl = null; }
@@ -83,7 +105,7 @@ o=vec4(c,mix(uA*.4,uA,max(ink,max(bo,1.-L))));}`;
       if (!G || gl.isContextLost()) return; const { U } = G, near = Math.max(3, cam.d * .02), far = 32000, bg = dark ? [.13, .25, .33] : [.22, .45, .58];
       gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(...bg, 1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
       gl.uniform3fv(U.uR, cs[0]); gl.uniform3fv(U.uU, cs[1]); gl.uniform3fv(U.uV, cs[2]); gl.uniform3fv(U.uE, cs[3]); gl.uniform4f(U.uP, 2 * f / W, 2 * f / H, (far + near) / (far - near), -2 * far * near / (far - near));
-      gl.uniform1f(U.uX, cam.ex); gl.uniform1f(U.uA, cam.under ? .5 : 1); gl.uniform1f(U.uSel, sel); gl.uniform1f(U.uBor, borders ? 1 : 0); gl.uniform1f(U.uOwn, own ? 1 : 0); gl.uniform1f(U.uDark, dark ? 1 : 0);
+      gl.uniform1f(U.uX, cam.ex); gl.uniform1f(U.uS, cam.lock ? 2 : cam.ex); gl.uniform1f(U.uA, cam.under ? .5 : 1); gl.uniform1f(U.uSel, sel); gl.uniform1f(U.uBor, borders ? 1 : 0); gl.uniform1f(U.uOwn, own ? 1 : 0); gl.uniform1f(U.uDark, dark ? 1 : 0);
       const go = () => gl.drawElements(gl.TRIANGLES, G.n, gl.UNSIGNED_INT, 0);
       if (cam.under) { gl.disable(gl.BLEND); gl.colorMask(false, false, false, false); go(); gl.colorMask(true, true, true, true); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); go(); } else { gl.disable(gl.BLEND); go(); }
     },
