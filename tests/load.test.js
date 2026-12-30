@@ -3,6 +3,8 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), R = f => f
 L.forEach((f, i) => { if (L.indexOf(f) !== i) bad.push('chargé deux fois : ' + f); if (!sw.includes(`'${f}'`)) bad.push('absent de sw.js : ' + f); });
 for (const f of fs.readdirSync(path.join(__dirname, '../js'))) if (!L.includes('js/' + f)) bad.push('jamais chargé : js/' + f);
 const c = vm.createContext({}); for (const f of L) try { new vm.Script(R(f), { filename: f }).runInContext(c); } catch (e) { if (/already been declared|SyntaxError/.test(String(e))) bad.push(f + ' : ' + e.message); }
+// L'app compare son numéro à celui de sw.js pour savoir si elle est à jour.
+{ const a = /const BUILD = (\d+)/.exec(R('js/app.js'))?.[1], b = /atelier-(\d+)/.exec(sw)?.[1]; if (!a || a !== b) bad.push(`numéros de version différents : app.js ${a}, sw.js ${b}`); }
 // Une seule image absente ferait échouer toute la copie hors ligne.
 const pics = new Function(R('js/pics.js') + ';return GAMEPICS')(); for (const k of pics) if (!fs.existsSync(path.join(__dirname, '../img', k.replace(':', '_') + '.webp'))) bad.push('image absente : ' + k);
 // Le travailleur hors ligne ne touche ni au wiki, ni aux copies des autres apps du même site.

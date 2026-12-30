@@ -656,15 +656,25 @@ const share = () => { back = plans; open(_`Code de partage`, `<p style="margin-b
 const sysDark = matchMedia('(prefers-color-scheme: dark)');
 function theme() { const d = S.set.theme === 'dark' || S.set.theme === 'auto' && sysDark.matches; document.documentElement.dataset.theme = d ? 'dark' : 'light'; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d ? '#17191c' : '#25272b'; $('#themeb').setAttribute('aria-label', d ? _`Passer en mode clair` : _`Passer en mode sombre`); }
 sysDark.addEventListener?.('change', () => theme());
-let wkMsg = '', wkNew = false, wkFail = false;
+// ---- Tout est-il à jour ? La version de l'app, les recettes connues, les recettes nouvelles. Trois lignes qui se cochent : ça se voit même sans animation. ----
+const BUILD = 65, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
+let ck = { n: 3, last: null, fail: false }; // n : lignes déjà vérifiées ; last : numéro de la version en ligne (0 : inconnu)
+const newest = async () => { if (!HOSTED) return 0; try { const r = await fetch('sw.js', { cache: 'no-store', signal: AbortSignal.timeout?.(1e4) }), m = r.ok && /atelier-(\d+)/.exec(await r.text()); return m ? +m[1] : 0; } catch { return 0; } };
 function wikiBox() {
-  const s = WIKI.st, D = Object.keys(s.new || {}), day = t => new Date(t).toLocaleString(LANGS[LANG].loc, { dateStyle: 'short', timeStyle: 'short' });
-  return `<p>${wkMsg || (D.length ? _`Le wiki a changé ${D.length} recette(s) : ${D.slice(0, 6).map(r => esc(rname(r))).join(', ')}${D.length > 6 ? '…' : ''}` : s.at ? `<span class="wok${wkNew ? ' new' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.500 4.500L19 7"/></svg><span>${_`Mes recettes sont identiques à celles du wiki, vérifiées le ${day(s.at)}.`}</span></span>` : _`L’app compare ses recettes à celles du wiki quand tu as Internet.`)}</p>${!wkMsg && s.more?.length ? `<div class="warn wmo"><b>${_`Le wiki compte ${s.more.length} recette(s) que je ne connais pas encore`}</b><p>${esc(s.more.slice(0, 6).join(', '))}${s.more.length > 6 ? '…' : ''}</p><p>${_`Elles ne sont ni proposées ni calculées. Les autres recettes ne changent pas.`}</p></div>` : ''}<div class="bts" style="margin:0">${D.length ? `<button class="bt on" data-act="wk-use">${_`Utiliser les nouvelles recettes`}</button>` : ''}<button class="bt" data-act="wk-go">${_`Vérifier maintenant`}</button></div>`;
+  const w = WIKI.st, D = Object.keys(w.new || {}), M = w.more || [], busy = ck.n < 3, day = t => new Date(t).toLocaleString(LANGS[LANG].loc, { dateStyle: 'short', timeStyle: 'short' }), some = (L, n = 6) => esc(L.slice(0, n).join(', ')) + (L.length > n ? '…' : '');
+  const known = !ck.fail && w.at, old = HOSTED && ck.last > BUILD, bad = old || D.length || M.length;
+  const rows = [HOSTED && [old ? 'bad' : ck.last ? 'ok' : 'no', old ? _`Une nouvelle version est disponible` : ck.last ? _`Vous avez ma dernière version` : _`Version : pas encore vérifiée`, ''],
+    [D.length ? 'bad' : known ? 'ok' : 'no', D.length ? _`Le wiki a changé ${D.length} recette(s)` : known ? _`Les ${NREC} recettes sont identiques au wiki` : _`Recettes : pas encore vérifiées`, some(D.map(rname))],
+    [M.length ? 'bad' : known ? 'ok' : 'no', M.length ? _`Le wiki compte ${M.length} recette(s) que je ne connais pas encore` : known ? _`Aucune recette ne manque` : _`Nouvelles recettes : pas encore vérifiées`, M.length ? some(M) + '. ' + _`Elles ne sont ni proposées ni calculées. Les autres recettes ne changent pas.` : '']];
+  const state = busy ? 'wait' : bad ? 'bad' : known && (!HOSTED || ck.last) ? 'ok' : 'no', head = { wait: _`Vérification…`, bad: _`Il y a du nouveau`, ok: _`Tout est à jour`, no: ck.fail || ck.last === 0 && HOSTED ? _`Vérification impossible pour l’instant` : _`Pas encore vérifié` }[state];
+  const ic = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${{ ok: 'M5 13l4.500 4.500L19 7', bad: 'M12 5v9M12 18.500v.1', no: 'M6 12h12', wait: 'M7 12h.1M12 12h.1M17 12h.1' }[k]}"/></svg>`;
+  return `<div class="upd ${state}" role="status"><div class="uh"><i>${ic(state)}</i><span><b>${head}</b><small>Satisfactory ${GAME}${!busy && w.at ? ' · ' + _`vérifié le ${day(w.at)}` : ''}</small></span></div><ul>${rows.map((r, k) => { if (!r) return ''; const e = k < ck.n ? r[0] : 'wait'; return `<li class="${e}${k > ck.n ? ' off' : ''}"><i>${ic(e)}</i><span>${k < ck.n ? r[1] : [_`Version`, _`Recettes`, _`Nouvelles recettes`][k]}${k < ck.n && r[2] ? `<small>${r[2]}</small>` : ''}</span></li>`; }).join('')}</ul>
+  <div class="bts">${!busy && old ? `<button class="cta" data-act="wk-up">${_`Mettre à jour`}</button>` : ''}${!busy && D.length ? `<button class="bt on" data-act="wk-use">${_`Utiliser les nouvelles recettes`}</button>` : ''}<button class="bt" data-act="wk-go"${busy ? ' disabled' : ''}>${busy ? _`Vérification…` : _`Vérifier maintenant`}</button></div></div>`;
 }
-const wikiGo = async () => {
-  try { const D = await WIKI.check(); if (D.length) toast(_`Le wiki a changé ${D.length} recette(s). Va dans Réglages pour les utiliser.`); else if (WIKI.fresh()) toast(_`Le wiki compte ${WIKI.st.more.length} recette(s) que je ne connais pas encore. La liste est dans Réglages.`); }
-  catch {}
-  if ($('#wk') && !$('#wk .wsp')) $('#wk').innerHTML = wikiBox();
+const wikiShow = () => { if ($('#wk')) $('#wk').innerHTML = wikiBox(); };
+const wikiGo = async () => { // à l'ouverture, sans bruit : un message seulement s'il y a du nouveau
+  const [v, D] = await Promise.all([newest(), WIKI.check().catch(() => null)]); if (ck.n < 3) return; ck.last = v; ck.fail = !D; wikiShow();
+  if (v > BUILD) toast(_`Une nouvelle version est disponible`, ['wk-up', _`Mettre à jour`]); else if (D?.length) toast(_`Le wiki a changé ${D.length} recette(s). Va dans Réglages pour les utiliser.`); else if (D && WIKI.fresh()) toast(_`Le wiki compte ${WIKI.st.more.length} recette(s) que je ne connais pas encore. La liste est dans Réglages.`);
 };
 setTimeout(() => navigator.onLine && wikiGo(), 4000);
 function settings() {
@@ -675,7 +685,7 @@ function settings() {
 ${matchMedia('(hover:hover)').matches ? `<h3>${_`Son au survol de la souris`}</h3>${seg('s-snd', [[0, _`Aucun son`], [1, _`Très léger`], [2, _`Léger`]], +s.snd)}` : ''}
   ${STORE.asides().length ? `<button class="li go" data-act="st-copy"><div><b>${_`Données gardées de côté (${STORE.asides().length})`}</b><small>${_`Sauvegardes illisibles, conservées telles quelles. Toucher pour les copier`}</small></div></button>` : ''}
   ${App.backupUI()}<h3>${_`Aide`}</h3><div class="bts" style="margin:0 0 8px"><button class="bt" data-act="h-visit">${_`Tutoriel`}</button><button class="bt" data-act="h-again">${_`Refaire les questions de départ`}</button></div><button class="sw${s.tips ? ' on' : ''}" data-act="s-tips"><span>${_`Afficher les conseils`}<small>${_`Une ligne en haut du terrain te dit quoi faire ensuite`}</small></span></button>
-  <h3>${_`Recettes`}</h3><div id="wk">${wikiBox()}</div>
+  <h3>${_`Mises à jour`}</h3><div id="wk">${wikiBox()}</div>
   <h3>${_`Images`}</h3>${typeof GAMEPICS === 'undefined' ? '' : opts('s-pics', [['game', _`Images du jeu`, _`Les vraies icônes de Satisfactory`], ['draw', _`Dessins`, _`Des icônes simplifiées, faites pour cet outil`]], REALPICS ? 'game' : 'draw')}<p>${_`Choisis des images sur ton appareil. Chacune est reconnue par son nom de fichier, en français ou en anglais (Iron_Plate.png, Refinery.png). Elles restent sur cet appareil.`}</p><label class="bt pk2">${np ? _`Importer des images (${np} en place)` : _`Importer des images`}<input type="file" id="pics" accept="image/*" multiple hidden></label>${np ? `<button class="bt del" data-act="pics-rm" style="width:100%;margin-top:8px">${_`Revenir aux dessins`}</button>` : ''}
   <p style="margin-top:22px;font-size:14px">${typeof GAMEPICS === 'undefined' ? '' : _`Images des pièces et des bâtiments : © Coffee Stain Studios, tirées du wiki.` + ' ' + _`Carte officielle et photos des biomes : © Coffee Stain Studios.` + ' '}${_`Recettes vérifiées avec satisfactory.wiki.gg (contenu CC BY-NC-SA). Projet de fan, sans lien avec Coffee Stain Studios. Satisfactory et ses marques leur appartiennent. Positions des ressources : satisfactory_node_heatmap et satisfactory-logistics (licence MIT).`} ${_`Gisements, créatures et dangers : SatisfactoryMapRenderer et des sauvegardes publiques.`}</p>`, '', 'settings');
 }
@@ -860,8 +870,13 @@ const A = {
   's-map': () => { S.me.map = S.me.map === 0 ? 1 : 0; local(); if (S.view === 'map') App.show.map(); settings(); },
   's-pics': d => { S.set.pics = d.v; REALPICS = d.v !== 'draw'; local(); App.redrawMap?.(); refresh(); },
   's-snd': d => { S.set.snd = +d.v; local(); App.tick?.(); settings(); },
-  'wk-go': async () => { // la réponse arrive souvent en un clin d'œil : on laisse voir qu'une vérification a eu lieu
-    if (wkMsg && $('#wk .wsp')) return; wkMsg = `<span class="wsp"><i></i>${_`Vérification…`}</span>`; $('#wk').innerHTML = wikiBox(); $('#wk [data-act=wk-go]').disabled = true; const t = Date.now(); wkNew = true; await WIKI.check().then(() => wkFail = false, () => wkFail = true); await new Promise(ok => setTimeout(ok, Math.max(0, 800 - (Date.now() - t)))); wkMsg = wkFail ? _`Le wiki est inaccessible pour l’instant. Les recettes de l’application restent valables.` : ''; if ($('#wk')) { $('#wk').innerHTML = wikiBox(); $('#wk [data-act=wk-go]')?.focus({ preventScroll: true }); } wkNew = false; }, 'wk-use': () => { WIKI.apply(); local(); location.reload(); },
+  'wk-go': async () => { // chaque ligne reste un instant en attente, sinon la réponse arrive avant qu'on ait vu la question
+    if (ck.n < 3) return; const t = ms => new Promise(ok => setTimeout(ok, ms)), step = n => { ck.n = n; wikiShow(); }, W = WIKI.check().then(() => false, () => true); step(HOSTED ? 0 : 1);
+    if (HOSTED) { [ck.last] = await Promise.all([newest(), t(650)]); step(1); } [ck.fail] = await Promise.all([W, t(650)]); step(2); await t(500); step(3); $('#wk [data-act=wk-go]')?.focus({ preventScroll: true });
+  },
+  // Relit tous les fichiers sur le serveur, puis recharge : sans ça, le navigateur peut garder l'ancienne version une dizaine de minutes.
+  'wk-up': async () => { local(); toast(_`Mise à jour…`); await Promise.all([location.pathname, ...[...document.scripts].map(e => e.src), ...[...document.querySelectorAll('link[rel=stylesheet]')].map(e => e.href)].filter(u => u && new URL(u, location.href).origin === location.origin).map(u => fetch(u, { cache: 'reload' }).catch(() => {}))); location.reload(); },
+  'wk-use': () => { WIKI.apply(); local(); location.reload(); },
   lock: () => { S.set.lock = !S.set.lock; local(); render(); },
   done: () => act(() => { C.N[sel].done = !C.N[sel].done; }, false, lot(P)), pur: d => whole_(() => { C.N[sel].pur = d.v; }), del: () => { const id = sel; sel = null; act(() => P.man ? MAN.remove(id) : raze(id)); },
   dup: () => act(() => { const n = { ...C.N[sel], id: uid(), done: false }; delete n.g; delete n.x1; delete n.ps; delete n.mv; [n.x, n.y] = P.man ? MAN.near(n, n.x + sizeOf(n) + 2, n.y) : nearestFree(P, n.x + (P.h ? 6 : 4), n.y); if (lot(P)) n.fr = 1; P.nodes.push(n); fresh.add(n.id); sel = n.id; }), feed: () => { const id = sel; sel = null; finish(id); },
