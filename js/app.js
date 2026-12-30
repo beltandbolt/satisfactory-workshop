@@ -198,8 +198,11 @@ function curve(a, b, da, db) { // le long de l'axe principal (u) et en travers (
   const r = [[w1, u1], [w1 + sx, u1 + k], [w2 + sx, u2 - k], [w2, u2]], q = r.flatMap(([w, u]) => H ? [u, w] : [w, u]);
   return { d: `M${q[0]} ${q[1]}C${q.slice(2).join(' ')}`, at: t => [0, 1].map(o => { const u = 1 - t; return u ** 3 * q[o] + 3 * u * u * t * q[2 + o] + 3 * u * t * t * q[4 + o] + t ** 3 * q[6 + o]; }) };
 }
-// Une seule couleur pour les convoyeurs, une seule pour les tuyaux ; le modèle (Mk.1, Mk.2…) est écrit le long de la ligne.
-const BELTC = '#7d8697', PIPEC = '#3f9fdc', lineC = i => i !== '*' && fluid(i) ? PIPEC : BELTC;
+// Convoyeurs toujours gris. Tuyaux : une gaine claire et, au centre, la couleur du fluide telle que le jeu la donne (mFluidColor du fichier Docs). Le modèle (Mk.1, Mk.2…) est écrit le long de la ligne.
+const BELTC = '#7d8697', CASE = '#e3e8ee', FLUIDC = { Water: '#7ab0d4', LiquidOil: '#190019', HeavyOilResidue: '#6d2d78', LiquidFuel: '#eb7d15', LiquidTurboFuel: '#d4292e', RocketFuel: '#bd251a', IonizedFuel: '#d55f1a', LiquidBiofuel: '#3b532c', AluminaSolution: '#c1c1c1', SulfuricAcid: '#ffff00', NitricAcid: '#d9d9a2', DissolvedSilica: '#e2beee', NitrogenGas: '#595959', DarkEnergy: '#fdaff9', QuantumEnergy: '#76f5e8' };
+const lineC = i => i === 'vide' ? '#aeb6c0' : i && i !== '*' && fluid(i) ? FLUIDC[i] || FLUIDC.Water : BELTC;
+// Tracé d'une ligne. w : largeur du contour d'un convoyeur ; go : ce qui y circule (faux : rien, 'rev' : à l'envers).
+const lineSvg = (d, i, w = 13, go = true) => { const f = lineC(i), pipe = i === 'vide' || i !== '*' && fluid(i), run = (c, k, z) => go ? `<path class="flow${pipe ? ' fp' : ''}${go === 'rev' ? ' rev' : ''}" d="${d}" stroke="${c}" stroke-width="${z}"/>` : ''; return pipe ? `<path d="${d}" stroke="${INK}" stroke-width="${w + 2}"/><path d="${d}" stroke="${CASE}" stroke-width="${w - 1}"/><path d="${d}" stroke="${f}" stroke-width="${w - 4.5}"/>${run('#ffffffa6', 0, 2)}` : `<path d="${d}" stroke="${INK}" stroke-width="${w}"/><path d="${d}" stroke="${f}" stroke-width="${w - 5}"/>${run(tint(f, .6), 0, 3.5)}`; };
 const mkOf = (i, q) => { const f = fluid(i), T = f ? PIPES : BELTS, own = kit()[f ? 'pipe' : 'belt'], one = q / lanes(i, q), k = T.findIndex(c => c >= one - 1e-3); return `Mk.${(k < 0 ? own : Math.min(k, own)) + 1}`; };
 // Écrit le modèle à intervalles réguliers sur chaque tronçon droit, jamais au milieu : l'étiquette du débit s'y trouve.
 const marks = (segs, txt) => segs.map(([a, b, c, d]) => { const L = Math.abs(a - c) + Math.abs(b - d); if (L < 96) return ''; const n = Math.max(1, Math.round(L / 330)), v = Math.abs(a - c) < 1; let o = ''; for (let k = 0; k < n; k++) { const t = (k + .25) / n, x = a + (c - a) * t, y = b + (d - b) * t; o += `<text class="mkt" x="${x}" y="${y}"${v ? ` transform="rotate(-90 ${x} ${y})"` : ''}>${txt}</text>`; } return o; }).join('');
@@ -209,8 +212,8 @@ function drawNet(r, k) {
   const c = v => v * CELL, ls = P.links.filter(l => covers(r, l)); if (!ls.length) return ['', '', ls]; const q = ls.reduce((s, l) => s + C.flow[l.id], 0), live = new Set(ls.flatMap(l => [l.a, l.b]));
   let d = r.seg.map(s => `M${c(s[0])} ${c(s[1])}L${c(s[2])} ${c(s[3])}`).join('');
   for (const [id, x, y, x2, y2] of r.drop) { const n = C.N[id], a = r.at[id]; if (!n || !live.has(id)) continue; const out = ls.some(l => l.a === id); if (n.x === a[0] && n.y === a[1]) { if (x !== x2 || y !== y2) d += `M${c(x)} ${c(y)}L${c(x2)} ${c(y2)}`; } else { const [px, py] = out ? [x2, y2] : [x, y], mx = c(n.x) + SZ / 2, my = c(n.y) + SZ / 2; d += out ? `M${mx} ${my}H${c(px)}V${c(py)}` : `M${c(px)} ${c(py)}V${my}H${mx}`; } }
-  const f = lineC(r.i), dots = r.dot.map(([x, y]) => `<rect x="${c(x) - 6}" y="${c(y) - 6}" width="12" height="12" rx="3" fill="${tint(f, .45)}" stroke="${INK}" stroke-width="2.500"/>`).join('');
-  return [`<path d="${d}" stroke="${INK}" stroke-width="13"/><path d="${d}" stroke="${f}" stroke-width="8"/><path class="flow" d="${d}" stroke="${tint(f, .6)}" stroke-width="3.500"/>${dots}${marks(r.seg.map(e => e.map(c)), mkOf(r.i, q))}`, r.chip ? chipOf(ls[0], q, r.chip.map(c)) : '', ls];
+  const dots = r.dot.map(([x, y]) => `<rect x="${c(x) - 6}" y="${c(y) - 6}" width="12" height="12" rx="3" fill="${fluid(r.i) ? CASE : tint(BELTC, .45)}" stroke="${INK}" stroke-width="2.500"/>`).join('');
+  return [`${lineSvg(d, r.i)}${dots}${marks(r.seg.map(e => e.map(c)), mkOf(r.i, q))}`, r.chip ? chipOf(ls[0], q, r.chip.map(c)) : '', ls];
 }
 // Lien hors manifold : un coude, avec la place de son étiquette
 function elbow(l) {
@@ -227,16 +230,16 @@ function drawLinks() {
   world.classList.toggle('man', !!P.man); if (P.man) { MAN.draw(); world.classList.toggle('still', P.nodes.length > 60); world.classList.toggle('h', !!P.h); return; } $('#ports').innerHTML = '';
   if (!P.eq) {
     let svg = '', chips = ''; const seen = new Set(); (P.rt || []).forEach((r, k) => { const [s, h, ls] = drawNet(r, k); svg += s; chips += h; ls.forEach(l => seen.add(l.id)); });
-    P.links.forEach((l, k) => { if (seen.has(l.id)) return; const q = C.flow[l.id], { xy, z } = elbow(l), d = 'M' + xy.map(v => v.join(' ')).join('L'), f = lineC(l.i);
-      svg += `<path d="${d}" stroke="${INK}" stroke-width="13"/><path d="${d}" stroke="${f}" stroke-width="8"/><path class="flow" d="${d}" stroke="${tint(f, .6)}" stroke-width="3.500"/>` + marks(xy.slice(1).map((v, k) => [...xy[k], ...v]), mkOf(l.i, q));
+    P.links.forEach((l, k) => { if (seen.has(l.id)) return; const q = C.flow[l.id], { xy, z } = elbow(l), d = 'M' + xy.map(v => v.join(' ')).join('L');
+      svg += lineSvg(d, l.i) + marks(xy.slice(1).map((v, k) => [...xy[k], ...v]), mkOf(l.i, q));
       chips += chipOf(l, q, z); });
     $('#belts').innerHTML = svg + '<path id="wire" d=""/>'; $('#chips').innerHTML = chips; world.classList.toggle('still', P.nodes.length > 40); world.classList.toggle('h', !!P.h); return;
   }
   const off = shifts();
   let svg = '', chips = ''; const n = {};
   for (const l of P.links) {
-    const q = C.flow[l.id], c = curve(C.N[l.a], C.N[l.b], off[l.id].a, off[l.id].b), fl = fluid(l.i), k = n[l.b] = (n[l.b] || 0) + 1, [x, y] = c.at([.5, .36, .64][k % 3]);
-    svg += `<path d="${c.d}" stroke="${INK}" stroke-width="${fl ? 15 : 17}"/><path d="${c.d}" stroke="${lineC(l.i)}" stroke-width="${fl ? 10 : 12}"/><path class="flow" d="${c.d}" stroke="${tint(lineC(l.i), .6)}" stroke-width="4"/>` + [.2, .8].map(t => { const [x, y] = c.at(t); return `<text class="mkt" x="${x}" y="${y}">${mkOf(l.i, q)}</text>`; }).join('');
+    const q = C.flow[l.id], c = curve(C.N[l.a], C.N[l.b], off[l.id].a, off[l.id].b), k = n[l.b] = (n[l.b] || 0) + 1, [x, y] = c.at([.5, .36, .64][k % 3]);
+    svg += lineSvg(c.d, l.i, 17) + [.2, .8].map(t => { const [x, y] = c.at(t); return `<text class="mkt" x="${x}" y="${y}">${mkOf(l.i, q)}</text>`; }).join('');
     chips += chipOf(l, q, [x, y]);
   }
   $('#belts').innerHTML = svg + '<path id="wire" d=""/>'; $('#chips').innerHTML = chips;
@@ -662,7 +665,7 @@ const sysDark = matchMedia('(prefers-color-scheme: dark)');
 function theme() { const d = S.set.theme === 'dark' || S.set.theme === 'auto' && sysDark.matches; document.documentElement.dataset.theme = d ? 'dark' : 'light'; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d ? '#17191c' : '#25272b'; $('#themeb').setAttribute('aria-label', d ? _`Passer en mode clair` : _`Passer en mode sombre`); }
 sysDark.addEventListener?.('change', () => theme());
 // ---- Tout est-il à jour ? La version de l'app, les recettes connues, les recettes nouvelles. Trois lignes qui se cochent : ça se voit même sans animation. ----
-const BUILD = 72, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
+const BUILD = 73, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
 let ck = { n: 3, last: null, fail: false }; // n : lignes déjà vérifiées ; last : numéro de la version en ligne (0 : inconnu)
 const newest = async () => { if (!HOSTED) return 0; try { const r = await fetch('sw.js', { cache: 'no-store', signal: AbortSignal.timeout?.(1e4) }), m = r.ok && /atelier-(\d+)/.exec(await r.text()); return m ? +m[1] : 0; } catch { return 0; } };
 function wikiBox() {
@@ -948,7 +951,7 @@ App.back = () => {
   if (!$('#hello').hidden) { A['h-skip'](); return true; } if (!sheet.hidden) { close(); return true; }
   if (S.view === 'build' && (sel || MAN.selL || MAN.busy())) { if (P.man && MAN.busy()) MAN.cancel(); else select(null); return true; } if (S.view !== 'build') { go('build'); return true; } return false;
 };
-App.ed = { kit, get undo() { return undo; }, set undo(v) { undo = v; redo = []; }, touch: () => { rev++; asleep = null; }, tally, nodeHtml, face, curve, elbow, shifts, chip: chipOf, lanes, mkOf, color, sprite, byHand, get rev() { return rev; }, $, CELL, SZ, V, esc, nf, name, mname, unit, toast, act, render, select, seg, toWorld, view, calm, buzz, inTrash, fit, fresh, MAXX, get P() { return P; }, get C() { return C; }, set C(v) { C = v; }, get sel() { return sel; }, set sel(v) { sel = v; }, line: lineC, marks, setCat: v => { cat = v; dock(); } };
+App.ed = { kit, get undo() { return undo; }, set undo(v) { undo = v; redo = []; }, touch: () => { rev++; asleep = null; }, tally, nodeHtml, face, curve, elbow, shifts, chip: chipOf, lanes, mkOf, color, sprite, byHand, get rev() { return rev; }, $, CELL, SZ, V, esc, nf, name, mname, unit, toast, act, render, select, seg, toWorld, view, calm, buzz, inTrash, fit, fresh, MAXX, get P() { return P; }, get C() { return C; }, set C(v) { C = v; }, get sel() { return sel; }, set sel(v) { sel = v; }, line: lineC, lineSvg, CASE, marks, setCat: v => { cat = v; dock(); } };
 App.cloudPut = p => cloud?.(p); App.redrawAll = () => { theme(); App.redrawMap?.(); refresh(); };
 Object.assign(App, { DEF, KEY, pack, stash, enter, settings, kit, cnt, bill, retune: p => tune(p, true), rest: () => rest(), wake: () => wake(), pcs, used, closed, shutR, buildQ, lkc, lka, lit, lacks, opens, openTxt, lkTag, mineQ, best, base: stdSet, last: () => last, sol: () => sol, recRow, swapOf: () => { const n = C.N[sel], i = mainOut(n); return { n, i, q: C.st[n.id].make[i] }; }, HANDSVG, myMs, msKey, setCalc: o => setCalc(o), pickNode: id => select(id), sheetName: () => sheet.hidden ? '' : sheet.dataset.t, gname, ST, stOf, setSt, stPick, openPlan: p => openPlan(p), calcSet: o => Object.assign(S.calc, o), unsel: () => select(null), keep: (...l) => { l.filter(Boolean).forEach(p => { p.t = Date.now(); if (cloud) cloud(p); }); local(); }, opts, inf, S, $, A, esc, nf, plain, name, mname, unit, mw, low, local, render, fit, go, open, shut, toast, seg, stepper, found, craft, mine, lk, sizing, preview, later, real, gear, recipesFor, dock, land, norm, slim, idbPut: (u, id) => tx(s => s.put(u, id)), pickItem: pick });
 // ---- Démarrage (appelé par start.js une fois toutes les vues chargées) ----

@@ -12,7 +12,7 @@ Free, no account, nothing to install. Opens in any browser, then works offline. 
 
 ![The "New factory" window: 20 computers per minute](docs/calculator.webp)
 
-**2. The factory builds itself.** The same 20 computers per minute: 123 buildings placed and connected, belts in grey and pipes in blue.
+**2. The factory builds itself.** The same 20 computers per minute: 123 buildings placed and connected, belts in grey, and each pipe in the colour of its fluid, as in the game.
 
 ![A computer factory, built automatically](docs/factory.webp)
 

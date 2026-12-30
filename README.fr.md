@@ -12,7 +12,7 @@ Gratuit, sans compte, rien à installer. S'ouvre dans n'importe quel navigateur,
 
 ![La fenêtre « Nouvelle usine » : 20 ordinateurs par minute](docs/calculator.webp)
 
-**2. L'usine se bâtit seule.** Les mêmes 20 ordinateurs par minute : 123 bâtiments posés et reliés, convoyeurs en gris et tuyaux en bleu.
+**2. L'usine se bâtit seule.** Les mêmes 20 ordinateurs par minute : 123 bâtiments posés et reliés, convoyeurs en gris, et chaque tuyau à la couleur de son fluide, comme dans le jeu.
 
 ![Une usine d'ordinateurs, bâtie automatiquement](docs/factory.webp)
 
