@@ -157,20 +157,23 @@ const layer = (e, size, x, y, a) => { // un motif qui se répète tous les « si
   const c = e.style; c.visibility = a > .01 ? '' : 'hidden'; if (!(a > .01)) return; c.opacity = a; if (!(size / e.g > .75 && size / e.g < 1.33)) { e.g = size; c.backgroundSize = `${size}px ${size}px`; }
   const at = v => (v % size - size) % size; c.transform = `translate(${at(x)}px,${at(y)}px) scale(${size / e.g})`;
 };
-// Damier : de loin, quand les carrés deviennent minuscules, un damier trois fois plus grand prend doucement le relais. Il y a toujours des carrés.
-function floor() {
-  const g = CELL * 2 * V.s, o = Math.max(0, Math.log(34 / g) / Math.log(3)), n = Math.floor(o), f = Math.min(1, (o - n) / .4);
-  for (const [i, a] of [[n, 1 - f], [n + 1, f]]) layer($(i & 1 ? '#bfloor2' : '#bfloor'), g * 3 ** i, V.x, V.y, a);
+// Un vrai terrain, comme dans un jeu : carrés et brins d'herbe forment une seule image, toujours aux mêmes proportions. C'est le dézoom qui s'arrête, pas le sol qui change.
+// Une usine énorme a des carrés trois ou neuf fois plus grands, choisis d'après sa taille et non d'après le zoom : même vue en entier, ils restent visibles.
+const floor = () => layer($('#bfloor'), CELL * 2 * V.s * (V.u || 1), V.x, V.y, 1);
+const turf = (L, x, y, s) => { if (s > 0) layer(L[0], 320 * s, x, y, 320 * s > 14 ? 1 : 0); };
+// Le plus loin où l'on peut reculer : l'usine entière, avec un bon tour de terrain libre autour.
+let farK = ''; function far() {
+  farK = P.id + P.nodes.length + innerWidth;   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const n of P.nodes) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
+  const w = (x1 - x0) * CELL + SZ * 2, h = (y1 - y0) * CELL + SZ * 2, m = P.nodes.length ? Math.min(.45, .62 * Math.min(innerWidth / w, innerHeight / h)) : .45;
+  V.u = 3 ** Math.max(0, Math.ceil(Math.log(11 / (CELL * m)) / Math.log(3))); return m;
 }
-// Gazon : il rapetisse exactement comme les carrés, et s'efface avant eux quand les brins deviennent trop fins pour se voir.
-const turf = (L, x, y, s) => { if (s > 0) layer(L[0], 320 * s, x, y, Math.max(0, Math.min(1, (s - .22) / .36))); };
 App.turf = turf; const lawn = field.getElementsByClassName('turf');
 function view() {
   world.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.s})`;
-  floor(); turf(lawn, V.x, V.y, V.s); world.classList.toggle('far', V.s < (world.classList.contains('far') ? .54 : .48)); BIG.view(); if (P.man) MAN.onView();
+  if (farK !== P.id + P.nodes.length + innerWidth) far(); floor(); turf(lawn, V.x, V.y, V.s); world.classList.toggle('far', V.s < (world.classList.contains('far') ? .54 : .48)); BIG.view(); if (P.man) MAN.onView();
 }
 const toWorld = (x, y) => [(x - V.x) / V.s, (y - V.y) / V.s];
-function zoom(k, x, y) { const s = Math.min(1.6, Math.max(Math.min(.07, V.min || 1), V.s * k)), f = s / V.s; V.x = x - (x - V.x) * f; V.y = y - (y - V.y) * f; V.s = s; view(); }
+function zoom(k, x, y) { const s = Math.min(1.6, Math.max(Math.min(far(), V.s), V.s * k)), f = s / V.s; V.x = x - (x - V.x) * f; V.y = y - (y - V.y) * f; V.s = s; view(); }
 const land = () => innerWidth > innerHeight;
 const box4 = e => { const r = $(e).getBoundingClientRect(); return r.width && r.height ? r : null; };
 // partie du terrain qui n'est couverte par aucun panneau
@@ -181,9 +184,9 @@ function area() {
 }
 function fit() {
   if (S.view !== 'build') return; const A = area(), w = A.r - A.l - (land() ? 0 : Math.max(62, innerWidth - (box4('#side')?.left ?? innerWidth))), h = A.b - A.t;
-  if (!P.nodes.length) { V.s = Math.min(.8, w / 480); V.x = A.l + w / 2 - SZ / 2 * V.s; V.y = A.t + h / 2 - SZ / 2 * V.s; return view(); }
+  if (!P.nodes.length) { V.s = Math.min(.8, w / 480); V.x = A.l + w / 2 - SZ / 2 * V.s; V.y = A.t + h / 2 - SZ / 2 * V.s; far(); return view(); }
   const rt = P.man ? P.links.flatMap(l => l.pts.map(p => [0, 0, p[0], p[1]])) : !P.eq && P.nodes.length < 400 ? (P.rt || []).flatMap(r => r.seg) : [], xs = P.nodes.map(n => n.x * CELL).concat(rt.map(s => s[2] * CELL - SZ / 2)), ys = P.nodes.map(n => n.y * CELL).concat(rt.map(s => s[3] * CELL - SZ / 2)), mx = P.man ? 40 : P.h ? 74 : 24, x0 = Math.min(...xs) - mx, x1 = Math.max(...xs) + SZ + mx, y0 = Math.min(...ys) - 30, y1 = Math.max(...ys) + SZ + (P.h ? 24 : 76);
-  V.s = Math.min(1, (w - 16) / (x1 - x0), h / (y1 - y0)); V.min = P.nodes.length > LOT ? V.s * .8 : 0; if (V.s < .07) V.min = V.s * .8;
+  V.s = Math.min(1, (w - 16) / (x1 - x0), h / (y1 - y0)); far();
   const room = w;
   V.x = A.l + (room - (x1 - x0) * V.s) / 2 - x0 * V.s; V.y = A.t + (h - (y1 - y0) * V.s) / 2 - y0 * V.s; view();
 }
@@ -677,7 +680,7 @@ const sysDark = matchMedia('(prefers-color-scheme: dark)');
 function theme() { const d = S.set.theme === 'dark' || S.set.theme === 'auto' && sysDark.matches; document.documentElement.dataset.theme = d ? 'dark' : 'light'; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d ? '#17191c' : '#25272b'; $('#themeb').setAttribute('aria-label', d ? _`Passer en mode clair` : _`Passer en mode sombre`); }
 sysDark.addEventListener?.('change', () => theme());
 // ---- Tout est-il à jour ? La version de l'app, les recettes connues, les recettes nouvelles. Trois lignes qui se cochent : ça se voit même sans animation. ----
-const BUILD = 85, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
+const BUILD = 86, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
 let ck = { n: 3, last: null, fail: false }; // n : lignes déjà vérifiées ; last : numéro de la version en ligne (0 : inconnu)
 const newest = async () => { if (!HOSTED) return 0; try { const r = await fetch('sw.js', { cache: 'no-store', signal: AbortSignal.timeout?.(1e4) }), m = r.ok && /atelier-(\d+)/.exec(await r.text()); return m ? +m[1] : 0; } catch { return 0; } };
 function wikiBox() {

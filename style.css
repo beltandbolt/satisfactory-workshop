@@ -1017,7 +1017,7 @@ button.stb::after{content:"";position:absolute;inset:-8px -4px}
 @media(hover:hover) and (pointer:fine){.fr:hover,.fh:hover,.wm button:hover{background:var(--soft)}.fr.on:hover,.wm button.on:hover{background:var(--tint)}}
 
 /* tout éclater */
-#tiles{position:absolute;inset:0;pointer-events:none}#tiles>div{position:absolute;left:0;top:0;transform-origin:0 0}#tiles>div,#bfloor,#bfloor2,#world.giant.mov{will-change:transform}#tiles canvas{position:absolute;display:block}#bfloor,#bfloor2{pointer-events:none;position:absolute;left:0;top:0;width:calc(134% + 260px);height:calc(134% + 260px);transform-origin:0 0;background:conic-gradient(var(--g2) 25%,#0000 0 50%,var(--g2) 0 75%,#0000 0)}
+#tiles{position:absolute;inset:0;pointer-events:none}#tiles>div{position:absolute;left:0;top:0;transform-origin:0 0}#tiles>div,#bfloor,#world.giant.mov{will-change:transform}#tiles canvas{position:absolute;display:block}#bfloor{pointer-events:none;position:absolute;left:0;top:0;width:calc(134% + 260px);height:calc(134% + 260px);transform-origin:0 0;background:conic-gradient(var(--g2) 25%,#0000 0 50%,var(--g2) 0 75%,#0000 0)}
 .giant .node{contain:layout style}
 #bsel{position:absolute;width:144px;height:144px;border-radius:10px;outline:4px solid #fff;pointer-events:none;box-shadow:0 0 0 2px var(--ink)}
 .bts.x2{display:grid;grid-template-columns:1fr 1fr}
@@ -1175,7 +1175,7 @@ button:is([data-act=bx],[data-act=in],[data-act=out]):hover,.io>button:hover{bac
 :root:not([data-theme=dark]) .tile:not(.lkd) i{background:linear-gradient(152deg,#eff1f3 0,#e7e9eb 50%,#dddfe3 50.500%,#d5d8dc 100%);box-shadow:inset 0 1px 0 #ffffffb3,inset 0 -4px 0 #a1a5ac}
 #cats button:not(.on),[data-theme=dark] #cats button:not(.on){box-shadow:inset 0 1px 0 #ffffff24,inset 0 -2px 0 #0006}
 /* le sol : un ton de plus en plus foncé vers le coin en bas à droite, sous l'usine */
-#field{isolation:isolate}#field::before,#hello::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(to bottom right,#ffffff0a 0,#0000 30%,#0000006b 100%)}#hello::before{position:fixed}#hello{isolation:isolate}#bfloor,#bfloor2{z-index:-2}[data-theme=dark] :is(#field,#hello)::before{background:linear-gradient(to bottom right,#ffffff0d 0,#0000 30%,#00000096 100%)}
+#field{isolation:isolate}#field::before,#hello::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(to bottom right,#ffffff0a 0,#0000 30%,#0000006b 100%)}#hello::before{position:fixed}#hello{isolation:isolate}#bfloor{z-index:-2}[data-theme=dark] :is(#field,#hello)::before{background:linear-gradient(to bottom right,#ffffff0d 0,#0000 30%,#00000096 100%)}
 #base{background-image:linear-gradient(to bottom right,#ffffff0a 0,#0000 30%,#0000006b 100%)}
 :root:not([data-theme=dark]) #c-one>span{background:var(--pa);box-shadow:inset 0 0 0 1.5px var(--or)}
 .sum>button:not(.cpt),[data-theme=dark] .sum>button:not(.cpt){box-shadow:inset 0 0 0 2px var(--or),0 2px 0 #0000001a}
