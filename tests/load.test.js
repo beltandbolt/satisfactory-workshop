@@ -12,4 +12,7 @@ const pics = new Function(R('js/pics.js') + ';return GAMEPICS')(); for (const k 
   if (seen('https://satisfactory.wiki.gg/api.php?x')) bad.push('sw.js garde les réponses du wiki'); if (!seen('https://a.b/js/app.js')) bad.push('sw.js ignore les fichiers de l’app'); let p; on.activate({ waitUntil: x => p = x }); p.then(() => { if (gone.join() !== 'atelier-1') { console.log('sw.js supprime les copies d’une autre app :', gone); process.exit(1); } }); }
 // Un chiffre mis en forme (virgule, espace) ne se relit pas : jamais dans une donnée de bouton.
 for (const f of L) if (/data-[a-z]+="\$\{(plain|nf)\(/.test(R(f))) bad.push('nombre mis en forme dans une donnée de bouton : ' + f);
+// Une fonction écrite dans un bloc { } déborde quand même sur la page : du même nom qu'une fonction globale d'un autre fichier, elle la remplace sans rien dire.
+{ const F = {}; for (const f of L) { const src = R(f), block = /^(\{|if \(.*\) \{)\s*$/m.exec(src)?.index ?? 1e9; for (const m of src.matchAll(/^(?:async )?function (\w+)/gm)) (F[m[1]] ||= []).push([f, m.index < block]); }
+  for (const k in F) if (new Set(F[k].map(e => e[0])).size > 1 && F[k].some(e => e[1])) bad.push(`fonction ${k} : ${F[k].map(e => e[0]).join(', ')}`); }
 if (bad.length) { console.log(bad.join('\n')); process.exit(1); } console.log('OK', L.length, 'fichiers');
