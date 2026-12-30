@@ -6,10 +6,12 @@ const BELTS = [60, 120, 270, 480, 780, 1200], PIPES = [300, 600];
 const W = 3; // empreinte d'un bâtiment, en cases
 const uid = () => Math.random().toString(36).slice(2, 9);
 const fluid = i => i !== 'Power' && !!ITEMS[i][1];
+// Machines à consommation variable : pointe par rapport à la moyenne.
+const PEAK = { Converter: 1.6, HadronCollider: 1.5, QuantumEncoder: 2 };
 const amount = n => n.n * n.c / 100;
 const setAmount = (n, a) => { const cap = Math.max(100, n.c); n.n = Math.max(1, Math.ceil(a * 100 / cap - 1e-3)); n.c = Math.min(250, Math.max(1e-4, a / n.n * 100)); };
 const makes = n => n.k === 'src' ? { [n.item]: n.rate } : n.k === 'r' ? scaled(RATE[n.r].netOut, amount(n)) : {};
-const needs = n => n.k === 'out' ? { [n.item]: n.rate || Infinity } : n.k === 'sink' ? { [n.item]: Infinity } : n.k === 'r' ? scaled(RATE[n.r].netIn, amount(n)) : {};
+const needs = n => n.k in LOGI ? {} : n.k === 'out' ? { [n.item]: n.rate || Infinity } : n.k === 'sink' ? { [n.item]: Infinity } : n.k === 'r' ? scaled(RATE[n.r].netIn, amount(n)) : {};
 const scaled = (o, k) => { const r = {}; for (const i in o) if (i !== 'Power') r[i] = o[i] * k; return r; };
 const mainOut = n => n.k === 'r' ? Object.keys(RATE[n.r].out)[0] : n.item;
 const newRecipe = (r, a, x, y) => { const n = { id: uid(), k: 'r', r, n: 1, c: 100, x, y }; setAmount(n, a); return n; };
@@ -20,7 +22,7 @@ function extractor(n, mk) {
   const i = n.item, p = PURITY[n.pur || 'norm'];
   if (i === 'Water') return { m: 'WaterPump', per: 120, mw: 20, n: n.rate / 120 };
   if (i === 'LiquidOil') return { m: 'OilPump', per: 120 * p, mw: 40, n: n.rate / (120 * p) };
-  if (i === 'NitrogenGas') return { m: 'FrackingExtractor', per: 60 * p, mw: 0, base: 150, n: n.rate / (60 * p) };
+  if (i === 'NitrogenGas') return { m: 'FrackingExtractor', per: 60 * p, mw: 0, base: 150 * Math.max(1, Math.ceil(n.rate / 800 - 1e-3)), n: n.rate / (60 * p) }; // un pressuriseur par puits : environ 800/min
   if (i in RAW) return { m: 'MinerMk' + mk, per: 30 * 2 ** mk * p, mw: [5, 15, 45][mk - 1], n: n.rate / (30 * 2 ** mk * p) };
   return null;
 }
@@ -28,9 +30,9 @@ function extractor(n, mk) {
 function compute(plan, set = { mk: 2 }) {
   const N = Object.fromEntries(plan.nodes.map(n => [n.id, n])), st = {};
   for (const n of plan.nodes) st[n.id] = { make: makes(n), need: needs(n), got: {}, used: {} };
-  plan.links = plan.links.filter(l => N[l.a] && N[l.b] && l.i in st[l.a].make && l.i in st[l.b].need);
-  const flow = {}; plan.links.forEach(l => flow[l.id] = 0);
-  for (const item of new Set(plan.links.map(l => l.i))) {
+  const flow = {}, bad = plan.man ? flowMan(plan, N, st, flow, set) : [];
+  if (!plan.man) plan.links = plan.links.filter(l => N[l.a] && N[l.b] && l.i in st[l.a].make && l.i in st[l.b].need), plan.links.forEach(l => flow[l.id] = 0);
+  if (!plan.man) for (const item of new Set(plan.links.map(l => l.i))) {
     const ls = plan.links.filter(l => l.i === item);
     for (const pass of [0, 1]) { // d'abord les besoins précis, puis ce qui absorbe les restes
       const E = ls.filter(l => pass || st[l.b].need[item] < Infinity);
@@ -82,11 +84,13 @@ function compute(plan, set = { mk: 2 }) {
     for (const i in s.miss) issues.push({ id: n.id, t: 'miss', i, q: s.miss[i] });
     for (const i of s.block) issues.push({ id: n.id, t: 'block', i, q: s.left[i] });
   }
+  for (const { l, i } of bad) issues.push({ id: l.b, t: 'mix', i, l: l.id });
   return { st, flow, tot, issues, N };
 }
 
 // Relie ce qui dépasse à ce qui manque. `focus` limite aux liens touchant ces nœuds.
 function autolink(plan, focus) {
+  if (plan.man) return;
   const C = compute(plan), left = {}, miss = {};
   for (const n of plan.nodes) { for (const [i, q] of Object.entries(C.st[n.id].left)) (left[i] ||= []).push({ n, q }); for (const [i, q] of Object.entries(C.st[n.id].miss)) (miss[i] ||= []).push({ n, q }); if (n.k !== 'r' && n.k !== 'src' && C.st[n.id].need[n.item] === Infinity) (miss[n.item] ||= []).push({ n, q: Infinity }); }
   const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -106,7 +110,7 @@ function autolink(plan, focus) {
 // ---- Plan éclaté : un dessin par machine, avec les branchements exacts ----
 // Un bâtiment replié porte n machines. Déplié, il devient n bâtiments d'une machine qui partagent le même groupe `g`.
 // Un puits d'azote reste en un seul bloc : ses extracteurs partagent un pressuriseur.
-const count = (n, mk) => n.k === 'r' ? n.n : n.k === 'src' && n.item !== 'NitrogenGas' ? Math.max(1, Math.ceil((extractor(n, mk)?.n || 1) - 1e-3)) : 1;
+const count = (n, mk) => n.k in LOGI ? 0 : n.k === 'r' ? n.n : n.k === 'src' && n.item !== 'NitrogenGas' ? Math.max(1, Math.ceil((extractor(n, mk)?.n || 1) - 1e-3)) : 1;
 function unfold(plan, mk = 2) {
   const cut = plan.nodes.filter(n => (plan.x && !n.x0 || n.x1) && count(n, mk) > 1); if (!cut.length) return false;
   let raw = false; const C = compute(plan, { mk }), parts = {}, axis = plan.h ? 'y' : 'x';
@@ -126,7 +130,7 @@ function unfold(plan, mk = 2) {
     while (r > q * 1e-6 && k < 4000) {
       const ia = A ? Math.min(A.length - 1, Math.floor(x / ca + 1e-6)) : 0, ib = B ? Math.min(B.length - 1, Math.floor(y / cb + 1e-6)) : 0;
       const d = Math.min(r, A && ia < A.length - 1 ? (ia + 1) * ca - x : r, B && ib < B.length - 1 ? (ib + 1) * cb - y : r);
-      L.push({ ...l, q: d, id: l.id + '_' + k++, a: A ? A[ia].id : l.a, b: B ? B[ib].id : l.b }); if (!(d > 1e-9)) break; x += d; y += d; r -= d;
+      L.push({ ...l, q: d, id: k++ ? uid() : l.id, a: A ? A[ia].id : l.a, b: B ? B[ib].id : l.b }); if (!(d > 1e-9)) break; x += d; y += d; r -= d;
     }
   }
   const seen = new Set(); plan.links = L.filter(l => { const k = l.a + '>' + l.b + '>' + l.i; return !seen.has(k) && seen.add(k); });
@@ -192,7 +196,7 @@ function loose(plan, us, U, E, lay, ox, oy) {
 // Mode manifold : chaque groupe forme des rangées serrées, longées par une ligne d'entrée par ingrédient et une ligne de sortie,
 // et tous les trajets sont à angle droit. Repère interne : a = sens du courant, c = travers. Rend les tracés [{i, seg, drop, dot, chip, at}].
 function manifold(plan, us, U, of, lay, ox, oy) {
-  const T = 3, G = .5, R2 = v => Math.round(v * 100) / 100, ins = {}, outs = {}, nets = {}; us.forEach(u => { ins[u] = []; outs[u] = []; });
+  const T = 3, G = plan.wide ? 1.5 : .5, R2 = v => Math.round(v * 100) / 100, ins = {}, outs = {}, nets = {}; us.forEach(u => { ins[u] = []; outs[u] = []; });
   for (const l of plan.links) { const a = of[l.a], b = of[l.b]; if (!a || !b || a === b) continue; if (!outs[a].includes(l.i)) outs[a].push(l.i); if (!ins[b].includes(l.i)) ins[b].push(l.i); const t = (nets[a + '>' + l.i] ||= { a, i: l.i, to: new Set() }).to; t.add(b); }
   const NL = Object.values(nets), one = u => U[u].length < 2, cols = u => one(u) ? 1 : Math.max(2, Math.min(8, Math.ceil(Math.sqrt(U[u].length * (plan.h ? 1.3 : .9))))), rowsN = u => Math.ceil(U[u].length / cols(u));
   const rowH = u => T + G * (ins[u].length + outs[u].length) + G, high = u => one(u) ? T + 1 : rowsN(u) * rowH(u) + 1, wide = u => cols(u) * (T + G) - G;
@@ -263,8 +267,14 @@ function build(plan, sol, goals, { merge = false, out = true } = {}) {
   for (const [item, q] of Object.entries(sol.raw)) { const n = get(n => n.k === 'src' && n.item === item, () => ({ id: uid(), k: 'src', item, rate: 0, x: 0, y: 0 })); n.rate += q; }
   if (out) for (const item in goals) if (item !== 'Power') add.push({ id: uid(), k: 'out', item, rate: goals[item] * sol.t, x: 0, y: 0 });
   // reste solide : au broyeur, ou en stockage s'il le refuse (déchets radioactifs)
-  for (const item in sol.surplus) if (!fluid(item) && !(item in goals)) { const k = ITEMS[item][2] > 0 ? 'sink' : 'out'; get(n => n.k === k && n.item === item && !n.rate, () => ({ id: uid(), k, item, rate: 0, x: 0, y: 0 })); }
-  plan.nodes.push(...add); autolink(plan); return add;
+  for (const item in sol.surplus) if (sol.surplus[item] > .01 && !fluid(item) && !(item in goals)) { const k = ITEMS[item][2] > 0 ? 'sink' : 'out'; get(n => n.k === k && n.item === item && !n.rate, () => ({ id: uid(), k, item, rate: 0, x: 0, y: 0 })); }
+  plan.nodes.push(...add); autolink(plan);
+  // Un débit trop infime pour être relié (moins de 0,01/min) ne mérite pas de bâtiment : on retire les nouveaux venus sans débouché, puis ceux qui ne servaient qu'à eux.
+  for (let gone = true; gone;) {
+    const from = new Set(plan.links.map(l => l.a)), D = new Set(add.filter(n => (n.k === 'src' || n.k === 'r' && !RATE[n.r].gen) && !from.has(n.id) && Object.values(makes(n)).every(q => q < .02)).map(n => n.id));
+    gone = D.size > 0; if (!gone) break; plan.nodes = plan.nodes.filter(n => !D.has(n.id)); plan.links = plan.links.filter(l => !D.has(l.b)); for (let i = add.length; i--;) if (D.has(add[i].id)) add.splice(i, 1);
+  }
+  return add;
 }
 
 // Complète tout ce qui manque en amont (ou pour un seul nœud).
@@ -277,7 +287,7 @@ function complete(plan, alts, only, extra = {}) {
   for (const n of plan.nodes) {
     const s = C.st[n.id];
     if (!set || set.has(n.id)) for (const i in s.miss) D[i] = (D[i] || 0) + s.miss[i];
-    for (const i in s.left) if (Object.keys(s.make).length > 1 && i !== mainOut(n)) free[i] = (free[i] || 0) + s.left[i];
+    for (const i in s.left) free[i] = (free[i] || 0) + s.left[i];
   }
   if (!Object.keys(D).length) return { ok: true, add: [] };
   const sol = solve({ goals: D, alts, free, ...extra });
@@ -309,6 +319,6 @@ function balance(plan) {
 // Cadenas des ratios : tout ce qui est relié suit la même proportion.
 function scaleChain(plan, id, k) {
   const seen = new Set([id]), q = [id];
-  while (q.length) { const u = q.pop(); for (const l of plan.links) for (const v of l.a === u ? [l.b] : l.b === u ? [l.a] : []) if (!seen.has(v)) { seen.add(v); q.push(v); } }
+  while (q.length) { const u = q.pop(); for (const l of plan.links) for (const v of l.a === u ? [l.b] : l.b === u ? [l.a] : []) if (v && !seen.has(v)) { seen.add(v); q.push(v); } }
   for (const n of plan.nodes) if (seen.has(n.id) && n.id !== id) { if (n.k === 'r') setAmount(n, amount(n) * k); else if (n.rate) n.rate *= k; }
 }

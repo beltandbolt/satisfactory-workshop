@@ -57,6 +57,11 @@ for s in d['schematics'].values():
     bld = [k for k in (key(r['products'][0]['item']) for r in rs if r['forBuilding']) if BLD.match(k)]
     if s['type'] == 'EST_MAM' and not rec and not bld: continue
     miles.append([key(s['className']).replace('Schematic_', ''), s['name'], s['tier'] if s['type'] == 'EST_Milestone' else 0, KIND[s['type']], rec, bld, {k: v for k, v in clean(amt(s['cost'])).items() if k in items}])
+# Déblocages que l'export ne donne pas (recettes offertes par un jalon en plus du M.A.M., recherches préalables) : vérifiés sur la version 1.2.
+import os
+fix = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'miles-fix.json')))
+for m in miles: m[4] += [r for r in fix['addRecipesToMILES'].get(m[0], []) if r not in m[4]]
+miles += [r for r in fix['addMILESRows'] if r[0] not in {m[0] for m in miles}]
 miles.sort(key=lambda m: ('tmr'.index(m[3]), m[2], m[1]))
 line = lambda o: '{\n' + ',\n'.join(json.dumps(k) + ':' + json.dumps(v, separators=(',', ':')) for k, v in o.items()) + '\n}'
 print('// Fichier généré par tools/build-data.py. Ne pas modifier à la main.')

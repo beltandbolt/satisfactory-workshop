@@ -1,8 +1,8 @@
 // Transport : combien de wagons, camions ou drones pour tenir un débit malgré la durée du trajet ?
 const VEHICLES = {
   train: { slots: 32, fluid: 2400, kmh: 90, road: 1.25, stop: .4513 * 2 }, // quai bloqué 27,08 s à chaque arrêt
-  truck: { slots: 48, kmh: 55, road: 1.35, stop: 48 / 120 * 2 },          // gare routière : 120 piles/min
-  tractor: { slots: 25, kmh: 42, road: 1.35, stop: 25 / 120 * 2 },
+  truck: { slots: 48, fluid: 3200, kmh: 55, road: 1.35, stop: 8 / 60 * 2 }, // gare routière : 8 s par arrêt depuis la 1.2 ; camion-citerne de 3 200 m³
+  tractor: { slots: 25, kmh: 42, road: 1.35, stop: 8 / 60 * 2 },
   drone: { slots: 9, kmh: 250, road: 1, stop: 105 / 60 },
 };
 const DOCK = .4513;
@@ -23,6 +23,6 @@ function haul(v, { item, rate, rt, line, maxW = 8 }) {
   }
   const units = Math.max(1, Math.ceil(moving / cap - 1e-6));
   if (v === 'drone') return { cap, units, ports: units * 2, fill: moving / (units * cap), buffer: moving };
-  const dock = VEHICLES[v].slots / 120, stations = Math.max(Math.ceil(rate / (2 * line) - 1e-6), Math.ceil(units * dock / rt - 1e-6), 1);
+  const dock = 8 / 60, stations = Math.max(Math.ceil(rate / (2 * line) - 1e-6), Math.ceil(units * dock / rt - 1e-6), 1);
   return { cap, units, stations: stations * 2, fill: moving / (units * cap), buffer: moving };
 }

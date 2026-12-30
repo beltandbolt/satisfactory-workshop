@@ -1,6 +1,6 @@
 // node tests/unfold.test.js [i/n] : éclater garde les mêmes débits, rien ne manque, rien ne se chevauche ; replier rend l'usine d'origine.
 const fs = require('fs'), path = require('path'), assert = require('assert');
-const M = new Function('module', ['data', 'items', 'solver', 'model'].map(f => fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8')).join('\n') + ';return {RATE,RAW,META,solve,build,compute,tidy,unfold,fold,machines,oreSwap,scaleChain,amount}')({});
+const M = new Function('module', ['data', 'items', 'solver', 'model', 'manual'].map(f => fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8')).join('\n') + ';return {RATE,RAW,META,solve,build,compute,tidy,unfold,fold,machines,oreSwap,scaleChain,amount}')({});
 const [a, n] = (process.argv[2] || '0/1').split('/').map(Number), L = Object.keys(M.META).filter(i => !(i in M.RAW) && Object.values(M.RATE).some(r => !r.gen && !M.oreSwap(r) && i in r.netOut)); let ok = 0, slow = 0, top = 0;
 L.forEach((i, k) => {
   if (k % n !== a) return; for (const alts of [null, 'all']) for (const q of [7, 60]) for (const h of [true, false]) {

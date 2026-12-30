@@ -112,6 +112,10 @@ const OR = '#f59331', GR = '#5d6470', LG = '#c9cdd1', DK = '#3a3d44';
 const slot = (x, y) => P(`M${x} ${y}l11 5.700v11l-11-5.700z`, DK); // trappe sur la face gauche
 const stack = (x, y, h, c = LG) => cyl(x, y, 6, 2.500, h, c) + L(`M${x - 6} ${y - h + 6}a6 2.500 0 0 0 12 0`, OR, 3);
 const DRAW = {
+  Splitter: () => box(48, 78, 66, 66, 22, GR) + P('M48 30v26M48 43H30M48 43h18', 'none') + L('M48 58V40M48 44L30 53M48 44l18 9', OR, 6) + L('M48 34l-5 8h10z', OR, 4),
+  SmartSplitter: () => box(48, 78, 66, 66, 22, GR) + L('M48 58V40M48 44L30 53M48 44l18 9', '#4d9fe0', 6) + L('M48 34l-5 8h10z', '#4d9fe0', 4) + box(48, 38, 16, 16, 7, DK),
+  Merger: () => box(48, 78, 66, 66, 22, GR) + L('M48 36v20M30 40l18 9M66 40l-18 9', '#5fbf6a', 6) + L('M48 62l-5-8h10z', '#5fbf6a', 4),
+  PipeJunction: () => L('M14 62l68-28M14 34l68 28', DK, 22) + L('M14 62l68-28M14 34l68 28', '#e0a23c', 15) + box(48, 60, 26, 26, 16, GR),
   SmelterMk1: () => stack(66, 40, 26) + box(48, 88, 36, 36, 34, OR) + P('M24 60l14 7v13l-14-7z', DK) + F('M26.500 66l9 4.500v6l-9-4.500z', '#ffd23f') + box(48, 47, 20, 20, 8, GR) + L('M56 74l18-9M56 66l18-9', DK, 3),
   FoundryMk1: () => stack(74, 40, 24) + stack(60, 34, 24) + box(48, 90, 42, 42, 28, GR) + cyl(34, 50, 13, 6, 18, OR, '#ffd23f') + cyl(60, 54, 13, 6, 18, OR, '#ffb02e') + slot(18, 66) + slot(32, 73),
   ConstructorMk1: () => box(48, 90, 40, 40, 14, GR) + box(62, 70, 14, 34, 32, OR) + box(48, 74, 22, 30, 10, LG) + P('M26 34h9v24h-9z', LG) + P('M21 56h19v7H21z', DK) + box(56, 44, 22, 38, 10, OR) + slot(20, 72),

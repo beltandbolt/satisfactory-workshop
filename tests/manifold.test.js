@@ -1,6 +1,6 @@
 // node tests/manifold.test.js [i/n] : chaque lien est tracé, à angle droit, sans traverser de machine ni se superposer à un autre produit.
 const fs = require('fs'), path = require('path'), assert = require('assert');
-const M = new Function('module', ['data', 'items', 'solver', 'model'].map(f => fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8')).join('\n') + ';return {RATE,RAW,META,solve,build,tidy,unfold,machines,oreSwap,neat}')({});
+const M = new Function('module', ['data', 'items', 'solver', 'model', 'manual'].map(f => fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8')).join('\n') + ';return {RATE,RAW,META,solve,build,tidy,unfold,machines,oreSwap,neat}')({});
 const [a, n] = (process.argv[2] || '0/1').split('/').map(Number), items = Object.keys(M.META).filter(i => !(i in M.RAW) && Object.values(M.RATE).some(r => !r.gen && !M.oreSwap(r) && i in r.netOut)); let ok = 0, over = 0, segs = 0, slow = 0;
 items.forEach((i, k) => {
   if (k % n !== a) return; for (const [alts, q, h, x] of [[null, 20, true, true], [null, 20, false, true], ['all', 60, true, true], [null, 60, true, false], ['all', 30, false, false]]) {

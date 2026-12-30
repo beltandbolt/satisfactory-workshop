@@ -1,0 +1,114 @@
+{
+ "addRecipesToMILES": {
+  "5-1": [
+   "ResidualPlastic",
+   "ResidualRubber",
+   "ResidualFuel"
+  ],
+  "8-5": [
+   "UnpackageNitricAcid"
+  ],
+  "9-1": [
+   "Limestone_Sulfur",
+   "Iron_Limestone",
+   "Coal_Iron",
+   "Coal_Limestone",
+   "Sulfur_Coal",
+   "Sulfur_Iron",
+   "Quartz_Bauxite",
+   "Quartz_Coal",
+   "Copper_Quartz",
+   "Copper_Sulfur",
+   "Caterium_Copper",
+   "Caterium_Quartz",
+   "Bauxite_Caterium",
+   "Bauxite_Copper",
+   "Nitrogen_Bauxite",
+   "Nitrogen_Caterium",
+   "Uranium_Bauxite",
+   "FicsiteIngot_AL",
+   "FicsiteIngot_CAT"
+  ],
+  "8-2": [
+   "UnpackageNitrogen"
+  ],
+  "7-1": [
+   "UnpackageAlumina",
+   "QuartzCrystal",
+   "CrystalOscillator",
+   "Silica"
+  ],
+  "Research_Sulfur_TurboFuel": [
+   "UnpackageTurboFuel"
+  ],
+  "5-4": [
+   "UnpackageWater",
+   "UnpackageOil",
+   "UnpackageFuel",
+   "UnpackageOilResidue",
+   "UnpackageBioFuel"
+  ],
+  "Research_Sulfur_CompactedCoal": [
+   "Alternate_Coal_1",
+   "Alternate_Coal_2"
+  ],
+  "Research_Sulfur_5_2": [
+   "CartridgeChaos_Packaged"
+  ],
+  "7-5": [
+   "UnpackageSulfuricAcid",
+   "AILimiter",
+   "HighSpeedConnector"
+  ],
+  "5-5": [
+   "IngotCaterium",
+   "Quickwire"
+  ]
+ },
+ "addMILESRows": [
+  [
+   "Research_Caterium_0",
+   "Caterium",
+   0,
+   "r",
+   [],
+   [],
+   {
+    "OreGold": 10
+   }
+  ],
+  [
+   "Research_Quartz_0",
+   "Quartz",
+   0,
+   "r",
+   [],
+   [],
+   {
+    "RawQuartz": 10
+   }
+  ],
+  [
+   "Research_Sulfur_0",
+   "Sulfur",
+   0,
+   "r",
+   [],
+   [],
+   {
+    "Sulfur": 10
+   }
+  ],
+  [
+   "Research_Caterium_3",
+   "Caterium Electronics",
+   0,
+   "r",
+   [],
+   [],
+   {
+    "HighSpeedWire": 100
+   }
+  ]
+ ]
+}

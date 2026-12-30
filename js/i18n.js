@@ -9,5 +9,5 @@ const look = k => { const d = LANGS[LANG].dict; return k in d ? d[k] : LANG !== 
 const _ = (s, ...v) => { let n = 0; return look(s.join('{}')).replace(/\{(\d*)\}/g, (m, k) => v[k === '' ? n++ : +k]); };
 const tr = s => look(s);
 const local2 = (en, fr) => LANG === 'fr' ? fr : LANG === 'en' ? en : LANGS[LANG].dict[en] ?? en; // nom du jeu
-const myLang = () => { for (const l of navigator.languages || [navigator.language]) { const k = String(l).slice(0, 2).toLowerCase(); if (LANGS[k]) return k; } return 'en'; };
+const myLang = () => 'en'; // première ouverture : anglais pour tout le monde ; la langue se change ensuite d’un toucher
 const langOpts = () => Object.entries(LANGS).map(([k, l]) => `<option value="${k}"${k === LANG ? ' selected' : ''}>${l.label}</option>`).join('');

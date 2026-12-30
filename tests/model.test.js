@@ -1,6 +1,6 @@
 // node tests/model.test.js : une usine générée doit être complète, sans manque ni blocage
 const fs = require('fs'), path = require('path'), assert = require('assert');
-const src = ['data', 'items', 'solver', 'model'].map(f => fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8')).join('\n');
+const src = ['data', 'items', 'solver', 'model', 'manual'].map(f => fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8')).join('\n');
 const M = new Function('module', src + ';return {solve,build,compute,tidy,complete,balance,scaleChain,newRecipe,setAmount,amount,RATE,RAW,freeAt}')({});
 let made = 0, slow = 0;
 for (const alts of [null, 'all']) for (const g of new Set(Object.values(M.RATE).flatMap(r => Object.keys(r.out)))) {

@@ -6,14 +6,17 @@ A Satisfactory factory planner that feels like a village editor. Drag icons onto
 
 ## What it does
 - **Builds the factory for you**: pick a part and a rate, or say what your nodes give, and the whole factory is placed and connected.
-- **Follows your progress**: tick your phase, what you've unlocked and what you already make. Suggestions come in a logical order.
+- **Fully editable by hand**: switch to manual mode and pull every belt and pipe yourself, with real splitters, mergers and junctions. An automatic factory converts in one tap.
+- **Two-way calculator**: type a rate and the ore follows, type the ore and the rate follows, up to 100% of the map. Base recipes by default, alternates chosen per factory.
+- **Nothing impossible hidden**: what can't be automated is shown as a hand-filled container, and an automatic route is offered whenever the game has one.
+- **Follows your progress**: tick your phase, what you've unlocked and what you already make. Suggestions come in a logical order, and what is still locked stays dark. A creative mode unlocks everything.
 - **Plans ahead**: templates for every phase, with a reserve for the next one, plus power plants from biomass to nuclear.
 - **Two ways to draw**: every machine one by one with manifolds, or a clean plan with one icon per step.
-- **Map**: resource nodes, collectibles and biomes on an illustrated top-down map, with an optional 3D view.
+- **Map**: resource nodes, collectibles, crash sites with what each one needs to open, and clickable biomes, on the in-game map or the app's own drawn map, with an optional 3D view.
 - **Tutorial**: about 3 minutes, on the real buttons, one part at a time.
 - **My base**: all your saved factories together, their status, and how much of the map you use. Several game saves.
 - **Transport**: how many train cars, trucks or drones a trip needs.
-- **7 languages**: English, French, Spanish, Portuguese, German, Russian, Simplified Chinese. The app follows your device, and falls back to English.
+- **7 languages**: English, French, Spanish, Portuguese, German, Russian, Simplified Chinese. The app opens in English; one tap changes it.
 
 ## Run it
 No build step. Serve the folder (`python3 -m http.server`) and open the page. Hosted over HTTPS, it installs to the home screen and works offline.
@@ -24,6 +27,8 @@ No build step. Serve the folder (`python3 -m http.server`) and open the page. Ho
 - `js/lang-*.js`, `js/i18n.js`: languages. The French text in the code is the key. To add a language, translate one of these files and register it in `LANGS`
 - `js/solver.js`: finds the best factory (linear programming)
 - `js/model.js`: flows, automatic links, ratios, layout
+- `js/manual.js`, `js/edit.js`: manual mode (ports, routing, splitters, pipe networks) and its editor
+- `js/recipes.js`, `js/alts.js`, `js/crash.js`: recipe choice, where alternates come from, crash sites
 - `js/progress.js`, `js/transport.js`: phases and unlocks; trains, trucks, tractors and drones
 - `js/world.js`, `js/terrain.js`, `js/view3d.js`, `js/map.js`: nodes, rebuilt terrain, WebGL2 view, map page
 - `js/app.js`, `js/pages.js`, `js/home.js`, `js/hover.js`: editor and calculator; templates and phases; welcome, tour and base; mouse effects
@@ -44,8 +49,10 @@ To compare recipes with the wiki by hand, download [Template:DocsRecipes.json](h
 ## Credits
 - Recipes and milestones: [greeny/SatisfactoryTools](https://github.com/greeny/SatisfactoryTools) (MIT code), checked against [satisfactory.wiki.gg](https://satisfactory.wiki.gg) (CC BY-NC-SA 4.0 content)
 - Resource positions: [rockfactory/satisfactory-logistics](https://github.com/rockfactory/satisfactory-logistics), MIT © 2024 Leonardo Ascione, from [Hirashi3630/satisfactory_node_heatmap](https://github.com/Hirashi3630/satisfactory_node_heatmap) (MIT)
+- In-game map picture and starting-area pictures: © Coffee Stain Studios, found through [Albis0/ficsit_planner](https://github.com/Albis0/ficsit_planner) and [Michaelangel007/satisfactory_cheat_sheet](https://github.com/Michaelangel007/satisfactory_cheat_sheet)
+- Crash sites: positions checked against the wiki (CC BY-NC-SA 4.0 content)
 - Android font: Saira Semi Condensed (SIL OFL)
 
 Fan project, not affiliated with Coffee Stain Studios. 
 
-The files in `img/` are Satisfactory images, © Coffee Stain Studios, taken from the wiki. No license in this project covers them. They are here for a free fan tool only. Remove `img/` and `js/pics.js` and the app falls back to its own drawings, as the Android version does.
+The files in `img/` are Satisfactory images, © Coffee Stain Studios: parts and buildings from the wiki, plus the game's own map (`map.webp`, `map-2k.webp`) and official screenshots of the four starting biomes. No license in this project covers them. They are here for a free fan tool only. Remove `img/` and `js/pics.js` and the app falls back to its own drawings, as the Android version does.

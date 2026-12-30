@@ -15,6 +15,8 @@ Aucune compilation. Servir le dossier (`python3 -m http.server`) et ouvrir la pa
 - `js/hover.js` : effet et son au survol de la souris
 - `js/solver.js` : calcul de l'usine optimale (programmation linéaire)
 - `js/model.js` : flux, liens automatiques, ratios, disposition en arbre
+- `js/manual.js`, `js/edit.js` : mode manuel (branchements, tracés, séparateurs, réseaux de tuyaux) et son éditeur
+- `js/recipes.js`, `js/alts.js`, `js/crash.js` : choix des recettes, provenance des alternatives, carcasses
 - `js/progress.js` : phases, paliers débloqués, prévision de la phase suivante
 - `js/transport.js` : trains, camions, tracteurs et drones selon la durée du trajet
 - `js/world.js` : filons et objets (généré par `tools/build-map.py`)
@@ -31,7 +33,7 @@ Aucune compilation. Servir le dossier (`python3 -m http.server`) et ouvrir la pa
 
 Projet de fan, sans lien avec Coffee Stain Studios. 
 
-Les fichiers de `img/` sont des images de Satisfactory, © Coffee Stain Studios, tirées du wiki. Aucune licence de ce projet ne les couvre. Elles servent seulement à un outil de fans gratuit. Sans `img/` et `js/pics.js`, l'app reprend ses propres dessins, comme la version Android.
+Les fichiers de `img/` sont des images de Satisfactory, © Coffee Stain Studios : pièces et bâtiments tirés du wiki, carte du jeu (`map.webp`, `map-2k.webp`) et photos officielles des quatre biomes de départ. Aucune licence de ce projet ne les couvre. Elles servent seulement à un outil de fans gratuit. Sans `img/` et `js/pics.js`, l'app reprend ses propres dessins, comme la version Android.
 
 ## Recettes et wiki
 

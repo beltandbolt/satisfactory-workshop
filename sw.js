@@ -1,6 +1,17 @@
 // Hors ligne : réseau d'abord, copie locale sinon.
 importScripts('js/pics.js');
-const N = 'atelier-13';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(N).then(c => c.addAll(['./', 'style.css', 'js/data.js', 'js/wiki.js', 'js/items.js', 'js/pics.js', 'js/icons.js', 'js/lang-en.js', 'js/lang-es.js', 'js/lang-pt.js', 'js/lang-de.js', 'js/lang-ru.js', 'js/lang-zh.js', 'js/i18n.js', 'js/solver.js', 'js/model.js', 'js/progress.js', 'js/transport.js', 'js/world.js', 'js/terrain.js', 'js/view3d.js', 'js/app.js', 'js/pages.js', 'js/map.js', 'js/home.js', 'js/hover.js', 'js/start.js', 'manifest.webmanifest', 'icon-192.png', ...[...GAMEPICS].map(k => 'img/' + k.replace(':', '_') + '.webp')]))); });
+const N = 'atelier-15';
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(N).then(c => c.addAll(['./', 'style.css', 'js/data.js', 'js/wiki.js', 'js/items.js', 'js/pics.js', 'js/icons.js', 'js/lang-en.js', 'js/lang-es.js', 'js/lang-pt.js', 'js/lang-de.js', 'js/lang-ru.js', 'js/lang-zh.js', 'js/i18n.js', 'js/solver.js', 'js/model.js', 'js/manual.js', 'js/progress.js', 'js/transport.js', 'js/world.js', 'js/crash.js', 'js/alts.js', 'js/terrain.js', 'js/view3d.js', 'js/store.js', 'js/app.js', 'js/edit.js', 'js/pages.js', 'js/recipes.js', 'js/kinds.js', 'js/map.js', 'js/nut.js', 'js/home.js', 'js/hover.js', 'js/focus.js', 'js/start.js', 'manifest.webmanifest', 'icon-192.png', ...[...GAMEPICS].map(k => 'img/' + k.replace(':', '_') + '.webp')]))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== N).map(x => caches.delete(x)))).then(() => clients.claim())));
-self.addEventListener('fetch', e => { if (e.request.method === 'GET') e.respondWith(fetch(e.request).then(r => { const k = r.clone(); caches.open(N).then(c => c.put(e.request, k)); return r; }).catch(() => caches.match(e.request, { ignoreSearch: true }))); });
+// Page : 3 s de réseau au plus, puis la copie. Une page servie depuis la copie prend aussi ses fichiers dans la copie, pour ne jamais mélanger deux versions.
+// Seules les bonnes réponses sont gardées : une panne du serveur n'efface plus la version hors ligne.
+const lent = new Set(), wait = ms => new Promise(ok => setTimeout(ok, ms));
+self.addEventListener('fetch', e => {
+  const q = e.request; if (q.method !== 'GET') return; const own = new URL(q.url).origin === location.origin, nav = q.mode === 'navigate', copy = () => caches.match(q, { ignoreSearch: own });
+  e.respondWith((async () => {
+    if (lent.has(e.clientId)) { const c = await copy(); if (c) return c; }
+    let late = false; const net = fetch(q).then(r => { if (!late && (r.ok || r.type === 'opaque')) { const k = r.clone(); e.waitUntil(caches.open(N).then(c => c.put(q, k)).catch(() => {})); } return r; });
+    const r = await Promise.race([net.catch(() => null), ...(own ? [wait(nav ? 3000 : 10000)] : [])]); if (r && r.status < 500) return r;
+    const c = await copy(); if (!c) return r || net; late = true; if (nav && e.resultingClientId) lent.add(e.resultingClientId); return c;
+  })());
+});
