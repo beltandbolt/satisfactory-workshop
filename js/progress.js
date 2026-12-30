@@ -12,9 +12,9 @@ const OPENS = {}; // recette ou bâtiment → jalons qui le débloquent
 for (const m of Object.values(MS)) for (const k of [...m.rec.map(r => 'r:' + r), ...m.bld.map(b => 'b:' + b)]) (OPENS[k] ||= []).push(m.id);
 const RAWBLD = { LiquidOil: 'OilPump', Water: 'WaterPump', NitrogenGas: 'FrackingExtractor' };
 
-// ms : ensemble des jalons débloqués → ce qui est encore verrouillé
+// ms : ensemble des jalons débloqués → ce qui est encore verrouillé. ms.off : éléments décochés un par un à l'intérieur d'un jalon.
 function locks(ms) {
-  const has = k => !OPENS[k] || OPENS[k].some(id => ms.has(id));
+  const has = k => !ms.off?.has(k) && (!OPENS[k] || OPENS[k].some(id => ms.has(id)));
   const locked = new Set(Object.values(RATE).filter(r => !has('b:' + r.m) || (!r.alt && !has('r:' + r.id))).map(r => r.id));
   const noRaw = new Set(Object.entries(RAWBLD).filter(([, b]) => !has('b:' + b)).map(([i]) => i));
   return { locked, noRaw, has };

@@ -1,5 +1,7 @@
 // Deutsch. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const DE = {
+"Cochées d’office : les recherches indispensables aux livraisons des phases précédentes.":"Automatisch angehakt: Forschungen, ohne die frühere Lieferungen unmöglich waren.",
+"Contient des recettes que vous n’avez pas encore débloquées.":"Enthält noch nicht freigeschaltete Rezepte.",
 "Aucune pièce réalisable : les jalons requis sont verrouillés. Cochez-les dans Progression.":"Kein Teil möglich: Die nötigen Meilensteine sind gesperrt. Unter Fortschritt anhaken.",
 ": le besoin, plus une avance pour la phase suivante":": der Bedarf plus Vorsprung für die nächste Phase",
 "Caterium":"Caterium",

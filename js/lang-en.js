@@ -1,5 +1,7 @@
 // English interface. Keys are the French sentences used in the code; {} marks a value, {0} {1} reorder them.
 const EN = {
+"Cochées d’office : les recherches indispensables aux livraisons des phases précédentes.":"Ticked automatically: the research that earlier phase deliveries could not do without.",
+"Contient des recettes que vous n’avez pas encore débloquées.":"Contains recipes that are not unlocked yet.",
 "Aucune pièce réalisable : les jalons requis sont verrouillés. Cochez-les dans Progression.":"No part can be made: the required milestones are locked. Tick them in Progress.",
 ": le besoin, plus une avance pour la phase suivante":": the requirement, plus a head start on the next phase",
 "Caterium":"Caterium",

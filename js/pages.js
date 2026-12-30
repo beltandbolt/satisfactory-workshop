@@ -52,20 +52,23 @@ const powerNeed = p => { const x = plan(p); if (!x) return 500; const g = phaseG
 App.infraMW = () => Object.entries(S.me.inf).reduce((s, [m, n]) => { const r = Object.values(RATE).filter(r => r.gen && r.m === m); return s + (r.length ? n * Math.max(...r.map(x => x.out.Power)) : 0); }, 0);
 const baseLack = () => { let u = -App.infraMW(); for (const p of S.plans) if (p.saved) { const t = compute(p, S.set).tot; u += t.use - t.gen; } return u; };
 const W = () => { const w = S.tpl.w ||= {}; w.p ??= S.prog.phase; w.mode ||= 'mw'; w.mw ||= powerNeed(w.p); w.res ||= w.p ? 'Coal' : 'Leaves'; w.q ||= 240; return w; };
-const powerSolve = (g, w) => once('pw' + g + JSON.stringify([w.p, w.mode, w.mw, w.res, w.q, S.set.mk]), () => { const s = solve({ goals: { Power: w.mode === 'mw' ? w.mw : 1 }, max: w.mode !== 'mw', have: w.mode === 'mw' ? {} : { [w.res]: w.q }, gens: new Set([g]), ...setOf(w.p) }); if (!s.ok || !(s.t > 1e-6) && w.mode !== 'mw') return null; const mwv = w.mode === 'mw' ? w.mw : s.t, r = RATE[g], n = Math.ceil(mwv / r.out.Power - 1e-6), z = App.sizing(s, { Power: mwv }); return { mw: mwv, n, m: r.m, raw: s.raw, use: z.t.use, all: z.n }; });
+const powerSolve = (g, w) => once('pw' + g + JSON.stringify([w.p, w.mode, w.mw, w.res, w.q, S.set.mk]) + ownKey(), () => { const { s, shut } = mineFirst(w.p, { Power: w.mode === 'mw' ? w.mw : 1 }, { max: w.mode !== 'mw', have: w.mode === 'mw' ? {} : { [w.res]: w.q }, gens: new Set([g]) }); if (!s.ok || !(s.t > 1e-6) && w.mode !== 'mw') return null; const mwv = w.mode === 'mw' ? w.mw : s.t, r = RATE[g], n = Math.ceil(mwv / r.out.Power - 1e-6), z = App.sizing(s, { Power: mwv }); return { mw: mwv, n, m: r.m, raw: s.raw, use: z.t.use, all: z.n, shut, s, goals: { Power: mwv } }; });
 function powerUI() {
   const w = W(), lack = baseLack(), L = FUELS.map(([g, r]) => [g, r, w.mode === 'have' && r !== w.res ? null : powerSolve(g, w)]).filter(e => e[2]), src = [...new Set(FUELS.filter(([g]) => powerSolve(g, { ...w, mode: 'mw', mw: 500 })).map(f => f[1]))];
   return `<div class="pw"><h2 style="margin-top:0">${_`Bâtir ma centrale`}</h2><div class="ctlr"><span>${_`Ma phase`}</span>${seg('pw-p', PHASES.map((_x, k) => [k, k + 1]), w.p)}</div>
   ${opts('pw-mode', [['mw', _`Je sais combien de courant il me faut`, _`L’app te propose toutes les centrales possibles à ta phase`], ['have', _`J’ai un filon à brûler`, _`L’app en tire le plus de courant possible`]], w.mode)}
   ${w.mode === 'mw' ? `<label class="fld">${_`Courant voulu (MW)`}</label>${stepper('pw-mw', w.mw)}<div class="qk2">${lack > 1 ? `<button class="bt" data-act="pw-set" data-v="${Math.ceil(lack * 1.1)}">${_`Ce qu’il manque à ma base`} · ${mw(lack * 1.1)}</button>` : ''}<button class="bt" data-act="pw-set" data-v="${powerNeed(w.p)}">${_`Toute la phase ${w.p + 1}`} · ${mw(powerNeed(w.p))}</button>${[500, 2000, 10000].map(v => `<button class="bt" data-act="pw-set" data-v="${v}">${mw(v)}</button>`).join('')}</div>`
     : `<div class="rw">${src.map(i => `<button data-act="pw-res" data-v="${i}" class="${i === w.res ? 'on' : ''}">${icon(i)}<span>${esc(name(i))}</span></button>`).join('')}</div><label class="fld">${_`Débit du filon`}</label>${stepper('pw-q', w.q)}`}
-  <h3>${_`Centrales possibles`}</h3><div class="cds">${L.map(([g, , z]) => card(mach(z.m), esc(name(Object.keys(RATE[g].in)[0])), mw(z.mw), `${z.n} × ${esc(mname(z.m))}${z.use > .5 ? ' · ' + _`l’usine consomme ${mw(z.use)}` : ''}<span class="ing">${Object.entries(z.raw).map(([r, v]) => `<span>${icon(r)}${nf(v)}</span>`).join('')}</span>`, `data-act="pw-go" data-g="${g}"`)).join('') || `<p class="nt">${_`Aucune centrale avec ça à cette phase. Change de filon ou de phase.`}</p>`}</div></div>`;
+  <h3>${_`Centrales possibles`}</h3><div class="cds">${L.map(([g, , z]) => card(mach(z.m), esc(name(Object.keys(RATE[g].in)[0])), mw(z.mw) + (z.shut ? ` <span class="tag no">${_`Pas débloqué`}</span>` : ''), `${z.n} × ${esc(mname(z.m))}${z.use > .5 ? ' · ' + _`l’usine consomme ${mw(z.use)}` : ''}<span class="ing">${Object.entries(z.raw).map(([r, v]) => `<span>${icon(r)}${nf(v)}</span>`).join('')}</span>`, `data-act="pw-go" data-g="${g}"`, z.shut ? 'shut' : '')).join('') || `<p class="nt">${_`Aucune centrale avec ça à cette phase. Change de filon ou de phase.`}</p>`}</div></div>`;
 }
 const card = (pic, t, meta, d, data, cls = '') => `<button class="cd ${cls}" ${data}><span class="pic">${pic}</span><span><b>${t}</b>${meta ? `<em>${meta}</em>` : ''}${d ? `<small>${d}</small>` : ''}</span></button>`;
 const setOf = p => { const L = locks(upTo(Math.max(...PHASES[p].tiers))); return { locked: L.locked, noRaw: L.noRaw }; };
+// Résout avec ce que le joueur a vraiment coché (jalons, éléments, recherches, alternatives). Sinon, avec toute la phase, et on le signale.
+const ownKey = () => S.prog.limit + App.msKey() + S.set.alts.join();
+const mineFirst = (p, goals, extra = {}) => { const base = { goals, alts: myAlts(), ...extra }, a = S.prog.limit && p <= S.prog.phase ? solve({ ...base, ...App.lk() }) : null; if (a?.ok && (!extra.max || a.t > 1e-6)) return { s: a }; const b = solve({ ...base, ...setOf(p) }); return { s: b, shut: !!a }; };
 function lineCard(p, i) {
-  const q = rateOf(p, i), k = `l${p}${i}${q}${S.set.mk}`, z = once(k, () => { const g = { [i]: q }, s = solve({ goals: g, ...setOf(p) }); return s.ok ? { ...App.sizing(s, g), raw: s.raw } : null; });
-  return card(icon(i), esc(name(i)), `${nf(q)}${unit(i)}`, z ? `${_`${z.n} machines`} · ${mw(z.t.use)}<span class="ing">${Object.entries(z.raw).map(([r, v]) => `<span>${icon(r)}${nf(v)}</span>`).join('')}</span>` : '', `data-act="t-line" data-i="${i}" data-q="${q}"`, App.lk().locked && !z ? 'shut' : '');
+  const q = rateOf(p, i), k = `l${p}${i}${q}${S.set.mk}` + ownKey(), z = once(k, () => { const g = { [i]: q }, { s, shut } = mineFirst(p, g); return s.ok ? { ...App.sizing(s, g), raw: s.raw, shut } : null; });
+  return card(icon(i), esc(name(i)), `${nf(q)}${unit(i)}${z?.shut ? ` <span class="tag no">${_`Pas débloqué`}</span>` : ''}`, z ? `${_`${z.n} machines`} · ${mw(z.t.use)}<span class="ing">${Object.entries(z.raw).map(([r, v]) => `<span>${icon(r)}${nf(v)}</span>`).join('')}</span>` : '', `data-act="t-line" data-i="${i}" data-q="${q}"`, z?.shut || App.lk().locked && !z ? 'shut' : '');
 }
 App.show.models = () => {
   const T = S.tpl, tabs = [...PHASES.map((_x, p) => ['p' + p, _`Phase ${p + 1}`, tierTxt(p)]), ['power', _`Électricité`, _`De la biomasse au nucléaire`], ['raw', _`Un filon`, _`Que faire d’une ressource`], ['all', _`Toutes les pièces`, _`${every.length} modèles`]];
@@ -97,28 +100,38 @@ Object.assign(A, {
   't-past': () => { S.tpl.past = !S.tpl.past; re(); },
   pw: d => { const p = d.p != null ? +d.p : S.prog.phase, w = W(); if (d.p != null || w.p !== p) { w.p = p; w.mw = powerNeed(p); } App.shut(); S.tpl.tab = 'power'; App.go('models'); $('#models').scrollTop = 0; },
   'pw-p': d => { const w = W(), was = powerNeed(w.p); w.p = +d.v; if (w.mw === was) w.mw = powerNeed(w.p); if (!FUELS.some(([g, r]) => r === w.res && powerSolve(g, { ...w, mode: 'mw', mw: 500 }))) w.res = w.p ? 'Coal' : 'Leaves'; re(); }, 'pw-mode': d => { W().mode = d.v; re(); }, 'pw-set': d => { W().mw = +d.v; re(); }, 'pw-res': d => { W().res = d.v; re(); },
-  'pw-go': d => { const w = W(), z = powerSolve(d.g, w); App.preview({ title: `${name(Object.keys(RATE[d.g].in)[0])} ${mw(z.mw)}`, goals: { Power: z.mw }, q: { gens: new Set([d.g]), ...setOf(w.p) } }); },
+  'pw-go': d => { const w = W(), z = powerSolve(d.g, w); App.preview({ title: `${name(Object.keys(RATE[d.g].in)[0])} ${mw(z.mw)}`, text: z.shut ? lockTxt() : '', goals: { Power: z.mw }, s: mineFirst(w.p, { Power: z.mw }, { gens: new Set([d.g]) }).s }); },
   't-tab': d => { S.tpl.tab = d.v; $('#models').scrollTop = 0; re(); }, 't-size': d => { S.tpl.size = +d.v; re(); }, 't-res': d => { S.tpl.raw = d.v; re(); }, 't-q': d => { S.tpl.q = +d.v; re(); },
   't-line': d => load({ mode: 'rate', want: d.i, rate: +d.q }), 't-pow': d => load(POWER()[d.k][3]), 't-raw': d => load({ have: [[S.tpl.raw || 'OreIron', S.tpl.q || 120]], want: d.i, only: d.o === '1' }),
   't-phase': d => phaseSheet(+d.p, phaseGoals(+d.p)),
-  't-depot': d => App.preview({ title: _`Dépôt de construction, phase ${+d.p + 1}`, text: _`Branche chaque sortie sur un conteneur ou un dépôt dimensionnel et sers-toi en passant.`, goals: DEPOT[d.p], q: { locked: null, noRaw: null, ...setOf(d.p) } }),
+  't-depot': d => { const { s, shut } = mineFirst(+d.p, DEPOT[d.p]); App.preview({ title: _`Dépôt de construction, phase ${+d.p + 1}`, text: _`Branche chaque sortie sur un conteneur ou un dépôt dimensionnel et sers-toi en passant.` + (shut ? lockTxt() : ''), goals: DEPOT[d.p], s }); },
 });
-const phaseSheet = (p, goals) => App.preview({ title: _`Usine complète, phase ${p + 1}`, text: _`Tout ce que la phase demande, dans une seule usine. Elle est grande : tu peux aussi bâtir une ligne à la fois.`, goals, q: { locked: null, noRaw: null, ...setOf(p), alts: myAlts() } });
+const lockTxt = () => `<span class="warn" style="display:block">${_`Contient des recettes que vous n’avez pas encore débloquées.`}</span>`;
+const phaseSheet = (p, goals) => { const { s, shut } = mineFirst(p, goals); App.preview({ title: _`Usine complète, phase ${p + 1}`, text: _`Tout ce que la phase demande, dans une seule usine. Elle est grande : tu peux aussi bâtir une ligne à la fois.` + (shut ? lockTxt() : ''), goals, s }); };
 
 // ---- Phases ----
-const MAIN = ['Research_Caterium_1', 'Research_Caterium_2', 'Research_Caterium_4_1', 'Research_Caterium_5', 'Research_Quartz_1_1', 'Research_Quartz_1_2', 'Research_Quartz_2', 'Research_Mycelia_1'], LATE = ['Research_Alien_ActiveSAM', 'Research_Alien_SAMFluctuator'];
+// Recherches du M.A.M. sans lesquelles les livraisons des phases d'avant étaient impossibles (recettes de base). Rien d'autre n'est coché d'office.
+const mamNeed = App.mamNeed = p => once('mam' + p, () => { const L = locks(new Set(Object.keys(MS))), used = new Set(); for (let q = 0; q < p; q++) for (const i in PHASES[q].need) { const s = solve({ goals: { [i]: 1 }, locked: L.locked }); if (s.ok) Object.keys(s.recipes).forEach(r => used.add(r)); } return Object.values(MS).filter(m => m.kind === 'r' && m.rec.some(r => used.has(r) && OPENS['r:' + r].every(id => MS[id].kind === 'r'))).map(m => m.id); });
+// Les anciennes versions cochaient aussi des recherches « courantes » : on les retire une seule fois.
+const OLDMAM = ['Research_Caterium_1', 'Research_Caterium_2', 'Research_Caterium_4_1', 'Research_Caterium_5', 'Research_Quartz_1_1', 'Research_Quartz_1_2', 'Research_Quartz_2', 'Research_Mycelia_1', 'Research_Alien_ActiveSAM', 'Research_Alien_SAMFluctuator'];
+App.fixMam = () => { const G = S.prog; if (G.mam2) return; G.mam2 = 1; if (G.phase >= 2) { const k = mamNeed(G.phase); G.ms = G.ms.filter(i => !OLDMAM.includes(i) || k.includes(i)); } G.auto = mamNeed(G.phase); local(); };
+App.fixMam();
 const msIcon = m => m.rec[0] ? icon(Object.keys(RATE[m.rec[0]]?.netOut || {})[0] || 'Power') : m.bld.some(b => /Gen/.test(b)) ? icon('Power') : m.bld[0] && /^(Smelter|Foundry|Constructor|Assembler|Manufacturer|Oil|Packager|Blender|Hadron|Converter|Quantum|Miner|Water|Fracking)/.test(m.bld[0]) ? mach(m.bld[0]) : mach({ ConveyorBelt: 'Belt', TruckStatio: 'truck', Locomotive: 'train', DroneStatio: 'drone' }[m.bld[0]?.replace(/Mk\d$|n$/, '')] || 'Belt');
 // Tout ce qu'un jalon débloque et que l'app connaît : [image, nom]
-App.giveL = m => { const L = []; for (const b of m.bld) { const k = b.match(/Mk?(\d)$/i)?.[1]; if (/^ConveyorBelt/.test(b)) L.push([mach('Belt'), `${_`Convoyeur`} Mk.${k}`]); else if (/^Pipeline/.test(b)) L.push([mach('Belt'), `${_`Tuyau`} Mk.${/K2$/.test(b) ? 2 : 1}`]); else if (b === 'GeneratorGeoThermal') L.push([icon('Power'), tr('Geothermal Generator')]); else if (MACH[b]) L.push([mach(b), esc(mname(b))]); if (b === 'TruckStation') L.push([mach('truck'), _`Tracteur`]); } for (const r of m.rec) if (RATE[r] && !r.startsWith('Unpack')) { const i = Object.keys(RATE[r].netOut)[0]; L.push([icon(i), esc(name(i))]); } return L.filter((e, k) => L.findIndex(x => x[1] === e[1]) === k); };
+App.giveL = m => { // [image, nom, clés de déblocage]
+  const L = [], put = (p, t, k) => { const e = L.find(x => x[1] === t); if (e) e[2].push(k); else L.push([p, t, [k]]); };
+  for (const b of m.bld) { const n = b.match(/Mk?(\d)$/i)?.[1], k = 'b:' + b; if (/^ConveyorBelt/.test(b)) put(mach('Belt'), `${_`Convoyeur`} Mk.${n}`, k); else if (/^Pipeline/.test(b)) put(mach('Belt'), `${_`Tuyau`} Mk.${/K2$/.test(b) ? 2 : 1}`, k); else if (b === 'GeneratorGeoThermal') put(icon('Power'), tr('Geothermal Generator'), k); else if (MACH[b]) put(mach(b), esc(mname(b)), k); if (b === 'TruckStation') put(mach('truck'), _`Tracteur`, 'x:tractor'); }
+  for (const r of m.rec) if (RATE[r] && !r.startsWith('Unpack')) { const i = Object.keys(RATE[r].netOut)[0]; put(icon(i), esc(name(i)), 'r:' + r); }
+  return L;
+};
 const gives = m => App.giveL(m).map(e => e[1]).join(', ');
 App.msOf = p => Object.values(MS).filter(m => (m.rec.length || m.bld.length) && m.kind !== 'r' && PHASES[p].tiers.includes(m.tier) && m.kind === (m.tier ? 'm' : 't'));
 App.msIcon = m => msIcon(m); App.gearUp = () => gearUp();
 App.msBtn = (m, act) => { const on = S.prog.ms.includes(m.id), g = gives(m); return `<button class="ck${on ? ' on' : ''}" data-act="${act}" data-v="${m.id}" aria-pressed="${on}"><span class="pic">${msIcon(m)}</span><span><b>${esc(tr(m.en))}</b>${g ? `<small>${g}</small>` : ''}</span></button>`; };
-const gearUp = () => Object.assign(S.set, gearOf(new Set(S.prog.ms)));
+const gearUp = () => Object.assign(S.set, gearOf(App.myMs()));
 App.show.progress = () => {
   const G = S.prog, p = G.phase, x = plan(p, true), ms = new Set(G.ms), hours = G.hours[p] || PHASES[p].hours;
-  const box = l => `<div class="mss">${l.map(m => { const g = gives(m); return `<button class="ck${ms.has(m.id) ? ' on' : ''}" data-act="g-ms" data-v="${m.id}" aria-pressed="${ms.has(m.id)}"><span class="pic">${msIcon(m)}</span><span><b>${esc(tr(m.en))}</b>${g ? `<small>${g}</small>` : ''}</span></button>`; }).join('')}</div>`;
-  const M = Object.values(MS).filter(m => m.rec.length || m.bld.length), grp = (k, t, l) => `<details data-g="${k}" ${openG.has(k) ? 'open' : ''}><summary><b>${t}</b><small>${l.filter(m => ms.has(m.id)).length} / ${l.length}</small></summary><div class="bts"><button class="bt" data-act="g-all" data-v="${k}" data-on="1">${_`Tout cocher`}</button><button class="bt" data-act="g-all" data-v="${k}" data-on="0">${_`Tout décocher`}</button></div>${box(l)}</details>`;
+  const M = Object.values(MS).filter(m => m.rec.length || m.bld.length), grp = (k, t, l) => `<details data-g="${k}" ${openG.has(k) ? 'open' : ''}><summary><b>${t}</b><small>${l.filter(m => ms.has(m.id)).length} / ${l.length}</small></summary><div class="bts"><button class="bt" data-act="g-all" data-v="${k}" data-on="1">${_`Tout cocher`}</button><button class="bt" data-act="g-all" data-v="${k}" data-on="0">${_`Tout décocher`}</button></div><div class="inv">${App.msRows(l)}</div></details>`;
   let f = `<p class="nt">${_`Impossible de calculer cette phase.`}</p>`;
   if (x) {
     const R = Object.entries(x.raw).sort((a, b) => Math.max(b[1].next, b[1].now + b[1].keep) - Math.max(a[1].next, a[1].now + a[1].keep)), top = Math.max(...R.map(([, r]) => Math.max(r.next, r.now + r.keep)));
@@ -139,7 +152,7 @@ App.show.progress = () => {
   ${bx('phase', '1', _`Où j’en suis`, _`Choisis ta phase et ton but`, `<div class="phs">${PHASES.map((_x, k) => `<button data-act="g-phase" data-v="${k}" class="${k === p ? 'on' : k < p ? 'past' : ''}"><b>${_`Phase ${k + 1}`}</b><small>${tierTxt(k)}</small></button>`).join('')}</div><h3>${_`Mon but`}</h3><div class="gos">${goal.map(([v, t, d]) => `<button data-act="g-goal" data-v="${v}" class="${(S.me.goal || 'phase') === v ? 'on' : ''}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>`)}
   <div class="duo"><div>
   ${bx('open', '2', _`Ce que j’ai débloqué`, _`Coche tes jalons du HUB`, `${sw('limit', G.limit, _`Limiter l’app à ce que j’ai débloqué`, _`Les calculs n’utilisent que les recettes cochées ici`)}
-  ${PHASES[p].tiers.map(t => { const l = M.filter(m => m.kind === (t ? 'm' : 't') && m.tier === t); return !l.length ? '' : `<h3>${t ? _`Palier ${t}` : _`Démarrage du HUB`}</h3>${box(l)}`; }).join('')}
+  ${PHASES[p].tiers.map(t => { const l = M.filter(m => m.kind === (t ? 'm' : 't') && m.tier === t); return !l.length ? '' : `<h3>${t ? _`Palier ${t}` : _`Démarrage du HUB`}</h3><div class="inv">${App.msRows(l)}</div>`; }).join('')}
   <div class="flds">${p ? grp('old', _`Paliers précédents`, M.filter(m => m.kind !== 'r' && m.tier < PHASES[p].tiers[0])) : ''}</div>
   <h3>${_`Recherches du M.A.M.`}</h3>${App.mamUI()}
   <button class="li go" data-act="alts"><div><b>${_`Recettes alternatives (disques durs)`}</b><small>${_`${S.set.alts.length} débloquées sur ${Object.values(RATE).filter(r => r.alt).length}`}</small></div><em>›</em></button>`, inf('mam'))}
@@ -154,12 +167,12 @@ $('#progress').addEventListener('toggle', e => { const k = e.target.dataset?.g; 
 const group = k => Object.values(MS).filter(m => k === 'mam' ? m.kind === 'r' : m.kind !== 'r' && m.tier < PHASES[S.prog.phase].tiers[0]).map(m => m.id);
 Object.assign(A, {
   'g-phase': d => {
-    const G = S.prog, p = +d.v, T = PHASES[p].tiers, had = new Set([...G.ms, ...(G.mem || [])]); if (p === G.phase && G.limit) return; // mem : coches mises de côté par un changement de phase
-    G.ms = Object.values(MS).filter(m => m.kind === 'r' ? had.has(m.id) || p >= 2 && MAIN.includes(m.id) || p >= 4 && LATE.includes(m.id) : m.kind === 't' || m.tier < T[0] || T.includes(m.tier) && had.has(m.id)).map(m => m.id);
-    G.mem = [...had].filter(i => !G.ms.includes(i)); G.phase = p; G.limit = true; S.tpl.tab = 'p' + p; gearUp(); App.dock(); re(); toast(p >= 2 ? _`Paliers précédents et recherches courantes cochés. Ajuste au besoin.` : p ? _`Paliers précédents cochés. Ajuste ceux de la phase ${p + 1}.` : _`Coche ce que tu as débloqué.`);
+    const G = S.prog, p = +d.v, T = PHASES[p].tiers, had = new Set([...G.ms, ...(G.mem || [])].filter(i => !(G.auto || []).includes(i))), need = mamNeed(p); if (p === G.phase && G.limit) return; // mem : coches mises de côté par un changement de phase
+    G.ms = Object.values(MS).filter(m => m.kind === 'r' ? had.has(m.id) || need.includes(m.id) : m.kind === 't' || m.tier < T[0] || T.includes(m.tier) && had.has(m.id)).map(m => m.id);
+    G.auto = need.filter(i => !had.has(i)); G.mam2 = 1; G.mem = [...had].filter(i => !G.ms.includes(i)); G.phase = p; G.limit = true; S.tpl.tab = 'p' + p; gearUp(); App.dock(); re(); toast(p ? _`Paliers précédents cochés. Ajuste ceux de la phase ${p + 1}.` : _`Coche ce que tu as débloqué.`);
   },
-  'g-ms': d => { const a = S.prog.ms, k = a.indexOf(d.v); k < 0 ? a.push(d.v) : a.splice(k, 1); App.prune(); gearUp(); App.dock(); re(); },
-  'g-all': d => { const g = group(d.v), s = new Set(S.prog.ms); g.forEach(i => +d.on ? s.add(i) : s.delete(i)); S.prog.ms = [...s]; App.prune(); gearUp(); App.dock(); re(); },
+  'g-ms': d => { const a = S.prog.ms, k = a.indexOf(d.v); k < 0 ? a.push(d.v) : a.splice(k, 1); App.clearOff([d.v]); App.prune(); gearUp(); App.dock(); re(); },
+  'g-all': d => { const g = group(d.v), s = new Set(S.prog.ms); g.forEach(i => +d.on ? s.add(i) : s.delete(i)); S.prog.ms = [...s]; App.clearOff(g); App.prune(); gearUp(); App.dock(); re(); },
   'g-mar': d => { S.prog.margin = +d.v; re(); }, 'g-build': () => { const x = plan(S.prog.phase, true); if (x) phaseSheet(S.prog.phase, x.full.goals); },
   alts: () => { const from = $('#sheet').dataset.t === 'calc'; altSheet(from); }, 'a-tog': (d, b) => { const a = S.set.alts, k = a.indexOf(d.v); k < 0 ? a.push(d.v) : a.splice(k, 1); b.classList.toggle('on'); local(); if (S.view === 'progress') App.show.progress(); },
   'a-all': () => { S.set.alts = Object.values(RATE).filter(r => r.alt).map(r => r.id); re2(); }, 'a-none': () => { S.set.alts = []; re2(); },
@@ -174,7 +187,7 @@ function altSheet() {
 // ---- Transport ----
 const clock = m => { const s = Math.round(m * 60); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ' ' + s % 60 + ' s' : ''}`; };
 function haulCards() {
-  const T = S.tr, fl = fluid(T.item), line = fl ? PIPES[S.set.pipe] : BELTS[S.set.belt], opened = S.prog.limit ? locks(new Set(S.prog.ms)).has : () => true;
+  const T = S.tr, fl = fluid(T.item), line = fl ? PIPES[S.set.pipe] : BELTS[S.set.belt], opened = S.prog.limit ? locks(App.myMs()).has : () => true;
   const names = { train: _`Train`, truck: _`Camion`, tractor: _`Tracteur`, drone: _`Drone` }, need = { train: 'Locomotive', truck: 'Truck', tractor: 'TruckStation', drone: 'DroneStation' };
   const N = Math.ceil(T.rate / line - 1e-3), belt = `<article class="tc"><header>${mach('Belt')}<div><h2>${fl ? _`Tuyau` : _`Convoyeur`}</h2><p>${_`Aucun trajet à gérer`}</p></div></header><p class="n"><b>${N}</b> ${fl ? _`tuyau(x) Mk.${S.set.pipe + 1}` : _`convoyeur(s) Mk.${S.set.belt + 1}`}</p>${T.by === 'dist' ? `<p>${_`Environ ${nf(T.m * N)} m à construire.`}</p>` : ''}</article>`;
   return ['train', 'truck', 'tractor', 'drone'].map(v => {

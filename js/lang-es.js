@@ -1,5 +1,7 @@
 // Español. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const ES = {
+"Cochées d’office : les recherches indispensables aux livraisons des phases précédentes.":"Marcadas de oficio: las investigaciones imprescindibles para las entregas de las fases anteriores.",
+"Contient des recettes que vous n’avez pas encore débloquées.":"Contiene recetas aún no desbloqueadas.",
 "Aucune pièce réalisable : les jalons requis sont verrouillés. Cochez-les dans Progression.":"Ninguna pieza es posible: los hitos necesarios están bloqueados. Se marcan en Progreso.",
 ": le besoin, plus une avance pour la phase suivante":": lo necesario, más un adelanto para la fase siguiente",
 "Caterium":"Caterio",

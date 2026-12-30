@@ -9,7 +9,7 @@ const kept = () => S.plans.filter(p => p.saved && p.nodes.length);
 const made = () => { const o = new Set(Object.keys(me.own)); for (const p of kept()) if (App.stOf(p) !== 'plan') for (const n of p.nodes) if (n.k === 'out') o.add(n.item); return o; };
 const root = $('#hello');
 const wanted = (p = S.prog.phase) => { const order = Object.keys(META), g = App.phaseGoals(p); return Object.keys(g).filter(i => !(i in RAW) && !fluid(i) && !(p > 1 && ['Biofuel'].includes(i))).sort((a, b) => order.indexOf(a) - order.indexOf(b)); };
-let cmK = '', cmV = {}; const canMake = i => { const k = S.prog.limit ? S.prog.ms.join() : ''; if (k !== cmK) { cmK = k; cmV = {}; } return cmV[i] ??= solve({ goals: { [i]: 1 }, ...App.lk() }).ok; };
+let cmK = '', cmV = {}; const canMake = i => { const k = (S.prog.limit ? App.msKey() : '') + S.set.alts.join(); if (k !== cmK) { cmK = k; cmV = {}; } return cmV[i] ??= solve({ goals: { [i]: 1 }, ...App.mineQ() }).ok; };
 const PLAIN = ['IronIngot', 'CopperIngot', 'SteelIngot', 'GoldIngot', 'AluminumIngot']; // des étapes, pas des usines à part
 // ---- Propositions : pièces de la phase, dans l'ordre où elles dépendent les unes des autres ----
 const BIG = new Set(App.LINES.flat()), dm = {};
@@ -19,7 +19,7 @@ let sgK = '', sgV = [];
 function sugg() {
   const st = byState(), p = S.prog.phase, need = {}; // ce que des usines enregistrées attendent d'une autre usine
   for (const q of kept()) { const t = compute(q, S.set).tot; for (const i in t.make) if (i !== 'Power') need[i] = (need[i] || 0) - t.make[i]; for (const i in t.raw) if (!(i in RAW)) { need[i] = (need[i] || 0) + t.raw[i]; (need.$ ||= {})[i] ||= q.name; } }
-  const k = JSON.stringify([p, S.prog.limit && S.prog.ms, st, need, S.tpl.size, S.tpl.past, S.prog.hours, S.prog.margin, S.set.alts, me.qty]); if (k === sgK) return sgV;
+  const k = JSON.stringify([p, S.prog.limit && App.msKey(), st, need, S.tpl.size, S.tpl.past, S.prog.hours, S.prog.margin, S.set.alts, me.qty]); if (k === sgK) return sgV;
   const names = need.$ || {}; delete need.$; const set = new Set([...wanted(p), ...App.LINES[p]].filter(i => !fluid(i) && !PLAIN.includes(i) && canMake(i))), out = [], seen = new Set();
   const visit = (i, d = 0) => { if (seen.has(i) || d > 9) return; seen.add(i); depsOf(i).forEach(x => set.has(x) && visit(x, d + 1)); out.push(i); };
   const short = Object.keys(need).filter(i => i in names && need[i] > .01 && canMake(i)); short.forEach(i => set.add(i)); short.forEach(i => visit(i)); [...set].forEach(i => visit(i));
@@ -40,7 +40,7 @@ App.propose = () => {
 // Avant de bâtir : ce qui vient d'une autre usine, ce qui se fabrique sur place
 let sg = null;
 function sgSheet() {
-  const { i, q } = sg, st = byState(), full = solve({ goals: { [i]: q }, ...App.lk() }), use = {}; if (full.ok) for (const r in full.recipes) for (const x in RATE[r].netIn) use[x] = (use[x] || 0) + RATE[r].netIn[x] * full.recipes[r]; sg.use = use;
+  const { i, q } = sg, st = byState(), full = solve({ goals: { [i]: q }, ...App.mineQ() }), use = {}; if (full.ok) for (const r in full.recipes) for (const x in RATE[r].netIn) use[x] = (use[x] || 0) + RATE[r].netIn[x] * full.recipes[r]; sg.use = use;
   const ext = sg.D.filter(x => sg.out[x]), miss = ext.filter(x => st[x] !== 'done' && st[x] !== 'wip');
   App.open(`${name(i)} ${nf(q)}${unit(i)}`, `<p>${_`Cette usine a besoin des pièces suivantes. Pour chacune, choisis d’où elle vient.`}</p>${sg.D.map(x => `<div class="dep"><span class="pic">${icon(x)}</span><div><b>${esc(name(x))}</b><small>${nf(use[x] || 0)}${unit(x)} · ${{ done: me.qty[x] ? _`tu en produis ${nf(me.qty[x])}${unit(x)}` : _`tu la produis déjà`, wip: _`usine en cours`, plan: _`en projet` }[st[x]] || _`pas encore produite`}</small></div><div class="seg"><button data-act="sg-src" data-i="${x}" data-v="" class="${sg.out[x] ? '' : 'on'}">${_`Fabriquer ici`}</button><button data-act="sg-src" data-i="${x}" data-v="1" class="${sg.out[x] ? 'on' : ''}">${_`Autre usine`}</button></div></div>`).join('')}
   ${miss.length ? `<div class="warn"><b>${_`Il te faudra aussi une autre usine`}</b><p>${_`Pour faire tourner celle-ci, bâtis à côté : ${miss.map(x => `${esc(name(x))} ${nf(use[x] || 0)}${unit(x)}`).join(', ')}. L’app te la proposera ensuite en premier.`}</p>${miss.filter(canMake).slice(0, 2).map(x => `<button class="bt" data-act="sg" data-i="${x}" data-q="${Math.ceil(use[x] || 1)}">${_`Commencer par : ${esc(name(x))}`}</button>`).join('')}</div>` : `<p class="nt">${ext.length ? _`Les pièces des autres usines arrivent toutes faites, par convoyeur ou par train.` : _`Tout est fabriqué ici, à partir des minerais. Aucune autre usine n’est requise.`}</p>`}`, `<button class="cta" data-act="sg-go">${_`Bâtir l’usine`}</button>`, 'sg');
@@ -53,15 +53,20 @@ Object.assign(A, {
 });
 
 // ---- Déblocages (accueil) : seulement ce qui est débloqué, jamais ce qui est posé ----
-const partsOf = m => [...new Set(m.rec.filter(r => RATE[r] && !r.startsWith('Unpack')).map(r => Object.keys(RATE[r].netOut)[0]))];
+const allOf = m => [...new Set(m.rec.filter(r => RATE[r] && !r.startsWith('Unpack')).map(r => Object.keys(RATE[r].netOut)[0]))], isOff = k => (S.prog.off || []).includes(k);
+const partsOf = m => [...new Set(m.rec.filter(r => RATE[r] && !r.startsWith('Unpack') && !isOff('r:' + r)).map(r => Object.keys(RATE[r].netOut)[0]))]; // sans les pièces décochées une par une
 const openI = new Set(['$mam']); let invP = -1;
 const useful = m => m.rec.length || m.bld.length;
 const seeB = (k, o) => `<button class="see" data-act="iv-o" data-v="${k}" aria-expanded="${!!o}">${o ? _`Masquer` : _`Voir le contenu`}<i class="${o ? 'up' : ''}"></i></button>`;
-const unlk = (m, u) => `<button class="lk${u ? ' on' : ''}" data-act="iv-m" data-v="${m.id}" aria-pressed="${u}">${u ? _`Débloqué` : _`Pas débloqué`}</button>`;
-const msRow = m => { const u = S.prog.ms.includes(m.id), o = openI.has(m.id), L = App.giveL(m); return `<section class="ig${u ? ' un' : ''}"><header><span class="tt"><span class="pic">${App.msIcon(m)}</span><span><b>${esc(tr(m.en))}</b><small>${L.map(e => e[1]).join(', ')}</small></span></span>${seeB(m.id, o)}${unlk(m, u)}</header>${o ? `<div class="gvs">${L.map(([p, t]) => `<span><span class="pic">${p}</span>${t}</span>`).join('')}</div>` : ''}</section>`; };
+const cnt = m => { const L = App.giveL(m), u = S.prog.ms.includes(m.id); return [u ? L.filter(e => !e[2].every(isOff)).length : 0, L.length]; };
+const unlk = (m, u) => { const [a, b] = cnt(m), part = u && a < b; return `<button class="lk${u ? part ? ' on pt' : ' on' : ''}" data-act="iv-m" data-v="${m.id}" aria-pressed="${part ? 'mixed' : u}">${part ? _`${a} sur ${b} débloqués` : u ? _`Débloqué` : _`Pas débloqué`}</button>`; };
+const msRow = m => { const u = S.prog.ms.includes(m.id), o = openI.has(m.id), L = App.giveL(m); return `<section class="ig${u ? ' un' : ''}"><header><button class="tt" data-act="iv-o" data-v="${m.id}" aria-expanded="${!!o}"><span class="pic">${App.msIcon(m)}</span><span><b>${esc(tr(m.en))}</b><small>${L.map(e => e[1]).join(', ')}</small></span></button>${seeB(m.id, o)}${unlk(m, u)}</header>${o ? `<div class="gvs">${L.map(([p, t, k], n) => { const on = u && !k.every(isOff); return `<button class="gv${on ? ' on' : ''}" data-act="iv-g" data-v="${m.id}" data-k="${n}" aria-pressed="${on}"><i class="cb"></i><span class="pic">${p}</span>${t}</button>`; }).join('')}</div>` : ''}</section>`; };
+App.msRows = L => L.map(msRow).join('');
+// Un jalon coché ou décoché en entier oublie les choix faits élément par élément.
+App.clearOff = ids => { const K = new Set(ids.flatMap(id => App.giveL(MS[id]).flatMap(e => e[2]))); S.prog.off = (S.prog.off || []).filter(k => !K.has(k)); };
 // Recherches rangées comme dans le M.A.M., par arbre
 const TREES = () => [['Caterium', _`Caterium`, 'GoldIngot', /^Research_Caterium/], ['Quartz', _`Quartz`, 'RawQuartz', /^Research_Quartz/], ['Sulfur', name('Sulfur'), 'Sulfur', /^Research_Sulfur/], ['Mycelia', name('Mycelia'), 'Mycelia', /^Research_Mycelia/], ['Slugs', _`Limaces énergétiques`, 'Crystal', /^Research_PowerSlugs/], ['Tech', _`Technologie extraterrestre`, 'SAM', /^Research_Alien/], ['Fauna', _`Mégafaune extraterrestre`, 'AlienProtein', /^Research_(AO|ACarapace|AOrgans)/]];
-App.mamUI = () => `<div class="mam">${TREES().map(([k, t, i, re]) => { const L = Object.values(MS).filter(m => m.kind === 'r' && useful(m) && re.test(m.id)), n = L.filter(m => S.prog.ms.includes(m.id)).length, o = openI.has('t' + k); return `<section class="ig un"><header><span class="tt"><span class="pic">${icon(i)}</span><span><b>${esc(t)}</b><small>${_`Recherches : ${n} sur ${L.length}`}</small></span></span>${seeB('t' + k, o)}<button class="lk${n === L.length ? ' on' : ''}" data-act="iv-t" data-v="${k}">${n === L.length ? _`Tout décocher` : _`Tout cocher`}</button></header>${o ? `<div class="rs">${L.map(m => { const u = S.prog.ms.includes(m.id), g = App.giveL(m).map(e => e[1]).join(', '), nm = esc(tr(m.en)); return `<button class="ck${u ? ' on' : ''}" data-act="iv-m" data-v="${m.id}" aria-pressed="${u}"><span class="pic">${App.msIcon(m)}</span><span><b>${nm}</b>${g !== nm ? `<small>${g}</small>` : ''}</span></button>`; }).join('')}</div>` : ''}</section>`; }).join('')}</div>`;
+App.mamUI = () => `<div class="mam">${App.mamNeed(S.prog.phase).length ? `<p class="nt">${_`Cochées d’office : les recherches indispensables aux livraisons des phases précédentes.`}</p>` : ''}${TREES().map(([k, t, i, re]) => { const L = Object.values(MS).filter(m => m.kind === 'r' && useful(m) && re.test(m.id)), n = L.filter(m => S.prog.ms.includes(m.id)).length, o = openI.has('t' + k); return `<section class="ig un"><header><span class="tt"><span class="pic">${icon(i)}</span><span><b>${esc(t)}</b><small>${_`Recherches : ${n} sur ${L.length}`}</small></span></span>${seeB('t' + k, o)}<button class="lk${n === L.length ? ' on' : ''}" data-act="iv-t" data-v="${k}">${n === L.length ? _`Tout décocher` : _`Tout cocher`}</button></header>${o ? `<div class="rs">${L.map(m => { const u = S.prog.ms.includes(m.id), g = App.giveL(m).map(e => e[1]).join(', '), nm = esc(tr(m.en)); return `<button class="ck${u ? ' on' : ''}" data-act="iv-m" data-v="${m.id}" aria-pressed="${u}"><span class="pic">${App.msIcon(m)}</span><span><b>${nm}</b>${g !== nm ? `<small>${g}</small>` : ''}</span></button>`; }).join('')}</div>` : ''}</section>`; }).join('')}</div>`;
 function unl() {
   const p = S.prog.phase, all = Object.values(MS).filter(m => m.kind !== 'r' && useful(m)), old = all.filter(m => m.tier < PHASES[p].tiers[0]), n = old.filter(m => S.prog.ms.includes(m.id)).length;
   return `<div class="inv">${PHASES[p].tiers.map(t => { const L = all.filter(m => m.tier === t && m.kind === (t ? 'm' : 't')); return L.length ? `<h2>${t ? _`Palier ${t}` : _`Démarrage du HUB`}</h2>${L.map(msRow).join('')}` : ''; }).join('')}
@@ -81,17 +86,25 @@ function inv() {
 const invSheet = () => App.open(_`Ce que je produis déjà`, `<p class="nt">${_`Seules les pièces débloquées figurent ici. Le débit est facultatif : s’il ne suffit pas, le manque est affiché.`}</p>${inv()}`, `<button class="cta" data-act="iv-x">${_`Terminé`}</button>`, 'inv');
 const reInv = () => { local(); if (!root.hidden) { const y = root.querySelector('.hb').scrollTop, z = root.scrollTop; hello(); root.querySelector('.hb').scrollTop = y; root.scrollTop = z; } else if (App.sheetName() === 'inv') invSheet(); else App.show[S.view]?.(); };
 // Une pièce dont plus aucun jalon coché ne donne la recette ne compte plus comme produite.
-App.prune = () => { for (const i of Object.keys(me.own)) { const L = Object.values(MS).filter(m => partsOf(m).includes(i)); if (L.length && !L.some(m => S.prog.ms.includes(m.id))) { delete me.own[i]; delete me.qty[i]; } } };
+App.prune = () => { for (const i of Object.keys(me.own)) { const L = Object.values(MS).filter(m => allOf(m).includes(i)); if (L.length && !L.some(m => S.prog.ms.includes(m.id) && partsOf(m).includes(i))) { delete me.own[i]; delete me.qty[i]; } } };
 const setMs = (id, on) => { const m = new Set(S.prog.ms); on ? m.add(id) : m.delete(id); S.prog.ms = [...m]; App.gearUp(); App.dock(); };
 const sndSvg = () => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9.500v5h4l5 4.500V5L8 9.500z"/><path d="${['M16.500 9.500l5 5M21.500 9.500l-5 5', 'M16.500 9.500q2 2.500 0 5', 'M16.500 9.500q2 2.500 0 5M19 6.500q4.500 5.500 0 11'][+S.set.snd]}"/></svg>`;
 App.sndIcon = () => { const b = $('#sndb'); b.innerHTML = sndSvg(); b.setAttribute('aria-label', _`Son au survol de la souris`); };
 Object.assign(A, {
   inv: () => { shut(); invSheet(); }, 'iv-x': () => { shut(); App.render(); App.show[S.view]?.(); },
   'iv-o': d => { openI.has(d.v) ? openI.delete(d.v) : openI.add(d.v); reInv(); },
-  'iv-i': d => { if (me.own[d.v]) { delete me.own[d.v]; delete me.qty[d.v]; } else { me.own[d.v] = 1; const L = Object.values(MS).filter(m => partsOf(m).includes(d.v)); if (L.length && !L.some(m => S.prog.ms.includes(m.id))) setMs(L[0].id, true); } reInv(); },
+  'iv-i': d => { if (me.own[d.v]) { delete me.own[d.v]; delete me.qty[d.v]; } else { me.own[d.v] = 1; const L = Object.values(MS).filter(m => allOf(m).includes(d.v)); if (L.length && !L.some(m => S.prog.ms.includes(m.id))) setMs(L[0].id, true); } reInv(); },
   'iv-b': d => { const n = Math.max(0, (me.inf[d.v] || 0) + +d.d); if (n) { me.inf[d.v] = n; const L = Object.values(MS).filter(m => m.bld.includes(d.v)); if (L.length && !L.some(m => S.prog.ms.includes(m.id))) setMs(L[0].id, true); } else delete me.inf[d.v]; reInv(); },
-  'iv-m': d => { const on = !S.prog.ms.includes(d.v); setMs(d.v, on); if (!on) App.prune(); reInv(); },
-  'iv-t': d => { const re = TREES().find(t => t[0] === d.v)[3], L = Object.values(MS).filter(m => m.kind === 'r' && useful(m) && re.test(m.id)), all = L.every(m => S.prog.ms.includes(m.id)); L.forEach(m => setMs(m.id, !all)); App.prune(); reInv(); },
+  'iv-m': d => { const on = !S.prog.ms.includes(d.v) || cnt(MS[d.v])[0] < cnt(MS[d.v])[1]; App.clearOff([d.v]); setMs(d.v, on); if (!on) App.prune(); reInv(); },
+  // Un seul élément : décoché, il est mis de côté ; coché dans un jalon fermé, il ouvre le jalon avec lui seul.
+  'iv-g': d => {
+    const L = App.giveL(MS[d.v]), K = [...L[+d.k][2]], u = S.prog.ms.includes(d.v), off = new Set(S.prog.off || []);
+    // une pièce cochée entraîne la machine et l'extracteur qu'elle exige, s'ils viennent du même jalon
+    if (!u || K.every(k => off.has(k))) for (const k of [...K]) { const r = k[0] === 'r' && RATE[k.slice(2)]; if (r) for (const b of ['b:' + r.m, ...Object.keys(r.netIn).map(i => 'b:' + RAWBLD[i])]) if (L.some(e => e[2].includes(b))) K.push(b); }
+    if (!u) { L.forEach(e => e[2].forEach(k => off.add(k))); K.forEach(k => off.delete(k)); } else if (L[+d.k][2].every(k => off.has(k))) K.forEach(k => off.delete(k)); else K.forEach(k => off.add(k));
+    S.prog.off = [...off]; const none = L.every(e => e[2].every(k => off.has(k))); if (none) App.clearOff([d.v]); setMs(d.v, !none); App.prune(); reInv();
+  },
+  'iv-t': d => { const re = TREES().find(t => t[0] === d.v)[3], L = Object.values(MS).filter(m => m.kind === 'r' && useful(m) && re.test(m.id)), all = L.every(m => S.prog.ms.includes(m.id)); App.clearOff(L.map(m => m.id)); L.forEach(m => setMs(m.id, !all)); App.prune(); reInv(); },
   snd: () => { S.set.snd = [1, 2, 0][+S.set.snd]; local(); App.sndIcon(); App.tick?.(); if (!root.hidden) hello(); toast(S.set.snd ? S.set.snd > 1 ? _`Son : léger` : _`Son : très léger` : _`Son coupé`); },
 });
 
@@ -137,7 +150,7 @@ Object.assign(A, {
   'b-see': d => { if (!root.hidden) return; A['m-see'](d); },
 });
 const newPlan = () => { const e = S.plans.find(p => !p.nodes.length); if (e) App.openPlan(e); else A['p-new'](); };
-App.reset = () => { mark_ = null; edit = false; fitted = false; pick = ''; $('#base').innerHTML = ''; };
+App.reset = () => { App.fixMam(); mark_ = null; edit = false; fitted = false; pick = ''; $('#base').innerHTML = ''; };
 App.hello = () => { if (!root.hidden) hello(); else if (!me.done) { step = 0; hello(); } else if (me.tut !== 2 && !S.tutSeen) { S.tutSeen = 1; local(); tutSheet(true); } };
 
 // ---- Tutoriel : par parties, sur les vrais boutons ----
