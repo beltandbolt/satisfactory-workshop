@@ -2225,4 +2225,5 @@ const ZH = {
 "Mises à jour":"更新",
 "Mise à jour…":"正在更新…",
 "Vert : je suis à jour. Orange : le jeu ou moi-même avons changé, et ce panneau dit quoi faire. Je vérifie à chaque ouverture ; le bouton sert aux personnes méfiantes.":"绿色：我是最新的。橙色：游戏或我有了变化，此面板会说明该怎么做。每次打开时我都会检查；按钮是留给多疑者的。",
+"Une autre pièce, une centrale ou une phase complète":"其他零件、发电厂或完整阶段",
 };

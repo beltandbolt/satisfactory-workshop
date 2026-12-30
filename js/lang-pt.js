@@ -2225,4 +2225,5 @@ const PT = {
 "Mises à jour":"Atualizações",
 "Mise à jour…":"Atualizando…",
 "Vert : je suis à jour. Orange : le jeu ou moi-même avons changé, et ce panneau dit quoi faire. Je vérifie à chaque ouverture ; le bouton sert aux personnes méfiantes.":"Verde: estou atualizado. Laranja: o jogo ou eu mudamos, e este painel diz o que fazer. Verifico a cada abertura; o botão é para pessoas desconfiadas.",
+"Une autre pièce, une centrale ou une phase complète":"Outra peça, uma usina de energia ou uma fase completa",
 };
