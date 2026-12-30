@@ -86,7 +86,7 @@ function finishWire(from, t, old) {
       const gives = roleOf(from) === 'out' || roleOf(from) === 'any' && canGive(from, old) && (!from.n || cnt(from.n, 'b', old) || from.n.k === 'merge'), n = insertOn(P(), l, l.fluid ? 'tee' : gives ? 'merge' : 'split', t.at), c0 = spot(from), F = ports(n).filter(q => !portBusy(P(), n.id, q.p)).sort((a, b) => Math.hypot(a.x - c0.x, a.y - c0.y) - Math.hypot(b.x - c0.x, b.y - c0.y))[0]; E.fresh.add(n.id); e = { n, p: F }; C().N[n.id] = n;
     }
     r = connect(from, e, old);
-  }, true); if (r) { MAN.pend = null; if (old) MAN.selL = r.id; else if (r.a && r.b && !S.set.wired) { S.set.wired = true; App.local(); } render(); }
+  }, true); if (r) { MAN.pend = null; if (old) MAN.selL = r.id; else if (r.a && r.b && !S.set.wired) { S.set.wired = true; App.local(); } render(); if (old) show(r, midOf(r)); }
 }
 // Un bout libre posé contre un branchement compatible s'y raccroche.
 function snapEnds() { const p = P(), N = Object.fromEntries(p.nodes.map(n => [n.id, n])); for (const l of p.links) for (const s of ['a', 'b']) if (!l[s]) { const e = s === 'a' ? l.pts[0] : l.pts[l.pts.length - 1], o = s === 'a' ? 'b' : 'a', io = s === 'a' ? 'out' : 'in'; for (const n of p.nodes) { if (n.id === l[o]) continue; const q = ports(n).find(q => (q.io === 'any' || q.io === io) && Math.hypot(q.x - e[0], q.y - e[1]) < .4 && !!q.fl === !!l.fluid && (!q.i || !l.i || l.i === '*' || q.i === l.i) && !portBusy(p, n.id, q.p)); if (!q || isLogi(n) && n.k !== 'tee' && p.links.filter(m => m[s] === n.id).length >= LOGI[n.k][s === 'a' ? 'out' : 'in']) continue; l[s] = n.id; l[s + 'p'] = q.p; l.pts = fixEnd(l.pts, q, s === 'a'); break; } } }
