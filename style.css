@@ -410,3 +410,29 @@ details{border-top:1px solid var(--ln);margin-top:14px}summary{display:flex;alig
 @media(max-width:480px){.hw{padding:14px 12px}.ivs{grid-template-columns:1fr}}
 .iv .lb b{font-size:14.5px;overflow-wrap:anywhere}.nb2{flex:none}.nb2 button{width:36px}.nb2 input{width:42px}.ivs{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}@media(max-width:480px){.ivs{grid-template-columns:1fr}}@media(min-width:900px){.hw{max-width:860px}}
 .wk{display:flex;align-items:center;justify-content:center;min-height:42px;color:var(--mu);font-weight:600;font-size:14.5px}
+
+/* langues */
+select#langb,select.lg2{appearance:none;-webkit-appearance:none;border:0;font:inherit;font-weight:700;text-align:center;text-align-last:center;cursor:pointer}#langb{background:var(--dk2,#33363c);color:#fff;border-radius:11px;min-height:44px;padding:0 10px!important;font-size:14px}#langb option,.lg2 option{background:var(--pa);color:var(--tx)}.lg2{min-height:44px;padding:0 12px;border-radius:11px;background:var(--soft);color:var(--tx)}
+@media(orientation:landscape){#langb{width:76px;font-size:12.5px;min-height:36px;padding:0 2px!important}}@media(orientation:landscape) and (max-height:520px){#langb{width:60px;height:34px;min-height:0;font-size:11px}}
+.lgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:7px}.lgs .bt.on{background:var(--dk,#33363c);color:#fff}
+/* survol à la souris */
+@media(hover:hover) and (pointer:fine){
+.tile i,.qks button,.bt,.cta,.uc,.ck,.iv,.li,#nav button svg,#nav button .pic,.node{transition:scale .13s ease-out,translate .13s ease-out,box-shadow .13s,filter .13s}
+.tile:hover i{scale:1.14;translate:0 -3px;filter:brightness(1.06)}.tile:hover+.tile i,.tile:has(+.tile:hover) i{scale:1.06}
+.qks button:hover,.uc:hover,.li:hover,.ck:hover,.iv:hover{translate:0 -3px;filter:brightness(1.04);box-shadow:0 5px 12px #0002}.qks button:hover+button,.qks button:has(+button:hover){translate:0 -1px}
+.bt:hover,.cta:hover{translate:0 -2px;filter:brightness(1.05)}#nav button:hover svg{scale:1.18}
+.node:hover{scale:1.045;z-index:4;filter:brightness(1.07)}.node.nb0{scale:1.02;filter:brightness(1.05);outline:4px solid #ffffffa0;outline-offset:2px}.node.sel.nb0{outline-color:#fff}
+.mov .node{transition:none}}
+#glob button span{font-size:clamp(10.5px,1em,13px);letter-spacing:-.2px}#langb{text-overflow:ellipsis}
+
+/* légende : vues et groupes */
+.prs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.prs button{min-height:38px;padding:0 12px;border-radius:20px;background:var(--soft);font-weight:600;font-size:14px}.prs button.on{background:var(--dk);color:#fff}
+.lgg{border-top:1px solid var(--ln)}#leg .lgg header{min-height:48px;gap:6px}.lgg header>button:first-child{flex:1;display:flex;align-items:center;gap:8px;min-height:46px;text-align:left;font-size:16.5px}.lgg header small{color:var(--mu);font-weight:600}.lgg .ar{margin:0}
+/* boutons d'action côte à côte, quelle que soit la langue */
+#acts{position:fixed;z-index:3;left:10px;bottom:calc(var(--nav) + var(--dock) + 10px + var(--sb));display:flex;gap:8px;align-items:flex-end;pointer-events:none}#acts>*{position:static!important;pointer-events:auto;flex:none}.folded #acts{bottom:calc(var(--nav) + 10px + var(--sb))}
+@media(orientation:landscape){#acts{left:auto;right:calc(12px + var(--ir));bottom:12px;flex-direction:row-reverse}.folded #acts{bottom:12px}}@media(orientation:landscape) and (max-height:520px){#acts,.folded #acts{bottom:8px;right:calc(8px + var(--ir))}}
+@media(orientation:portrait) and (max-width:480px){#acts{max-width:calc(100vw - 20px);gap:6px}#go{padding:0 11px 3px 8px;gap:5px;font-size:16.5px!important;letter-spacing:-.2px}#keep{padding:0 9px;gap:6px;font-size:14.5px}#keep small{font-size:12px}#go svg{width:24px!important;height:24px!important}}
+/* langue : le code en portrait, le nom en paysage */
+#langb{position:relative;display:flex;align-items:center;justify-content:center;height:40px;min-height:0!important;border-radius:10px;font-weight:700;padding:0 11px!important}#langb select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}#langb b{padding:0!important;color:#fff!important}#langb span{display:none}#langb:focus-within{outline:3px solid #fff}
+@media(orientation:landscape){#langb b{display:none}#langb span{display:inline}#glob [data-act=settings] span{font-size:11.5px}}
+@media(orientation:landscape) and (max-height:520px){#leg .solo{padding:0 7px;font-size:12px}.lg>button:first-child{gap:6px;font-size:13.5px;min-width:0;overflow-wrap:anywhere}#glob [data-act=settings] span{font-size:9.5px}}

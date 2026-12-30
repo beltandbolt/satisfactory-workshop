@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Atelier FICSIT</title>
-<meta name="claude:search" content="Planificateur d'usines pour le jeu Satisfactory, en français et en anglais, conçu pour tablette en paysage et utilisable au téléphone. On glisse des icônes sur un terrain vert, façon éditeur de village, et tout se relie avec les ratios calculés. Modèles par phase, prévision de la phase suivante, carte interactive des ressources, calcul de trains, camions et drones. Satisfactory factory planner, resource map, production calculator.">
+<meta name="claude:search" content="Satisfactory factory planner: drag icons on a green field, everything connects with the right ratios. Builds a whole factory for you, templates for every phase, power plants, 3D resource map, trains, trucks and drones. English, French, Spanish, Portuguese, German, Russian, Chinese. Planificateur d'usines Satisfactory, calculateur de production, carte des ressources.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#33363c">
-<meta name="description" content="Planificateur d'usines Satisfactory. Satisfactory factory planner.">
+<meta name="description" content="Satisfactory factory planner: ratios, templates for every phase and a 3D resource map. In 7 languages.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -39,8 +39,10 @@
     <div id="tray"></div>
     <button id="fold" data-act="fold"><i></i><span></span></button>
   </aside>
+  <div id="acts">
   <button id="go" data-act="calc"><svg viewBox="0 0 24 24"><path d="M4 20L15 9M13 7l4 4M18 2v4M16 4h4M8 3v3M6.500 4.500h3M20 13v3M18.500 14.500h3"/></svg><span><b data-t="Bâtir pour moi"></b><small data-t="L’usine se fait toute seule"></small></span></button>
   <button id="keep" data-act="keep" hidden></button>
+  </div>
   <div id="catm" hidden></div>
   <div id="trash" hidden><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg><span data-t="Lâche ici pour démolir"></span></div>
   <section id="insp" hidden></section>
@@ -59,7 +61,7 @@
 </nav>
 <div id="glob">
   <button data-act="theme" id="themeb"><svg viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg></button>
-  <button data-act="lang" id="langb"></button>
+  <label id="langb"><b></b><span></span><select data-lang></select></label>
   <button data-act="settings" data-ta="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h2M12 17h8M16 4v6M9 14v6"/></svg><span data-t="Réglages"></span></button>
 </div>
 <div id="veil" hidden></div>
@@ -75,6 +77,11 @@
 <script src="js/items.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/lang-en.js"></script>
+<script src="js/lang-es.js"></script>
+<script src="js/lang-pt.js"></script>
+<script src="js/lang-de.js"></script>
+<script src="js/lang-ru.js"></script>
+<script src="js/lang-zh.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/solver.js"></script>
 <script src="js/model.js"></script>
@@ -87,6 +94,7 @@
 <script src="js/pages.js"></script>
 <script src="js/map.js"></script>
 <script src="js/home.js"></script>
+<script src="js/hover.js"></script>
 <script src="js/start.js"></script>
 </body>
 </html>

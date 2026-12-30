@@ -1,5 +1,16 @@
 // English interface. Keys are the French sentences used in the code; {} marks a value, {0} {1} reorder them.
 const EN = {
+"Minerais":"Ores",
+"Fluides et énergie":"Fluids and energy",
+"Tout":"All",
+"Aucun":"None",
+"Toutes les ressources":"All resources",
+"Débuter":"Starting out",
+"Énergie":"Power",
+"Exploration":"Exploration",
+"Rien":"Nothing",
+"Petit son au survol":"Soft hover sound",
+"Un léger tintement métallique quand la souris passe sur une case":"A light metallic tick when the mouse passes over a tile",
 "Recettes vérifiées avec satisfactory.wiki.gg (contenu CC BY-NC-SA). Projet de fan, sans lien avec Coffee Stain Studios. Satisfactory et ses marques leur appartiennent. Positions des ressources : satisfactory_node_heatmap et satisfactory-logistics (licence MIT).": "Recipes checked against satisfactory.wiki.gg (CC BY-NC-SA content). Fan project, not affiliated with Coffee Stain Studios. Satisfactory and its trademarks belong to them. Resource positions: satisfactory_node_heatmap and satisfactory-logistics (MIT licence).",
 "Voir sur le wiki": "See on the wiki",
 "Recettes": "Recipes",

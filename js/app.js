@@ -10,18 +10,17 @@ const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---- État et sauvegarde ----
 const KEY = 'atelier-usine-v1';
-const DEF = { plans: [], cur: null, gone: {}, view: 'build', set: { lang: /^fr/i.test(navigator.language) ? 'fr' : 'en', belt: 4, pipe: 1, mk: 2, alts: [], lock: true, fold: false, tips: true, x: true, eq: false, hello: false, theme: 'light' },
+const DEF = { plans: [], cur: null, gone: {}, view: 'build', set: { lang: myLang(), snd: true, belt: 4, pipe: 1, mk: 2, alts: [], lock: true, fold: false, tips: true, x: true, eq: false, hello: false, theme: 'light' },
   calc: { mode: 'max', have: [['OreIron', 120]], want: 'IronPlateReinforced', rate: 10, alts: 'std', burn: false, only: false, gen: '' },
   prog: { phase: 0, limit: false, ms: MILES.filter(m => m[3] === 't').map(m => m[0]), hours: {}, margin: 25 }, tpl: { tab: 'p0', size: 1 }, tr: { item: 'IronPlate', rate: 1200, by: 'time', rt: 10, m: 2000 }, map: { hide: [], pur: [1, 1, 1], finds: [], sel: [], used: [], clock: 100 }, me: { done: false, seen: false, goal: '', start: '', base: null, own: {}, qty: {}, inf: {}, toured: false } };
 let S = structuredClone(DEF); S.game = 'a'; S.games = [{ id: 'a', name: '' }];
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.plans) S = { ...S, ...o, set: { ...DEF.set, ...o.set }, calc: { ...DEF.calc, ...o.calc }, prog: { ...DEF.prog, ...o.prog }, tpl: { ...DEF.tpl, ...o.tpl }, tr: { ...DEF.tr, ...o.tr }, map: { ...DEF.map, ...o.map }, me: { ...DEF.me, ...o.me } }; } catch {}
 LANG = LANGS[S.set.lang] ? S.set.lang : 'fr';
 let P, C, sel = null, fresh = new Set(), undo = [], redo = [], cloud = null, tSave;
-const en = () => LANG !== 'fr';
-const name = i => i === 'Power' ? tr('Électricité') : i === 'Geyser' ? tr('Geyser') : en() ? ITEMS[i][0] : META[i][0];
-const mname = m => MACH[m][en() ? 1 : 0];
+const name = i => i === 'Power' ? tr('Électricité') : i === 'Geyser' ? tr('Geyser') : local2(ITEMS[i][0], META[i][0]);
+const mname = m => local2(MACH[m][1], MACH[m][0]);
 const unit = i => i === 'Power' ? ' MW' : i === 'Geyser' ? ' MW' : fluid(i) ? ' m³/min' : '/min';
-const rname = r => RATE[r].gen ? name(Object.keys(RATE[r].in)[0]) : en() || RATE[r].alt ? RATE[r].name : name(Object.keys(RATE[r].out)[0]);
+const rname = r => RATE[r].gen ? name(Object.keys(RATE[r].in)[0]) : LANG === 'en' || RATE[r].alt ? RATE[r].name : name(Object.keys(RATE[r].out)[0]);
 const mine = () => new Set(S.set.alts);
 let lkKey = '', lkVal = {};
 // ---- Parties : chacune a ses usines, sa phase, ses déblocages, sa carte et sa base ----
@@ -181,7 +180,7 @@ function select(id) { sel = id; render(); if (id) reveal(C.N[id]); }
 // ---- Inspecteur ----
 const X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const stepper = (id, v, w = '') => `<span class="st"><button data-step="${id}" data-d="-1" aria-label="${_`Moins`}">−</button><input id="${id}" inputmode="decimal" autocomplete="off" value="${v}" aria-label="${w}"><button data-step="${id}" data-d="1" aria-label="${_`Plus`}">+</button></span>`;
-const plain = q => { const s = String(Math.round(q * 1000) / 1000); return en() ? s : s.replace('.', ','); };
+const plain = q => { const s = String(Math.round(q * 1000) / 1000); return LANG === 'en' || LANG === 'zh' ? s : s.replace('.', ','); };
 const seg = (act, o, cur) => `<div class="seg">${o.map(([v, l]) => `<button data-act="${act}" data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 const opts = (act, o, cur) => `<div class="op">${o.map(([v, l, d]) => `<button data-act="${act}" data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}" aria-pressed="${String(cur) === String(v)}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>`;
 const inf = k => `<button class="inf" data-act="info" data-k="${k}" aria-label="${_`Explication`}">i</button>`;
@@ -211,7 +210,7 @@ const INFO = {
 };
 const drawOpt = () => `<h3>${_`Comment dessiner l’usine`} ${inf('draw')}</h3>` + opts('drawx', [[1, _`Plan éclaté`, _`Chaque machine est dessinée et branchée, comme dans le jeu`], [0, _`Plan épuré`, _`Une seule icône par étape, avec le nombre (×4)`]], +S.set.x) + `<h3>${_`Branchements`} ${inf('wire')}</h3>` + opts('wirex', [[0, _`Manifold`, _`Une ligne droite longe chaque rangée de machines. Propre et compact`], [1, _`Équilibré`, _`Chaque machine reçoit sa part exacte par ses propres lignes. Plus chargé`]], +S.set.eq);
 const altTag = r => (r.alt ? `<span class="tag">${_`alternative`}</span>` : '') + (lk().locked?.has(r.id) ? `<span class="tag no">${_`pas débloquée`}</span>` : '');
-const low = i => esc(name(i).toLowerCase());
+const low = i => esc(LANG === 'de' ? name(i) : name(i).toLowerCase());
 function inspect() {
   const el = $('#insp'), n = sel && C.N[sel]; el.hidden = !n; if (!n) return;
   const s = C.st[n.id], r = n.k === 'r' && RATE[n.r], main = mainOut(n), grp = n.g ? P.nodes.filter(m => m.g === n.g) : [n], many = grp.length > 1, sum = f => grp.reduce((t, m) => t + f(m), 0), num = count(n, S.set.mk);
@@ -273,7 +272,7 @@ function pick(title, list, cb) {
   $('#q-item').oninput = draw; draw();
 }
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, ' ').trim();
-const found = (list, q) => { q = norm(q); return list.filter(i => !q || norm(i === 'Power' ? 'electricite power energie energy mw' : META[i][0] + ' ' + ITEMS[i][0]).includes(q)); };
+const found = (list, q) => { q = norm(q); return list.filter(i => !q || norm(i === 'Power' ? 'electricite power energie energy mw' : META[i][0] + ' ' + ITEMS[i][0] + ' ' + name(i)).includes(q)); };
 const tile = (t, id) => t === 'r' ? `<button class="tile" data-t="r" data-id="${id}"><i>${mach(RATE[id].m)}<u>${icon(Object.keys(RATE[id].in)[0])}</u></i><span>${esc(name(Object.keys(RATE[id].in)[0]))}</span></button>` : `<button class="tile${id !== 'Power' && closed(id) ? ' shut' : ''}" data-t="i" data-id="${id}"><i>${icon(id)}</i><span>${esc(name(id))}</span></button>`;
 const craft = Object.keys(META).filter(i => Object.values(RATE).some(r => !r.gen && !oreSwap(r) && i in r.netOut) && !(i in RAW) && i !== 'AlienProtein');
 const inputs = Object.keys(META).filter(i => i !== 'PortableMiner');
@@ -315,7 +314,7 @@ let last = null; // dernier aperçu ouvert, pour le redessiner
 function calc() {
   last = null;
   const c = S.calc, sw = (k, on, t, d) => `<button class="sw${on ? ' on' : ''}" data-act="${k}"><span>${t}<small>${d}</small></span></button>`, res = result();
-  const lab = v => _`Débit voulu (${unit(c.want).trim().replace(/^\//, en() ? 'per ' : 'par ')})`;
+  const lab = v => _`Débit voulu (${unit(c.want).trim().replace(/^\//, LANG === 'en' ? 'per ' : LANG === 'fr' ? 'par ' : '/')})`;
   open(_`Calculer une usine`, `<div class="two"><div class="a">${opts('c-mode', [['max', _`J’ai des ressources`, _`Dis ce que tes filons donnent : l’app trouve le maximum que tu peux en tirer`], ['rate', _`Je veux un débit`, _`Dis combien tu en veux par minute : l’app trouve ce qu’il faut extraire`]], c.mode)}<button class="bt wide" data-act="pw">${icon('Power')}${_`Je veux une centrale électrique`}</button>
   <h3>${_`Ce que tu veux produire`}</h3><button class="want" data-act="c-want"><span class="pic">${icon(c.want)}</span><span><b>${esc(name(c.want))}</b>${_`Toucher pour changer`}</span></button>
   ${c.mode === 'rate' ? `<label class="fld" style="margin-top:10px">${lab()}${stepper('h-rate', plain(c.rate), lab())}</label>` : ''}
@@ -412,7 +411,7 @@ function theme() { const d = S.set.theme === 'dark' || S.set.theme === 'auto' &&
 sysDark.addEventListener?.('change', () => theme());
 let wkMsg = '';
 function wikiBox() {
-  const s = WIKI.st, D = Object.keys(s.new || {}), day = t => new Date(t).toLocaleDateString(LANG);
+  const s = WIKI.st, D = Object.keys(s.new || {}), day = t => new Date(t).toLocaleDateString(LANGS[LANG].loc);
   return `<p>${wkMsg || (D.length ? _`Le wiki a changé ${D.length} recette(s) : ${D.slice(0, 6).map(r => esc(rname(r))).join(', ')}${D.length > 6 ? '…' : ''}` : s.at ? _`Identiques au wiki, vérifiées le ${day(s.at)}.` : _`L’app compare ses recettes à celles du wiki quand tu as Internet.`)}</p><div class="bts" style="margin:0">${D.length ? `<button class="bt on" data-act="wk-use">${_`Utiliser les nouvelles recettes`}</button>` : ''}<button class="bt" data-act="wk-go">${_`Vérifier maintenant`}</button></div>`;
 }
 const wikiGo = async loud => {
@@ -423,8 +422,9 @@ const wikiGo = async loud => {
 setTimeout(() => navigator.onLine && wikiGo(false), 4000);
 function settings() {
   const s = S.set, np = Object.keys(PICS).length;
-  open(_`Réglages`, `<h3>${_`Langue`}</h3>${seg('s-lang', Object.entries(LANGS).map(([k, l]) => [k, l.label]), LANG)}
+  open(_`Réglages`, `<h3>${_`Langue`}</h3><div class="lgs">${Object.entries(LANGS).map(([k, l]) => `<button class="bt${k === LANG ? ' on' : ''}" data-act="s-lang" data-v="${k}">${l.label}</button>`).join('')}</div>
   <h3>${_`Apparence`}</h3>${seg('s-theme', [['light', _`Clair`], ['dark', _`Sombre`], ['auto', _`Automatique`]], s.theme)}
+  ${matchMedia('(hover:hover)').matches ? `<button class="sw${s.snd ? ' on' : ''}" data-act="s-snd" style="margin-top:10px"><span>${_`Petit son au survol`}<small>${_`Un léger tintement métallique quand la souris passe sur une case`}</small></span></button>` : ''}
   <h3>${_`Partie`}</h3><button class="li go" data-act="games"><div><b>${esc(gname())}</b><small>${_`Changer de partie ou en commencer une autre`}</small></div></button>
   <h3>${_`Mon équipement`}</h3>${gear()}
   <h3>${_`Aide`}</h3><div class="bts" style="margin:0 0 8px"><button class="bt" data-act="h-visit">${_`Visite guidée (1 minute)`}</button><button class="bt" data-act="h-again">${_`Refaire les questions de départ`}</button></div><button class="sw${s.tips ? ' on' : ''}" data-act="s-tips"><span>${_`Afficher les conseils`}<small>${_`Une ligne en haut du terrain te dit quoi faire ensuite`}</small></span></button>
@@ -450,7 +450,7 @@ const refresh = () => { labels(); dock(); render(); App.show?.[S.view]?.(); if (
 function labels() {
   LANG = LANGS[S.set.lang] ? S.set.lang : 'fr'; document.documentElement.lang = LANG;
   document.querySelectorAll('[data-t]:not(.tile)').forEach(e => { if (e !== sheet) e.textContent = tr(e.dataset.t); }); document.querySelectorAll('[data-ta]').forEach(e => e.setAttribute('aria-label', tr(e.dataset.ta)));
-  $('#langb').innerHTML = Object.entries(LANGS).map(([k, l]) => `<b class="${k === LANG ? 'on' : ''}">${l.short}</b>`).join(''); $('#langb').setAttribute('aria-label', _`Changer de langue`); $('#q-dock').placeholder = _`Chercher`;
+  $('#langb select').innerHTML = langOpts(); $('#langb b').textContent = LANG.toUpperCase(); $('#langb span').textContent = LANGS[LANG].label; $('#langb select').setAttribute('aria-label', _`Changer de langue`); $('#q-dock').placeholder = _`Chercher`;
 }
 function go(v) { if (v !== S.view) $('#toast').classList.remove('on'); S.view = v; document.body.dataset.view = v; document.querySelectorAll('#nav button').forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-current', b.dataset.v === v); }); $('#catm').hidden = true; local(); if (v === 'build') { render(); fit(); } else App.show?.[v]?.(); }
 
@@ -579,10 +579,11 @@ const A = {
   theme: () => { S.set.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; local(); theme(); if (S.view === 'map') App.show.map(); },
   close, shut, calc, report, issues, plans, settings, view: d => go(d.v), desel: () => select(null), fit, find: () => { $('#catm').hidden = true; pick(_`Poser une pièce`, inputs, i => { shut(); drop('i', i, ...middle()); }); },
   catmenu: () => { $('#catm').hidden = !$('#catm').hidden; }, fold: () => { S.set.fold = !S.set.fold; local(); dock(); fit(); }, notips: () => { S.set.tips = false; local(); render(); toast(_`Conseils masqués. Tu peux les remettre dans Réglages.`); }, 's-tips': () => { S.set.tips = !S.set.tips; local(); render(); settings(); },
-  lang: () => { const k = Object.keys(LANGS); A['s-lang']({ v: k[(k.indexOf(LANG) + 1) % k.length] }); }, limit: () => { S.prog.limit = !S.prog.limit; local(); dock(); sheet.dataset.t === 'calc' ? calc() : App.show[S.view]?.(); }, unlimit: () => { S.prog.limit = false; local(); dock(); calc(); },
+   limit: () => { S.prog.limit = !S.prog.limit; local(); dock(); sheet.dataset.t === 'calc' ? calc() : App.show[S.view]?.(); }, unlimit: () => { S.prog.limit = false; local(); dock(); calc(); },
   haul: d => { shut(); Object.assign(S.tr, { item: d.i, rate: Math.max(1, Math.round(d.q)) }); go('transport'); },
   undo: () => { if (undo.length) { redo.push(snap()); restore(undo.pop()); save(); render(); } }, redo: () => { if (redo.length) { undo.push(snap()); restore(redo.pop()); save(); render(); } },
   tidy: () => { if (P.nodes.length) { act(() => { P.h = land(); autolink(P); tidy(P); }); fit(); } }, cat: d => { cat = d.v; dq = $('#q-dock').value = ''; $('#catm').hidden = true; dock(); $('#tray').scrollTo(0, 0); },
+  's-snd': () => { S.set.snd = !S.set.snd; local(); App.tick?.(); settings(); },
   'wk-go': () => { wkMsg = _`Vérification…`; $('#wk').innerHTML = wikiBox(); wikiGo(true); }, 'wk-use': () => { WIKI.apply(); local(); location.reload(); },
   lock: () => { S.set.lock = !S.set.lock; local(); render(); },
   done: () => act(() => { C.N[sel].done = !C.N[sel].done; }), pur: d => whole_(() => { C.N[sel].pur = d.v; }), del: () => { const id = sel; sel = null; act(() => { P.nodes = P.nodes.filter(n => n.id !== id); }); },
@@ -621,7 +622,7 @@ function field_(i) {
   if (App.field?.(i, v)) return;
   if (i.id === 'p-name') { P.name = i.value.trim() || _`Sans nom`; save(); $('#pname').textContent = P.name; }
 }
-document.addEventListener('change', e => { if (e.target.id === 'pics') return addPics(e.target.files); if (/^(f-|p-name|x-|pw-|iq-|ib-)/.test(e.target.id)) field_(e.target); });
+document.addEventListener('change', e => { if ('lang' in e.target.dataset) return A['s-lang']({ v: e.target.value }); if (e.target.id === 'pics') return addPics(e.target.files); if (/^(f-|p-name|x-|pw-|iq-|ib-)/.test(e.target.id)) field_(e.target); });
 document.addEventListener('input', e => { if (/^h-|^p-name/.test(e.target.id)) field_(e.target); });
 document.addEventListener('focusin', e => { if (e.target.matches('.st input')) { e.target.select(); if (/^h-\d/.test(e.target.id)) lastH = +e.target.id.slice(2); } });
 addEventListener('keydown', e => {

@@ -1,0 +1,44 @@
+# Atelier FICSIT
+
+[English](README.md) · **Français**
+
+Planificateur d'usines Satisfactory pour tablette (paysage d'abord), téléphone et ordinateur, en 7 langues, façon éditeur de village : on glisse des icônes sur un terrain, les bâtiments se relient en arbre et les ratios se calculent seuls.
+
+## Lancer
+Aucune compilation. Servir le dossier (`python3 -m http.server`) et ouvrir la page. Hébergée en HTTPS, l'app s'installe sur l'écran d'accueil et marche hors ligne.
+
+## Code
+- `js/data.js` : recettes (généré par `tools/build-data.py` à partir du `data1.0.json` de [greeny/SatisfactoryTools](https://github.com/greeny/SatisfactoryTools), code MIT)
+- `js/items.js` : noms français, catégories, choix du dessin
+- `js/icons.js` : icônes et bâtiments, dessins originaux en SVG
+- `js/lang-*.js`, `js/i18n.js` : langues (français, anglais, espagnol, portugais, allemand, russe, chinois simplifié). Le français du code sert de clé ; pour en ajouter une, traduire un de ces fichiers et l'inscrire dans `LANGS`. La langue suit l'appareil, sinon l'anglais
+- `js/hover.js` : effet et son au survol de la souris
+- `js/solver.js` : calcul de l'usine optimale (programmation linéaire)
+- `js/model.js` : flux, liens automatiques, ratios, disposition en arbre
+- `js/progress.js` : phases, paliers débloqués, prévision de la phase suivante
+- `js/transport.js` : trains, camions, tracteurs et drones selon la durée du trajet
+- `js/world.js` : filons et objets (généré par `tools/build-map.py`)
+- `js/terrain.js` : relief reconstruit depuis l'altitude des points, et biomes ; `js/view3d.js` : vue 3D (WebGL2)
+- `js/app.js` : terrain, inspecteur, calculateur ; `js/pages.js` : modèles, phases, transport ; `js/map.js` : carte ; `js/home.js` : accueil, visite guidée, propositions, Ma base
+
+## Tests
+`node tests/solver.test.js`, `tests/model.test.js`, `tests/plan.test.js`, `tests/lang.test.js`, `tests/wiki.test.js`, ainsi que `tests/unfold.test.js` et `tests/manifold.test.js` (découpables : `0/4`, `1/4`…)
+
+## Crédits
+- Recettes et jalons : [greeny/SatisfactoryTools](https://github.com/greeny/SatisfactoryTools) (code MIT)
+- Positions des ressources : [rockfactory/satisfactory-logistics](https://github.com/rockfactory/satisfactory-logistics), MIT © 2024 Leonardo Ascione, issues de [Hirashi3630/satisfactory_node_heatmap](https://github.com/Hirashi3630/satisfactory_node_heatmap) (MIT)
+
+Projet de fan, sans lien avec Coffee Stain Studios. Aucune image du jeu n'est incluse ; chacun peut importer les siennes dans les réglages.
+
+## Recettes et wiki
+
+`js/wiki.js` compare les recettes à `Template:DocsRecipes.json` de satisfactory.wiki.gg (contenu CC BY-NC-SA 4.0) et propose les différences. Vérification manuelle : `node tests/wiki.test.js DocsRecipes.json`.
+
+## Android (Play Store)
+
+Le dossier `android/` emballe la page dans une app (hors ligne, portrait et paysage, téléphones, tablettes, Chromebooks).
+
+1. Avec Java 17+, Gradle 8.13+ et le SDK Android 36 : `cd android && gradle assembleDebug` donne un APK d'essai dans `app/build/outputs/apk/debug/`.
+2. Pour le Play Store, crée ta clé et garde-la en lieu sûr, hors du dépôt : `keytool -genkeypair -v -keystore cle.jks -alias atelier -keyalg RSA -keysize 4096 -validity 10000`.
+3. Crée `android/key.properties` (ignoré par git) : `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.
+4. `gradle bundleRelease` donne `app/build/outputs/bundle/release/app-release.aab`, à déposer dans la Play Console. Augmente `versionCode` à chaque envoi.
