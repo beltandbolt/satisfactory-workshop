@@ -154,6 +154,8 @@ BIG.wait = (n, fn) => {
 };
 document.fonts?.addEventListener?.('loadingdone', () => { stamps.clear(); if (BIG.on) fresh(); }); // la police arrive après la page
 
+new MutationObserver(() => { if (BIG.on) BIG.draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); // clair ou sombre : les cartes changent de teinte
+
 // ---- Mode manuel : au-delà de LOT machines, il garde une icône par étape ----
 const convert = MAN.convert, man = App.A.man; let kept = false;
 MAN.convert = () => { const p = E.P; kept = !p.man && machines(p, S.set.mk) > LOT; if (kept && p.nodes.some(n => n.g)) { fold(p); p.nodes.forEach(n => { delete n.ps; delete n.x1; delete n.x0; }); } if (kept) p.x = false; convert(); };
