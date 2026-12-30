@@ -498,3 +498,8 @@ select#langb,select.lg2{appearance:none;-webkit-appearance:none;border:0;font:in
 #progress .inv{container-type:inline-size}@container (max-width:560px){.ig header{flex-wrap:wrap}.ig .tt{flex:1 1 100%!important}.ig header .see{margin-left:6px}.ig header .lk{margin-left:auto;margin-bottom:4px}}
 .hw .ig header button.tt{color:var(--tx);font-weight:500}
 .ctx small{display:block;color:var(--mu);font-size:13.5px;margin-top:2px}
+
+.zn>span{border-radius:20px;padding:5px 16px 5px 5px;line-height:1.1}.zn>span>span{display:block}.zn>span small{display:block;font-size:13px;font-weight:600;opacity:.95;margin-top:2px}.say.sm1{display:block;width:min(520px,calc(100% - 16px))}.say.sm1 p{display:block;font-size:15.5px;line-height:1.3}.say.sm1 h2{font-size:19px}.say.sm1>div:last-child{margin-top:7px}
+@media(max-width:600px){.zn>span{font-size:14.5px;padding:4px 12px 4px 4px}.zn>span small{font-size:12px}.zn>span b{width:27px;height:27px}.say.sm1 p{font-size:14.5px}}@media(orientation:landscape) and (max-height:520px){.say.sm1{width:min(430px,calc(100% - 16px))}.say.sm1 p{font-size:13.5px}.zn>span small{display:none}}
+.zn.still{animation:none}.zn:not(.nar):not(.rgt):not(.big)>span{max-width:calc(100% - 14px);white-space:normal}
+@media(max-width:600px){.say.sm1>div:last-child{flex-wrap:wrap!important}}
