@@ -2005,6 +2005,7 @@ const EN = {
 "Conteneur d’entrée":"Input container",
 "La pièce vient d’une autre usine. Le transport reste à votre choix.":"The part comes from another factory. How it gets here is up to you.",
 "conseillé":"suggested",
+"Toutes les pièces du jeu défilent ici, au hasard.":"Every part in the game passes through here, at random.",
 };
 // Noms des jalons : les données du jeu sont en anglais, voici leur version française.
 const FR = {

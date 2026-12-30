@@ -1109,10 +1109,10 @@ body:has(#auto.mid:not([hidden])) #go{display:none}
 
 /* menus : le reflet des écrans du jeu, trois gris, deux coupures d'angle et de force différents pour ne pas faire zèbre. Fixé à l'écran, il traverse d'un trait le menu et la colonne des pièces. */
 @media(orientation:landscape){
-#nav,#dock{background-image:linear-gradient(161deg,#ffffff05 0,#ffffff0f 27%,#0000 27.200%),linear-gradient(146deg,#ffffff08 0,#ffffff0d 66%,#00000005 66.250%,#0000001f 100%);background-size:calc(var(--nav) + var(--dock) + var(--il)) 100vh;background-attachment:fixed;background-repeat:no-repeat}
+#nav,#dock{background-image:var(--brush),linear-gradient(161deg,#ffffff05 0,#ffffff0f 27%,#0000 27.200%),linear-gradient(146deg,#ffffff08 0,#ffffff0d 66%,#00000005 66.250%,#0000001f 100%);background-size:384px 384px,calc(var(--nav) + var(--dock) + var(--il)) 100vh,calc(var(--nav) + var(--dock) + var(--il)) 100vh;background-attachment:fixed;background-repeat:repeat,no-repeat,no-repeat}
 }
 @media(orientation:portrait){
-#nav{background-image:linear-gradient(108deg,#ffffff08 0,#ffffff14 29%,#0000 29.300%),linear-gradient(124deg,#ffffff0d 0,#ffffff14 70%,#00000008 70.300%,#00000024 100%)}#dock{background-image:linear-gradient(108deg,#ffffff08 0,#ffffff12 34%,#0000 34.300%),linear-gradient(124deg,#ffffff0a 0,#ffffff12 76%,#0000 76.300%,#0000001f 100%)}
+#nav{background-size:384px 384px,auto,auto;background-image:var(--brush),linear-gradient(108deg,#ffffff08 0,#ffffff14 29%,#0000 29.300%),linear-gradient(124deg,#ffffff0d 0,#ffffff14 70%,#00000008 70.300%,#00000024 100%)}#dock{background-size:384px 384px,auto,auto;background-image:var(--brush),linear-gradient(108deg,#ffffff08 0,#ffffff12 34%,#0000 34.300%),linear-gradient(124deg,#ffffff0a 0,#ffffff12 76%,#0000 76.300%,#0000001f 100%)}
 }
 #cats button:not(.on),#dkh input,#nav button.on{box-shadow:inset 0 0 0 1px #ffffff24}#cats button:not(.on),#dkh input{background-color:#2a2e3bcc}
 
@@ -1126,7 +1126,7 @@ body:has(#auto.mid:not([hidden])) #go{display:none}
 [data-theme=dark]{--plate:linear-gradient(152deg,#aeb3bd 0,#9ca2ad 50%,#8d939e 50.500%,#838994 100%)}
 [data-theme=dark] .tile:not(.lkd) i{background:var(--plate);box-shadow:inset 0 0 0 1px #ffffff40,inset 0 -4px 0 #5d626c}
 [data-theme=dark] :is(.want,.hd,.li,.cd,.own,.cxt,.cxi,.cxbx,.cxv,.ck,.iv,.gvs,.wb,.dep,.nx,.tip2,.sw,.lg,.rcr,.rco,.mx,.fr,.need,.ctx,.ig header,.ig .tt,.cxe .top)>.pic:not(:has(.wl,.tn)),[data-theme=dark] :is(.hc>.pic,.dep .pic,.ctx .pic,.need .pic):not(:has(.ld,svg.lk_,.wl)){background:var(--plate);border-radius:7px;padding:3px;filter:none}
-[data-theme=dark] .qks button>span{background:var(--plate);border-radius:7px;padding:3px}[data-theme=dark] .hc>.pic:has(img.ld){background:none;padding:0}
+[data-theme=dark] .qks .rl>span{background:var(--plate);border-radius:7px;padding:3px}[data-theme=dark] .hc>.pic:has(img.ld){background:none;padding:0}
 [data-theme=dark] :is(.res,.cd small,.nut,.ing,.mini,.io) .ic{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #ffffffb0)}[data-theme=dark] .pic .ic{filter:none!important}
 [data-theme=dark] .node .it{border-color:#0b0c0d}
 /* plus aucun brun : orange franc en trait, texte noir sur aplat orange */
@@ -1138,7 +1138,7 @@ body:has(#auto.mid:not([hidden])) #go{display:none}
 [data-theme=dark] .seg button.on,[data-theme=dark] .gear .seg button.on{background:var(--or);color:#141518}[data-theme=dark] .seg button.on small{color:#2b1a05}
 [data-theme=dark] .have .pk{background:var(--plate);padding:4px}[data-theme=dark] .have .pk .ic{filter:none}
 [data-theme=dark] .nw .op .on::after{background-color:var(--or);filter:none}
-[data-theme=dark] :is(.key .k1::before,.br .k1){background:#aeb3bd}
+[data-theme=dark] .key .k1::before,[data-theme=dark] .br .k1{background:#aeb3bd}
 
 /* survol : tout ce qui se clique réagit. Les petites cases grossissent comme les minerais, les larges se soulèvent, les longues lignes s'éclairent. */
 @media(hover:hover) and (pointer:fine){
@@ -1175,9 +1175,109 @@ button:is([data-act=bx],[data-act=in],[data-act=out]):hover,.io>button:hover{bac
 :root:not([data-theme=dark]) .tile:not(.lkd) i{background:linear-gradient(152deg,#fafbfb 0,#f1f2f3 50%,#e6e8ea 50.500%,#dfe1e4 100%);box-shadow:inset 0 1px 0 #fff,inset 0 -4px 0 #a9adb4}
 #cats button:not(.on),[data-theme=dark] #cats button:not(.on){box-shadow:inset 0 1px 0 #ffffff24,inset 0 -2px 0 #0006}
 /* le sol : un ton de plus en plus foncé vers le coin en bas à droite, sous l'usine */
-#field{isolation:isolate}#field::before,#hello::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(to bottom right,#ffffff0a 0,#0000 32%,#0000004d 100%)}#hello::before{position:fixed}#hello{isolation:isolate}#bfloor{z-index:-2}[data-theme=dark] :is(#field,#hello)::before{background:linear-gradient(to bottom right,#ffffff0d 0,#0000 32%,#00000073 100%)}
-#base{background-image:linear-gradient(to bottom right,#ffffff0a 0,#0000 32%,#0000004d 100%)}
+#field{isolation:isolate}#field::before,#hello::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(to bottom right,#ffffff0a 0,#0000 30%,#0000006b 100%)}#hello::before{position:fixed}#hello{isolation:isolate}#bfloor{z-index:-2}[data-theme=dark] :is(#field,#hello)::before{background:linear-gradient(to bottom right,#ffffff0d 0,#0000 30%,#00000096 100%)}
+#base{background-image:linear-gradient(to bottom right,#ffffff0a 0,#0000 30%,#0000006b 100%)}
 :root:not([data-theme=dark]) #c-one>span{background:#fff;box-shadow:inset 0 0 0 1.5px var(--or)}
 .sum>button:not(.cpt),[data-theme=dark] .sum>button:not(.cpt){box-shadow:inset 0 0 0 2px var(--or),0 2px 0 #0000001a}
 .plus text{fill:#fff}.plus path{fill:#ffffff1f}
 :root:not([data-theme=dark]) .tip2{background:#fff}
+
+/* mode sombre, suite de la révision : objets verrouillés en gris net, plaque d'acier partout, plus de brun */
+[data-theme=dark]{--lki:grayscale(1) brightness(.85);--lkt:#b3b6bd}
+[data-theme=dark] .tile.lkd i{background:#4b4f58!important;box-shadow:inset 0 0 0 1px #6b707a}
+[data-theme=dark] :is(.cxn button,.cxr .mc button,.cxv>div,.cxbx button,.own button,.iv button,.iv .lb,.wb>div,.crx)>.pic{background:var(--plate);border-radius:10px;padding:3px}
+[data-theme=dark] :is(.fc>div,.tc header,.phc button,.fus button,.k3 button,.rg button)>img.ic{background:var(--plate);border-radius:10px;padding:3px;box-sizing:border-box}
+.two .res{position:static}
+[data-theme=dark] :is(#sheet .li,.hc)>.pic>svg{color:#141518;stroke:#141518}
+[data-theme=dark] .sw.on::after{background-color:var(--or)}[data-theme=dark] .sw:not(.on)::after{background-color:#6b707a}
+.cta.bad{box-shadow:inset 0 1px 0 #ffffff40,inset 0 -4px 0 #8f1d13}
+.key .k3{position:static;padding:0;margin:0;border:0;background:none}
+[data-theme=dark] .nbr u,[data-theme=dark] .nky .b::before{background:var(--or)}[data-theme=dark] .nst .ok{border-color:var(--ok)}
+[data-theme=dark] .bub.block{background:#fff;box-shadow:0 0 0 3.5px var(--or),0 5px 0 #0003}[data-theme=dark] .bub.block::after{background:var(--or);color:#141518}
+[data-theme=dark] .rcb .tag.use{background:var(--or);color:#141518}
+[data-theme=dark] .hbx .bt{background:var(--pa);box-shadow:inset 0 0 0 1px var(--ln)}
+[data-theme=dark] .hb.s3 .hc .pic>svg.ic{background:none;padding:8px}
+[data-theme=dark] .pic>.cxz{background:none;box-shadow:none;color:#141518}
+[data-theme=dark] .hc .pic img[data-pic=GoldenNut]{width:100%;height:100%;margin:0}
+#sheet .ft .bt.lkd{padding-right:34px}
+[data-theme=dark] :focus-visible,[data-theme=dark] .st:has(input:focus-visible){outline-color:#fff}
+[data-theme=dark] .z0{--z:#e0600a}
+/* le panneau du milieu projette son ombre du côté opposé à la lumière, vers le bas à droite */
+:root{--cast:0 0 0 1px #0000002e,0 2px 0 #00000038,3px 5px 8px #0000004d,18px 26px 48px #00000080}[data-theme=dark]{--cast:inset 0 1px 0 #ffffff1c,0 0 0 1px #000000a6,0 2px 0 #000000b3,3px 5px 8px #0009,20px 28px 54px #000000d9}
+:is(#auto,.hw),[data-theme=dark] :is(#auto,.hw){box-shadow:var(--cast)}
+/* profondeur : le sol est à l'arrière-plan. Les barres et les boutons flottent au-dessus et y projettent leur ombre, toujours vers le bas à droite. */
+:root{--float:inset 0 1px 0 var(--rim),inset 0 -2px 0 var(--cut),0 0 0 1px #00000040,2px 3px 4px #00000059,7px 10px 20px #00000073;--wall:1px 0 0 #00000073,5px 0 9px #00000059,16px 0 38px #00000066}
+[data-theme=dark]{--float:inset 0 1px 0 var(--rim),inset 0 -2px 0 var(--cut),0 0 0 1px #000000a6,2px 3px 5px #0009,8px 12px 24px #000000b3;--wall:1px 0 0 #000000b3,5px 0 10px #0009,18px 0 42px #000000a6}
+:is(#side button,#plan,#keep),[data-theme=dark] :is(#side button,#plan,#keep){box-shadow:var(--float)}
+#go,[data-theme=dark] #go{box-shadow:inset 0 1px 0 #ffd9ad,inset 0 -4px 0 #bf600a,0 0 0 1px #00000040,2px 3px 4px #00000059,7px 10px 20px #00000073}
+#stats button,[data-theme=dark] #stats button{box-shadow:0 0 0 1px #0000002e,2px 3px 4px #00000040,5px 8px 16px #0000004d}
+@media(orientation:landscape){
+#dock{box-shadow:inset -1px 0 0 #ffffff24,inset 0 1px 0 #ffffff1a,var(--wall)}
+#nav{box-shadow:inset -1px 0 0 #ffffff24,inset 0 1px 0 #ffffff1a,1px 0 0 #0006,4px 0 12px #00000059}
+}
+@media(orientation:portrait){
+#glob button,[data-theme=dark] #glob button{box-shadow:var(--float)}
+#dock{box-shadow:inset 0 1px 0 #ffffff2e,0 -1px 0 #0006,0 -5px 10px #0000004d,0 -14px 32px #00000059}.folded #dock{box-shadow:none}
+#nav{box-shadow:inset 0 1px 0 #ffffff1f,0 -1px 0 #0006,0 -4px 12px #00000047}
+}
+
+/* téléphone : révision du portrait. Titres entiers, nom de l'usine sur deux lignes, cadenas hors des chiffres, bulles du tutoriel plus basses. */
+@media(max-width:480px){.gear .seg .lkd::after{top:-5px;bottom:auto;right:-2px;translate:none}}
+.wb>.dim{padding:8px 10px;border-radius:12px}
+@media(orientation:portrait){#hint,#stats{max-width:calc(100vw - 108px)}}
+@media(max-width:420px){.ph h1:has(.smk),:lang(de) .ph h1:has(.smk),:lang(ru) .ph h1:has(.smk){font-size:20px;hyphens:manual;overflow-wrap:normal}.ph h1 .smk{width:22px;height:22px}}
+@media(orientation:portrait) and (max-width:480px){#plan b{white-space:normal;font-size:14px;line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}#plan{gap:6px;padding:0 8px 0 10px}}
+@media(orientation:portrait) and (max-width:380px){#nav button{font-size:12px;letter-spacing:-.25px}#nav button span{white-space:nowrap}#acts{max-width:calc(100vw - 70px);gap:5px}#go{padding:0 8px 3px 6px;font-size:15px!important}#go svg{width:21px!important;height:21px!important}#keep{padding:0 7px;font-size:13.5px}}
+@media(max-width:380px){.hw header{flex-wrap:wrap}.hw header .dots{flex:1 0 100%}.hw .ig header .dots{flex:1}}
+.io button>span{min-width:0;overflow-wrap:anywhere;hyphens:auto}
+@media(max-width:420px){.nw .pickc.vrt small{font-size:11px;letter-spacing:-.35px}}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+[data-act=s-map].sw{margin-top:12px}
+[data-theme=dark] .dia .gr{background:conic-gradient(var(--g1) 25%,var(--soft) 0 50%,var(--g1) 0 75%,var(--soft) 0) 0 0/42px 42px}
+.nrs{row-gap:12px}
+@media(orientation:landscape) and (max-height:520px){.qks em{max-height:32px}#nav button{font-size:10.5px;letter-spacing:-.2px}.kp>div{padding-inline:8px}}
+@media(orientation:portrait) and (max-height:700px){.say .mnu li small{display:none!important}}
+@media(orientation:portrait) and (max-width:600px){.say>div:last-child button{padding:0 5px;font-size:13.5px}.say .bk{min-width:34px!important}.say>div:last-child .cta{padding:0 13px;font-size:15px}.say>div:last-child{gap:2px}}
+body:has(#tour:not([hidden])) #toast{display:none}
+@media(orientation:portrait){#auto .bfm{position:sticky;bottom:0;z-index:1}}
+.rd{stroke-linecap:round}
+@media(orientation:landscape) and (max-height:520px){.bp .kp{grid-template-columns:1fr 1fr}.bp .kp>:nth-child(3){grid-column:1/-1}}
+/* métal brossé, à peine visible : grain couché et micro-rayures (tools/build-brush.py). Chaque bouton montre un autre morceau de la plaque. */
+:root{--brush:url(img/brush.webp)}
+:is(#side button,#plan,#keep,#glob button,#helpb,#sndb,#themeb){background-image:var(--brush),linear-gradient(168deg,#ffffff14 0,#ffffff05 46%,#0000 46.500%,#00000014 100%);background-size:384px 384px,100% 100%}
+#side button:nth-child(2n){background-position:-130px -70px,0 0}#side button:nth-child(3n){background-position:-250px -190px,0 0}#side button:nth-child(5n){background-position:-60px -280px,0 0}#plan{background-position:-200px -40px,0 0}#keep{background-position:-20px -230px,0 0}#glob button:nth-child(2n){background-position:-90px -150px,0 0}#glob button:nth-child(3n){background-position:-300px -20px,0 0}
+#glob>*,#fold{background-image:var(--brush),linear-gradient(168deg,#ffffff14 0,#ffffff05 46%,#0000 46.500%,#00000014 100%);background-size:384px 384px,100% 100%}
+@media(orientation:landscape){#glob>*,#helpb,[data-theme=dark] :is(#glob>*,#helpb){box-shadow:inset 0 1px 0 var(--rim),inset 0 -2px 0 var(--cut)}#fold{box-shadow:inset 0 1px 0 #ffffff24}}
+/* pièces qui défilent dans le panneau du milieu : hauteur fixe, une seule case tourne à la fois */
+.qks button{overflow:hidden;padding:0}.qks .rl{display:flex;flex-direction:column;align-items:center;width:100%;height:100%;padding:9px 5px 9px}.qks .go .rl:last-child{position:absolute;inset:0}
+.qks .rl b{display:grid;place-content:center;height:2.25em;width:100%}.qks .rl b.lg{font-size:12.5px;height:2.52em}.qks .rl u{text-decoration:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;hyphens:auto}
+.qks .rl em,[data-theme=dark] .qks .rl em{all:unset;font-size:12.5px;line-height:1.15;color:var(--mu)!important;background:none!important;box-shadow:none!important}
+.qks .rl em.sh::before{content:"";display:inline-block;width:11px;height:11px;margin-right:4px;vertical-align:-1px;background:currentColor;-webkit-mask:var(--lock) center/contain no-repeat;mask:var(--lock) center/contain no-repeat}
+:root{--lock:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 10V8a6 6 0 0 1 12 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm3 0h6V8a3 3 0 0 0-6 0z'/%3E%3C/svg%3E")}
+.nxl{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:42px;margin-top:10px;padding:4px 12px;border-radius:9px;box-shadow:inset 0 0 0 1.5px var(--or);line-height:1.15;transition:translate .13s ease-out,background-color .13s}.nxl .ic{width:28px;height:28px;flex:none}.nxl small{color:var(--mu);font-size:14px;margin-right:4px}.nxl b{font-weight:700}
+@media(hover:hover) and (pointer:fine){.nxl:hover{translate:0 -2px;background:color-mix(in srgb,var(--or) 14%,transparent)}}
+@media(orientation:landscape) and (max-height:520px){.nxl{min-height:34px;margin-top:6px}.nxl .ic{width:22px;height:22px}.qks .rl{padding:5px 3px}.qks .rl em{display:none!important}}
+@media(orientation:portrait) and (max-width:600px){.nxl{min-height:34px;margin-top:7px;gap:6px;padding:3px 8px}.nxl .ic{width:22px;height:22px}.nxl small{font-size:12.5px}.nxl b{font-size:14px;white-space:nowrap}.qks .rl{padding:6px 3px 7px}}
+@media(orientation:portrait) and (max-height:700px){.qks .rl em{display:none!important}.qks .rl{padding:5px 3px 6px}}
+
+/* survol, révision : une case grossit au lieu de se soulever (sinon elle fuit la souris par le bas et clignote) ; rien de verrouillé ne bouge */
+@media(hover:hover) and (pointer:fine){
+/* A */
+:is(.qks button,.uc,.ck,.iv,.bt,.cta,.hc,.ig .lk,.phs button,.gos button,.cd,.sum button,.prs button,.solo,.see,.gv,.nw .pickc,.nw .op button,.nw .want,.tabs button,.flt button,.cxc button,.gb,.op button,.tip2,.cpn,.tip):hover,#go:hover,#keep:hover{translate:none!important;scale:1.02}
+.hb :is(.bt.wide,.cta):hover{scale:1.01!important}
+.li:not(.lkd):hover{translate:none;box-shadow:none;border-radius:12px;background-color:color-mix(in srgb,var(--or) 16%,transparent)}
+/* C */
+.st button:hover{scale:none!important;filter:none!important;background-color:color-mix(in srgb,var(--or) 16%,transparent)!important}
+/* D */
+#insp .fld .seg button.on:hover{background-color:var(--dk)}[data-theme=dark] #insp .fld .seg button.on:hover{background-color:var(--or)}
+/* E */
+#hello .ig header .tt:hover{scale:none;filter:none}
+.cxin:hover{color:inherit;text-decoration-color:var(--or);text-decoration-thickness:3px}
+/* F */
+:disabled:hover,.lkd:hover{scale:none!important;translate:none!important;filter:none!important}
+.node.nb0{scale:none}
+/* G */
+.want:not(.nw *):hover{box-shadow:inset 0 0 0 3px var(--or)}
+#langb,button.stb{transition:scale .13s ease-out,filter .13s}button.stb:hover{filter:brightness(1.08);scale:1.05}#langb:hover,#gearbar button:not(.x):hover{filter:brightness(1.14);scale:1.05}
+:is(.rch,.mini button:not(.lkd),.nb2 button,#hint button,#tour .say>div button:not(.cta),summary,.rco:not(.on),.rw button:not(.on),.stp button:not(.on),.own button:not(:disabled),.iv button,.mo):hover{background-color:color-mix(in srgb,var(--or) 16%,var(--pa))!important}
+}

@@ -2249,4 +2249,5 @@ const RU = {
 "Conteneur d’entrée":"Входной контейнер",
 "La pièce vient d’une autre usine. Le transport reste à votre choix.":"Деталь поступает с другого завода. Способ доставки — на ваш выбор.",
 "conseillé":"рекомендуется",
+"Toutes les pièces du jeu défilent ici, au hasard.":"Здесь в случайном порядке появляются все детали игры.",
 };

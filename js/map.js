@@ -110,7 +110,7 @@ const EDGE = [-3247, -3750, 4253, 3750];
 function frame(w, h) {
   const [a, b, c, d] = EDGE, z = TER.SEA, n = 40, L = []; for (const [x0, y0, x1, y1] of [[a, b, c, b], [c, b, c, d], [c, d, a, d], [a, d, a, b]]) for (let k = 0; k < n; k++) { const p = V.project(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, z); L.push(p); }
   const all = L.every(Boolean), trace = () => { cx.beginPath(); let on = false; for (const p of all ? [...L, L[0]] : [...L, L[0]]) { if (!p) { on = false; continue; } on ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); on = true; } };
-  if (all && !V.gl) { cx.beginPath(); cx.rect(-2, -2, w + 4, h + 4); L.forEach((p, k) => k ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])); cx.closePath(); cx.fillStyle = '#1d212c'; cx.fill('evenodd'); }
+  if (all && !V.gl) { cx.beginPath(); cx.rect(-2, -2, w + 4, h + 4); L.forEach((p, k) => k ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])); cx.closePath(); cx.fillStyle = '#1c1d20'; cx.fill('evenodd'); }
   trace(); cx.lineJoin = 'round'; cx.strokeStyle = '#0009'; cx.lineWidth = 6; cx.stroke(); cx.strokeStyle = '#e9edf4'; cx.lineWidth = 2.5; cx.stroke();
 }
 function render() {
@@ -194,7 +194,7 @@ function drawCard() {
   const n = NODES[cur], g = group(cur), r = n[0], tot = g.reduce((s, i) => s + rate(i), 0), inS = g.every(i => M.sel.includes(i)), inU = g.every(i => M.used.includes(i)), well = n[5] >= 0, ore = !well && !fluid2(r), cap = capOf(cur);
   c.innerHTML = `<div class="hd"><span class="pic">${icn(r)}</span><div><h2>${esc(kname(KEY(n)))}</h2><p>${well ? _`${g.length} sorties sur un pressuriseur` : pname(n[1])} · ${_`altitude ${nf(n[4])} m`}${V.R.kind('n', cur) < 0 ? ' · ' + _`probablement sous terre` : ''}</p></div><button class="x" data-act="m-close" aria-label="${_`Fermer`}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p class="n"><b>${q1(r, tot)}</b>${r === 'Geyser' ? ' ' + _`en moyenne` : ''}</p>${tot > cap + .01 ? `<p class="wr">${ore ? _`Ton convoyeur Mk.${S.set.belt + 1} est limité à ${cap}/min.` : _`Ton tuyau Mk.${S.set.pipe + 1} est limité à ${cap} m³/min.`}</p>` : ''}
-  ${r === 'Geyser' ? '' : `<div class="ctl">${ore ? `<div class="fld">${_`Foreuse`} ${inf('mk')}${seg('s-mk', [1, 2, 3].map(v => [v, 'Mk.' + v]), S.set.mk, v => 'b:MinerMk' + v)}</div>` : ''}<label class="fld">${_`Cadence (%)`} ${inf('clock')}${stepper('x-clk', plain(M.clock), _`Cadence`)}</label></div>`}
+  ${r === 'Geyser' ? '' : `<div class="ctl">${ore ? `<div class="fld">${_`Foreuse`} ${inf('mk')}${seg('s-mk', [1, 2, 3].map(v => [v, 'Mk.' + v]), S.set.mk, v => 'b:MinerMk' + v)}</div>` : ''}<label for="x-clk" class="fld">${_`Cadence (%)`} ${inf('clock')}${stepper('x-clk', plain(M.clock), _`Cadence`)}</label></div>`}
   <div class="bts"><button class="bt" data-act="m-go">${_`Voir de près`}</button><button class="bt${inS ? ' on' : ''}" data-act="m-sel">${inS ? _`Dans ma sélection` : _`Ajouter à ma sélection`}</button><button class="bt${inU ? ' on' : ''}" data-act="m-used">${inU ? _`Déjà exploité` : _`Marquer exploité`}</button>${r === 'Geyser' ? '' : `<button class="bt${App.lkc('i:' + r)}" data-act="m-one"${App.lka('i:' + r)}>${_`Bâtir une usine ici`}</button><button class="bt" data-act="m-from">${_`Mesurer un trajet d’ici`}</button>`}</div>`; sheetH();
 }
 const fluid2 = r => r === 'Geyser' || fluid(r);

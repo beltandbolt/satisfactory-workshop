@@ -2249,4 +2249,5 @@ const ES = {
 "Conteneur d’entrée":"Contenedor de entrada",
 "La pièce vient d’une autre usine. Le transport reste à votre choix.":"La pieza viene de otra fábrica. El transporte queda a su elección.",
 "conseillé":"recomendado",
+"Toutes les pièces du jeu défilent ici, au hasard.":"Todas las piezas del juego desfilan aquí, al azar.",
 };
