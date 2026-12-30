@@ -9,14 +9,14 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-ac
 const state = () => {
   const E = App.ed, id = App.sheetName(), sc = {}; for (const q of SCR) { const e = $(q); if (e && e.scrollTop) sc[q] = Math.round(e.scrollTop); }
   if (!id) op = null; const f = document.activeElement, inp = id ? [...document.querySelectorAll('#sheet input[id]')].filter(i => i.type !== 'file' && i.value !== i.defaultValue).map(i => [i.id, i.value]) : [];
-  return { v: S.view, g: S.game, p: E.P.id, cam: [E.V.x, E.V.y, E.V.s].map(x => Math.round(x * 1e3) / 1e3), w: [innerWidth, innerHeight], sel: E.sel, l: MAN.selL, op: id ? op || (id === 'calc' ? { a: 'calc', d: {}, id } : id === 'settings' ? { a: 'settings', d: {}, id } : null) : null, inp, sc, map: App.mapAt?.(), hi: App.helloAt?.() ?? -1, f: f?.id && f.matches('input') ? f.id : '' };
+  return { v: S.view, g: S.game, p: E.P.id, cam: [E.V.x, E.V.y, E.V.s].map(x => Math.round(x * 1e3) / 1e3), w: [innerWidth, innerHeight], sel: E.sel, l: MAN.selL, m: E.P.man ? MAN.keep() : null, op: id ? op || (id === 'calc' ? { a: 'calc', d: {}, id } : id === 'settings' ? { a: 'settings', d: {}, id } : null) : null, inp, sc, map: App.mapAt?.(), hi: App.helloAt?.() ?? -1, f: f?.id && f.matches('input') ? f.id : '' };
 };
 const keep = () => { try { const s = JSON.stringify(state()); if (s !== last) { last = s; localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), s })); } else if (Date.now() - stamp > 6e4) { stamp = Date.now(); localStorage.setItem(KEY, JSON.stringify({ t: stamp, s })); } } catch {} }; let stamp = Date.now();
 function back(s) {
   if (!s || s.g !== S.game) return; const E = App.ed, same = s.w?.[0] === innerWidth && s.w?.[1] === innerHeight, go = f => { try { f(); } catch {} };
   if (s.hi >= 0 && $('#hello').hidden) return go(() => App.helloAt(s.hi)); if (!$('#hello').hidden) return;
   if (s.v && s.v !== S.view && App.show[s.v]) go(() => App.go(s.v)); if (s.map) go(() => App.mapAt(s.map));
-  if (s.p === E.P.id) go(() => { if (s.sel && E.C.N[s.sel]) App.pickNode(s.sel); else if (s.l && E.P.man) { const l = E.P.links.find(l => l.id === s.l); if (l) MAN.pick(l); } if (same && s.cam) { [E.V.x, E.V.y, E.V.s] = s.cam; E.view(); App.held = true; } });
+  if (s.p === E.P.id) go(() => { if (s.sel && E.C.N[s.sel]) App.pickNode(s.sel); else if (s.l && E.P.man) { const l = E.P.links.find(l => l.id === s.l); if (l) MAN.pick(l); } if (s.m && E.P.man) MAN.back(s.m); if (same && s.cam) { [E.V.x, E.V.y, E.V.s] = s.cam; E.view(); App.held = true; } });
   if (s.op && s.p === E.P.id && (s.op.a !== 'man' || E.P.man) && $('#tour').hidden) go(() => { A[s.op.a](s.op.d, document.createElement('button')); op = s.op; was = App.sheetName(); for (const [id, v] of s.inp || []) { const i = document.getElementById(id); if (i && i.value !== v) { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } } });
   const put = () => { for (const q in s.sc || {}) { const e = $(q); if (e) e.scrollTop = s.sc[q]; } }; put(); setTimeout(put, 250); if (s.f) document.getElementById(s.f)?.focus({ preventScroll: true });
 }
