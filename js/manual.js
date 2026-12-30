@@ -173,14 +173,14 @@ function toManual(plan, set = { mk: 2 }) {
 }
 // Place un séparateur, un fusionneur ou une jonction sur un convoyeur, au plus près du point donné, coins compris, sans recouvrir une machine. Rend le nœud.
 // Aucune place sur le tracé : il se pose à côté et le convoyeur passe par lui.
-function insertOn(plan, l, k, at) {
+function insertOn(plan, l, k, at, id = uid()) {
   const L = l.pts, Z = plan.nodes.map(n => [n.x, n.y, sizeOf(n)]), hit = (x, y, g = .02) => Z.some(([a, b, z]) => x + .5 > a + g && x - .5 < a + z - g && y + .5 > b + g && y - .5 < b + z - g), last = L.length - 1; let best = null;
   const over = (x, y) => plan.links.reduce((s, m) => s + (m !== l && m.pts.some((q, i) => { const p = m.pts[i - 1]; return p && Math.max(p[0], q[0]) > x - .5 && Math.min(p[0], q[0]) < x + .5 && Math.max(p[1], q[1]) > y - .5 && Math.min(p[1], q[1]) < y + .5; })), 0);
   const test = (x, y, i, c, bad) => { const d = Math.hypot(x - at[0], y - at[1]) + bad; if ((!best || d < best.d) && !hit(x, y)) { const e = d + over(x, y) * .6; if (!best || e < best.d) best = { d: e, x, y, i, c }; } };
   for (let i = 1; i <= last; i++) { const p = L[i - 1], q = L[i], n = Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]), ux = Math.sign(r2(q[0] - p[0])), uy = Math.sign(r2(q[1] - p[1])), t0 = Math.max(0, Math.min(n, (at[0] - p[0]) * ux + (at[1] - p[1]) * uy)); // t : distance depuis le début du segment
     for (const t of [t0, ...Array.from({ length: Math.min(400, Math.floor(n * 4) + 1) }, (_x, j) => j / 4), 1, n - 1, .7, n - .7, n / 2]) { const lo = i === 1 ? .5 : .7, hi = n - (i === last ? .5 : .7); if (t < lo - .001 || t > hi + .001) continue; test(p[0] + ux * t, p[1] + uy * t, i, 0, (i === 1 && t < .95 || i === last && t > n - .95 ? 3 : 0)); }
     if (i < last) { const o = L[i + 1], m = Math.abs(o[0] - q[0]) + Math.abs(o[1] - q[1]); if (n >= .5 && m >= .5) test(q[0], q[1], i, 1, .2); } }
-  const n = { id: uid(), k }, z = { ...l, id: uid() }, side = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? dx < 0 ? 0 : 2 : dy < 0 ? 1 : 3; delete z.fl; let s, t;
+  const n = { id, k }, z = { ...l, id: uid() }, side = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? dx < 0 ? 0 : 2 : dy < 0 ? 1 : 3; delete z.fl; let s, t;
   if (best) { n.x = r2(best.x - .5); n.y = r2(best.y - .5); const p = L[best.i - 1], q = L[best.c ? best.i + 1 : best.i]; s = side(p[0] - best.x, p[1] - best.y); t = side(q[0] - best.x, q[1] - best.y); }
   else { let c = null; for (let r = 0; r <= 80 && !c; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (Math.max(Math.abs(i), Math.abs(j)) === r) { const x = Math.round(at[0] * 2 + i) / 2, y = Math.round(at[1] * 2 + j) / 2, d = Math.hypot(x - at[0], y - at[1]) + over(x, y) * .3; if (!hit(x, y, -.3) && (!c || d < c[2])) c = [x, y, d]; } const [x, y] = c || at; n.x = r2(x - .5); n.y = r2(y - .5); s = side(L[0][0] - x, L[0][1] - y); t = side(L[last][0] - x, L[last][1] - y); if (t === s) t = (s + 2) % 4; }
   plan.nodes.push(n); const I = portOf(n, 's' + s), O = portOf(n, 's' + t);
@@ -189,16 +189,20 @@ function insertOn(plan, l, k, at) {
   Object.assign(z, { a: n.id, ap: O.p }); l.b = n.id; l.bp = I.p; plan.links.push(z); return n;
 }
 // Branchement libre d'un nœud pour recevoir ou envoyer une pièce, le plus proche d'un point.
-function freePort(plan, n, io, i, near, fl) {
+const freePort = (plan, n, io, i, near, fl) => freePorts(plan, n, io, i, fl).sort((a, b) => Math.hypot(a.x - near[0], a.y - near[1]) - Math.hypot(b.x - near[0], b.y - near[1]))[0] || null;
+function freePorts(plan, n, io, i, fl) {
   const used = linksAt(plan, n.id), nin = used.filter(l => l.b === n.id).length, nout = used.filter(l => l.a === n.id).length;
-  if (isLogi(n)) { if (fl !== undefined && fl !== (n.k === 'tee')) return null; const m = LOGI[n.k]; if (io === 'in' ? nin >= m.in : nout >= m.out) return null; }
-  const L = ports(n).filter(p => (p.io === 'any' || p.io === io) && (!p.i || !i || i === '*' || p.i === i) && (fl === undefined || p.fl === fl) && !portBusy(plan, n.id, p.p)); return L.sort((a, b) => Math.hypot(a.x - near[0], a.y - near[1]) - Math.hypot(b.x - near[0], b.y - near[1]))[0] || null;
+  if (isLogi(n)) { if (fl !== undefined && fl !== (n.k === 'tee')) return []; const m = LOGI[n.k]; if (n.k !== 'tee' && (io === 'in' ? nin >= m.in : nout >= m.out)) return []; }
+  return ports(n).filter(p => (p.io === 'any' || p.io === io) && (!p.i || !i || i === '*' || p.i === i) && (fl === undefined || p.fl === fl) && !portBusy(plan, n.id, p.p));
 }
+// Longueur et virages d'un convoyeur entre deux branchements, sans chercher le tracé : une ligne droite l'emporte.
+const bend = (a, b) => { const x = b.x - a.x, y = b.y - a.y; return Math.abs(x) + Math.abs(y) + (x * a.dx + y * a.dy < .2 ? 8 : 0) + (x * b.dx + y * b.dy > -.2 ? 8 : 0) + (a.dx === -b.dx && a.dy === -b.dy ? Math.abs(x * a.dy - y * a.dx) < .02 ? 0 : 2.6 : 1.3); };
 // Relie deux nœuds. Branchement déjà pris : un séparateur ou un fusionneur est ajouté sur le convoyeur en place.
 function join2(plan, a, b, i) {
   const N = Object.fromEntries(plan.nodes.map(n => [n.id, n])), A = N[a], B = N[b]; if (!A || !B) return null; const fl = fluid(i), ca = [A.x + sizeOf(A) / 2, A.y + sizeOf(A) / 2], cb = [B.x + sizeOf(B) / 2, B.y + sizeOf(B) / 2];
   const end = (n, io, near) => { let p = freePort(plan, n, io, i, near, fl); if (p) return [n, p]; const l = plan.links.find(l => io === 'out' ? l.a === n.id && l.ap === 'o:' + i : l.b === n.id && l.bp === 'i:' + i); if (!l) return null; const o = N[io === 'out' ? l.b : l.a], q = o && isLogi(o) && freePort(plan, o, io, i, near, fl); if (q) return [o, q]; const e = io === 'out' ? l.pts[0] : l.pts[l.pts.length - 1], m = insertOn(plan, l, fl ? 'tee' : io === 'out' ? 'split' : 'merge', e); N[m.id] = m; p = freePort(plan, m, io, i, near, fl); return p && [m, p]; };
-  const s = end(A, 'out', cb), t = end(B, 'in', ca); if (!s || !t) return null; const l = { id: uid(), a: s[0].id, ap: s[1].p, b: t[0].id, bp: t[1].p, pts: route(plan, s[1], t[1]) }; plan.links.push(l); return l;
+  let s, t, d = 1e9; for (const p of freePorts(plan, A, 'out', i, fl)) for (const q of freePorts(plan, B, 'in', i, fl)) if (bend(p, q) < d) { d = bend(p, q); s = [A, p]; t = [B, q]; }
+  if (!s) { s = end(A, 'out', cb); t = s && end(B, 'in', ca); } if (!s || !t) return null; const l = { id: uid(), a: s[0].id, ap: s[1].p, b: t[0].id, bp: t[1].p, pts: route(plan, s[1], t[1]) }; plan.links.push(l); return l;
 }
 // Nouvelle recette : chaque convoyeur garde son branchement s'il existe encore, sinon son bout devient libre.
 function reseat(plan, n) { delete n.pi; delete n.po; for (const l of plan.links) for (const s of ['a', 'b']) if (l[s] === n.id) { const q = portOf(n, l[s + 'p']); if (q) l.pts = fixEnd(l.pts, q, s === 'a'); else { l[s] = null; delete l[s + 'p']; } } }
