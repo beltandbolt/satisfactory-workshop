@@ -52,5 +52,5 @@ const cnt = {}; function zone(b, at, id) {
   const mini = L => `<div class="mini wm">${L.map(f => `<button class="${on(f) ? 'on' : ''}" data-act="w-see" data-v="${f}" aria-pressed="${on(f)}">${pic(f)}<span><b>${n[f]}</b> ${esc(label(f))}</span></button>`).join('')}</div>`, D = DEP.filter(f => n[f]).sort((x, y) => (x === 'd:?') - (y === 'd:?') || n[y] - n[x]), G = HAZ.filter(f => n[f]), a = part('a', _`Hostiles`, MOB.filter(foe)), c = part('b', _`Paisibles`, MOB.filter(f => !foe(f)));
   return [`<h3>${_`Faune`} ${App.inf('mobs')}</h3>${a + c || `<p class="zd">${_`Aucun point d’apparition relevé.`}</p>`}`, D.length ? `<h3>${_`Petits gisements`} ${App.inf('dep')}</h3>${mini(D)}` : '', G.length ? `<h3>${_`Dangers fixes`}</h3>${mini(G)}` : ''];
 }
-App.wild = { DEP, MOB, HAZ, foe, has: f => /^[dch]:/.test(f), n: f => raw(f).length, label, pic, sprite, card, zone, size: f => ({ d: 1, c: 1.1, h: 1.05 })[f[0]], fold: v => { M.fauna[v] = M.fauna[v] ? 0 : 1; } };
+App.wild = { DEP, MOB, HAZ, foe, has: f => /^[dch]:/.test(f), n: f => raw(f).length, label, pic, sprite, card, zone, note, size: f => ({ d: 1, c: 1.1, h: 1.05 })[f[0]], fold: v => { M.fauna[v] = M.fauna[v] ? 0 : 1; } };
 }

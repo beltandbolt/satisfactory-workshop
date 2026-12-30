@@ -23,18 +23,20 @@ Aucune compilation. Servir le dossier (`python3 -m http.server`) et ouvrir la pa
 - `js/terrain.js` : relief reconstruit depuis l'altitude des points, et biomes ; `js/view3d.js` : vue 3D (WebGL2)
 - La carte est vue du dessus par défaut ; le relief en 3D (estimé) est une option de la légende
 - `js/app.js` : terrain, inspecteur, calculateur ; `js/pages.js` : modèles, phases, transport ; `js/map.js` : carte ; `js/home.js` : accueil, visite guidée, propositions, Ma base
+- `js/codex.js`, `js/codex-data.js` : codex et ses données (générées par `tools/build-codex.js` ; images de `img/cx/` par `tools/build-codex-pics.py`)
 
 ## Tests
-`node tests/solver.test.js`, `tests/model.test.js`, `tests/plan.test.js`, `tests/lang.test.js`, `tests/wiki.test.js`, ainsi que `tests/unfold.test.js` et `tests/manifold.test.js` (découpables : `0/4`, `1/4`…)
+`node tests/solver.test.js`, `tests/model.test.js`, `tests/plan.test.js`, `tests/lang.test.js`, `tests/codex.test.js`, `tests/wiki.test.js`, ainsi que `tests/unfold.test.js` et `tests/manifold.test.js` (découpables : `0/4`, `1/4`…)
 
 ## Crédits
 - Recettes et jalons : [greeny/SatisfactoryTools](https://github.com/greeny/SatisfactoryTools) (code MIT)
 - Positions des ressources : [rockfactory/satisfactory-logistics](https://github.com/rockfactory/satisfactory-logistics), MIT © 2024 Leonardo Ascione, issues de [Hirashi3630/satisfactory_node_heatmap](https://github.com/Hirashi3630/satisfactory_node_heatmap) (MIT)
 - Gisements finis, points d'apparition des créatures et dangers : lus dans les niveaux du jeu par [Tunefish92/SatisfactoryMapRenderer](https://github.com/Tunefish92/SatisfactoryMapRenderer) (code MIT ; les données sont © Coffee Stain Studios). Les points d'apparition concordent avec [Albis0/ficsit_planner](https://github.com/Albis0/ficsit_planner). Le contenu des gisements et la place des nids de crabes viennent de sauvegardes publiques (`tools/build-deposits.py`)
+- Codex : fichier Docs du jeu (Satisfactory 1.2, © Coffee Stain Studios), copie publiée par [satisfactory-factories/application](https://github.com/satisfactory-factories/application). Noms allemands officiels par [SatisFacts](https://github.com/PhysoxNB/SatisFacts) ; noms chinois de l'équipement par [factoriolab](https://github.com/factoriolab/factoriolab) (MIT). Nombre de baies, noix et champignons : SatisfactoryMapRenderer. Les autres noms restent en anglais tant que le fichier Docs de la langue n'est pas donné à `tools/build-codex.js` (dans le jeu : `CommunityResources/Docs`)
 
 Projet de fan, sans lien avec Coffee Stain Studios. 
 
-Les fichiers de `img/` sont des images de Satisfactory, © Coffee Stain Studios : pièces et bâtiments tirés du wiki, carte du jeu (`map.webp`, `map-2k.webp`) et photos officielles des quatre biomes de départ, et, par les deux projets ci-dessus, icônes du jeu pour les créatures (`c_*.webp`), le geyser, la génératrice géothermique, le groupeur prioritaire et la noix d'or. Le scarabée, le pilier de gaz et la fleur à spores n'ont pas d'icône dans le jeu : leurs images sont des vues du vrai modèle 3D du jeu, avec sa texture. Aucune licence de ce projet ne les couvre. Elles servent seulement à un outil de fans gratuit. Sans `img/` et `js/pics.js`, l'app reprend ses propres dessins, comme la version Android.
+Les fichiers de `img/` sont des images de Satisfactory, © Coffee Stain Studios : pièces et bâtiments tirés du wiki, carte du jeu (`map.webp`, `map-2k.webp`) et photos officielles des quatre biomes de départ, et, par les deux projets ci-dessus, icônes du jeu pour les créatures (`c_*.webp`), le geyser, la génératrice géothermique, le groupeur prioritaire et la noix d'or. Le scarabée, le pilier de gaz et la fleur à spores n'ont pas d'icône dans le jeu : leurs images sont des vues du vrai modèle 3D du jeu, avec sa texture. `img/cx/` contient les icônes du jeu pour le codex, tirées de SatisfactoryMapRenderer, d'[ErpForFactoryGames](https://github.com/erp-for-factory-games/ErpForFactoryGames) et de SatisFacts. Aucune licence de ce projet ne les couvre. Elles servent seulement à un outil de fans gratuit. Sans `img/` et `js/pics.js`, l'app reprend ses propres dessins, comme la version Android.
 
 ## Recettes et wiki
 
