@@ -671,3 +671,4 @@ select#langb,select.lg2{appearance:none;-webkit-appearance:none;border:0;font:in
 
 /* convoyeurs et tuyaux : une couleur chacun, modèle écrit sur la ligne */
 #belts .mkt{font:800 13px system-ui,sans-serif;fill:#fff;stroke:var(--ink);stroke-width:4px;paint-order:stroke;text-anchor:middle;dominant-baseline:central;letter-spacing:.02em}.far #belts .mkt{font-size:21px;stroke-width:5px}
+@media(orientation:landscape){.hb.s0 .hc:last-child:nth-child(odd){grid-column:1/-1}}

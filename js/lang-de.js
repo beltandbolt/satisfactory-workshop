@@ -1633,4 +1633,5 @@ const DE = {
 "Priority Merger":"Prioritäts-Fusionator",
 "Les coupons coûtent de plus en plus cher":"Coupons werden immer teurer",
 "{} points/min : première statue après {}":"{} Punkte/min: erste Statue nach {}",
+"Une partie pour les statues : la planète entière exploitée à 100 %, dès la phase 1":"Ein Spiel für die Statuen: der ganze Planet zu 100 %, ab Phase 1",
 };

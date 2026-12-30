@@ -1633,4 +1633,5 @@ const PT = {
 "Priority Merger":"Mesclador prioritário",
 "Les coupons coûtent de plus en plus cher":"Os cupons custam cada vez mais",
 "{} points/min : première statue après {}":"{} pontos/min: primeira estátua após {}",
+"Une partie pour les statues : la planète entière exploitée à 100 %, dès la phase 1":"Uma partida pelas estátuas: o planeta inteiro a 100%, desde a fase 1",
 };

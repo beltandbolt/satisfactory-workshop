@@ -1633,4 +1633,5 @@ const RU = {
 "Priority Merger":"Приоритетный соединитель",
 "Les coupons coûtent de plus en plus cher":"Купоны постепенно дорожают",
 "{} points/min : première statue après {}":"{} очков/мин: первая статуя через {}",
+"Une partie pour les statues : la planète entière exploitée à 100 %, dès la phase 1":"Игра ради статуй: вся планета на 100 % с первой фазы",
 };

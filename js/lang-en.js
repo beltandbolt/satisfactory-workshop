@@ -1389,6 +1389,7 @@ const EN = {
 "Priority Merger":"Priority Merger",
 "Les coupons coûtent de plus en plus cher":"Coupons keep getting more expensive",
 "{} points/min : première statue après {}":"{} points/min: first statue after {}",
+"Une partie pour les statues : la planète entière exploitée à 100 %, dès la phase 1":"A game played for the statues: the entire planet at 100%, from phase 1",
 };
 // Noms des jalons : les données du jeu sont en anglais, voici leur version française.
 const FR = {
