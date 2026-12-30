@@ -1994,4 +1994,6 @@ const DE = {
 "{} segments":"{} Segmente",
 "1 coupon":"1 Coupon",
 "Points du broyeur":"Schredder-Punkte",
+"Toutes sont débloquées. La recette de base reste celle d’office ; celles que vous cochez sont proposées dans le calculateur.":"Alle sind freigeschaltet. Das Standardrezept bleibt voreingestellt; die angehakten werden im Rechner angeboten.",
+"Cochées":"Angehakt",
 };

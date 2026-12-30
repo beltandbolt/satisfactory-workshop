@@ -1994,4 +1994,6 @@ const RU = {
 "{} segments":"Делений: {}",
 "1 coupon":"1 купон",
 "Points du broyeur":"Очки утилизатора",
+"Toutes sont débloquées. La recette de base reste celle d’office ; celles que vous cochez sont proposées dans le calculateur.":"Все открыты. По умолчанию остаётся базовый рецепт; отмеченные предлагаются в калькуляторе.",
+"Cochées":"Отмеченные",
 };

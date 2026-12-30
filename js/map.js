@@ -292,6 +292,8 @@ document.fonts?.addEventListener('loadingdone', () => paint()); // les noms éta
 // Autre partie : rien de la précédente ne reste ouvert, et la vue repart de zéro.
 // Où en est la carte, pour s'y remettre après un rechargement
 App.mapAt = s => { if (s === undefined) { if (!V || !ready) return due; const c = cam(), o = {}; for (const k of ['x', 'y', 'z', 'yaw', 'tilt', 'd', 'under']) o[k] = c[k]; return { c: o, cur, fsel, zone, legend }; } due = s; if (V && ready) settle(); };
+// Les boutons de la carte n'agissent qu'une fois la carte dessinée
+for (const k of ['m-three', 'm-home', 'm-north', 'm-tilt', 'm-under', 'm-go', 'm-ex', 'm-fit', 'm-in', 'm-out']) { const f = A[k]; if (f) A[k] = (...a) => V && f(...a); }
 function settle() { const s = due; due = null; if (!s) return; Object.assign(cam(), s.c); cur = s.cur < NODES.length ? s.cur : -1; fsel = s.fsel; zone = s.zone; legend = s.legend; drawCard(); re(); }
 App.resetMap = () => { cur = zone = -1; fsel = route = placing = legend = null; ready = false; hits = []; halt(); if (V) { cam().under = false; cam().focus = undefined; setMode(); } drawCardOff(); };
 const drawCardOff = () => { for (const k of ['#mcard', '#mtop', '#mflt']) $(k).hidden = true; page.classList.remove('crd'); };
