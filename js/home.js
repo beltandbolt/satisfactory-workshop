@@ -101,13 +101,13 @@ const reel = App.reel = (() => {
   const show = n => { while (on.length < n) on.push(draw()); on.length = n; return on.map((i, k) => `<button data-act="sg" data-i="${i}" data-q="${rate(i)}" data-k="${k}">${face(i)}</button>`).join(''); };
   const live = () => S.view === 'build' && !document.hidden && $('#sheet').hidden && !document.querySelector('#tour:not([hidden]), #hello:not([hidden])') && performance.now() > hush;
   const turn = async () => {
-    const box = $('#auto:not([hidden]) .qks'); if (!box || !live() || box.querySelector('.go')) return; const L = [...box.children], F = L.map((_, k) => k).filter(k => k !== last && !L[k].matches(':hover,:focus,:active')); if (!F.length) return;
+    const box = $('#auto:not([hidden]) .qks'); if (!box || !live()) return; const L = [...box.children], F = L.map((_, k) => k).filter(k => k !== last && !L[k].matches('.go,:hover,:focus,:active')); if (!F.length) return;
     const k = last = F[rnd(F.length)], b = L[k], i = draw(); if (!b.dataset.i || !i) return; const t = document.createElement('div'); t.innerHTML = face(i); const nu = t.firstChild; await Promise.all([...nu.querySelectorAll('img')].map(m => m.decode().catch(() => {})));
-    if (!b.isConnected || !live() || b.matches(':hover,:focus,:active')) { bag.push(i); return; }
-    on[k] = i; b.dataset.i = i; b.dataset.q = rate(i); const old = b.firstChild; b.classList.add('go'); b.append(nu); const o = { duration: App.still ? 1800 : 3200, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'both' }, y = App.still ? 0 : 30;
+    if (!b.isConnected || !live() || b.matches('.go,:hover,:focus,:active')) { bag.push(i); return; }
+    on[k] = i; b.dataset.i = i; b.dataset.q = rate(i); const old = b.firstChild; b.classList.add('go'); b.append(nu); const o = { duration: App.still ? 2000 : 3400, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'both' }, y = App.still ? 0 : 30;
     old.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, offset: .6 }, { opacity: 0, transform: `translateY(${-y}%)` }], o); nu.animate([{ opacity: 0, transform: `translateY(${y}%)` }, { opacity: 0, offset: .3 }, { opacity: 1, transform: 'none' }], o).finished.catch(() => {}).then(() => { old.remove(); nu.getAnimations().forEach(a => a.cancel()); b.classList.remove('go'); });
   };
-  const loop = () => setTimeout(() => { turn(); loop(); }, 5200 + Math.random() * 4800); loop();
+  const loop = () => setTimeout(() => { turn(); loop(); }, 4000 * (.6 + Math.random() * .8)); loop(); // toutes les 4 s environ, sans régularité
   // La souris approche ou le doigt se pose : tout s'arrête un moment, on ne clique jamais sur une pièce qui vient de changer.
   const wait = ms => e => { if (e.target.closest?.('#auto .qks')) hush = performance.now() + ms; }; document.addEventListener('pointermove', wait(1600), { passive: true }); document.addEventListener('pointerdown', wait(4000), { passive: true });
   return { show, turn, get on() { return on; }, reset: () => { bag = []; on = []; } };
@@ -358,10 +358,23 @@ function place() {
   }
   box.classList.remove('pst'); let r = e.getBoundingClientRect(); const g = c.mid ? 0 : 6, x = Math.max(0, r.left - g), y = Math.max(0, r.top - g), w = Math.min(innerWidth, r.right + g) - x, h = Math.min(innerHeight, r.bottom + g) - y, key = [x, y, w, h, LANG].map(v => typeof v === 'number' ? Math.round(v) : v).join(); if (key === T.key) return; T.key = key;
   box.innerHTML = `<i class="b" style="left:0;top:0;right:0;height:${y}px"></i><i class="b" style="left:0;top:${y + h}px;right:0;bottom:0"></i><i class="b" style="left:0;top:${y}px;width:${x}px;height:${h}px"></i><i class="b" style="left:${x + w}px;top:${y}px;right:0;height:${h}px"></i>${c.tap ? '' : `<i class="b" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></i>`}<i class="hole${c.tap ? ' tap' : ''}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></i>${say(c)}`;
-  const s = box.querySelector('.say'), sw = s.offsetWidth, sh = s.offsetHeight, m = 12; let sx = Math.max(m, Math.min(innerWidth - sw - m, x + w / 2 - sw / 2)), sy;
-  if (c.mid) { sx = innerWidth / 2 - sw / 2; sy = m + 60; } else if (y + h + sh + m * 2 < innerHeight) sy = y + h + m; else if (y - sh - m > 0) sy = y - sh - m; else { sy = Math.max(m, Math.min(innerHeight - sh - m, y + h / 2 - sh / 2)); sx = x > sw + m * 2 ? x - sw - m : x + w + sw + m < innerWidth ? x + w + m : m; }
-  // Pas de place à côté : on prend le coin qui cache le moins l'élément montré.
-  const ov = (a, b) => Math.max(0, Math.min(a + sw, x + w) - Math.max(a, x)) * Math.max(0, Math.min(b + sh, y + h) - Math.max(b, y)); if (!c.mid && ov(sx, sy) > 0) { const pt = innerWidth <= 600 && !land(); let best = pt ? 1e18 : ov(sx, sy); for (const a of [m, innerWidth - sw - m]) for (const b of pt ? [innerHeight - sh - m, m] : [m, innerHeight - sh - m]) if (ov(a, b) < best) { best = ov(a, b); sx = a; sy = b; } }
+  const s = box.querySelector('.say'), m = 12, pt = innerWidth <= 600 && !land(), mid = c.mid && !pt; let sw, sh, sx, sy;
+  const ov = (a, b) => Math.max(0, Math.min(a + sw, x + w) - Math.max(a, x)) * Math.max(0, Math.min(b + sh, y + h) - Math.max(b, y));
+  const put = () => { // choisit la place de la bulle et rend la part de l'élément qu'elle cache, de 0 à 1
+    sw = s.offsetWidth; sh = s.offsetHeight; sx = Math.max(m, Math.min(innerWidth - sw - m, x + w / 2 - sw / 2));
+    if (mid) { sx = innerHeight <= 520 ? $('#nav').getBoundingClientRect().right + m : innerWidth / 2 - sw / 2; /* téléphone couché : à gauche, la carte reste visible */ sy = Math.max(m, Math.min(m + 60, innerHeight - sh - m)); return 0; } else if (y + h + sh + m * 2 < innerHeight) sy = y + h + m; else if (y - sh - m > 0) sy = y - sh - m; else { sy = Math.max(m, Math.min(innerHeight - sh - m, y + h / 2 - sh / 2)); sx = x > sw + m * 2 ? x - sw - m : x + w + sw + m < innerWidth ? x + w + m : m; }
+    // Pas de place à côté : on prend le coin qui cache le moins l'élément montré.
+    if (ov(sx, sy) > 0) { let best = pt ? 1e18 : ov(sx, sy); for (const a of [m, innerWidth - sw - m]) for (const b of pt ? [innerHeight - sh - m, m] : [m, innerHeight - sh - m]) if (ov(a, b) < best) { best = ov(a, b); sx = a; sy = b; } }
+    return ov(sx, sy) / (w * h || 1);
+  };
+  // Téléphone debout : tant que la bulle cache ce qu'elle explique, on la raccourcit d'un cran (à côté d'une colonne, liste sur deux colonnes, sans liste). Un grand élément reste toujours un peu caché.
+  if (put() > 0 && pt) {
+    const big = h > innerHeight * .5, F = [...(big && x > 236 ? ['kn'] : []), 'k1', 'k2'], set = k => { s.classList.remove('kn', 'k1', 'k2'); s.style.maxWidth = k === 'kn' ? x - m * 2 - 1 + 'px' : ''; if (k) s.classList.add(k); return put(); };
+    let lo = set(''), at = ''; for (const k of F) { if (lo <= (big && w > innerWidth * .5 ? .3 : 0)) break; const v = set(k); if (v < lo - .02) { lo = v; at = k; } } lo = set(at);
+    // Encore cachée, alors que les deux tiennent l'un sous l'autre : la page remonte l'élément en haut.
+    const box_ = lo > 0 && T.sc < 2 && e.closest('.page, #sheet') && h + sh + m * 3 < innerHeight && (() => { let q = e.parentElement; while (q && !(q.scrollHeight > q.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(q).overflowY))) q = q.parentElement; return q; })();
+    if (box_) { T.sc = 2; const a = box_.scrollTop; box_.scrollTop += y - m; if (box_.scrollTop !== a) { T.key = ''; return place(); } }
+  }
   s.style.left = sx + 'px'; s.style.top = sy + 'px';
 }
 document.addEventListener('click', e => { if (!T || T.busy) return; const c = T.L[T.k]; if (!c.tap || c.ok || !e.target.closest(c.s)) return; advance(c); }, true);
@@ -396,7 +409,7 @@ function drawVillage() {
   $('#vil').innerHTML = `<path d="M${iso(-.5, -.5)}L${iso(I - .5, -.5)}L${iso(I - .5, J - .5)}L${iso(-.5, J - .5)}z" class="lawn"/><path d="${road}" class="rd"/><path d="${road}" class="rd2"/><g class="plus" data-plus="1" tabindex="0" role="button" aria-label="${_`Nouvelle usine`}"><path d="M${fx} ${fy - PH_}L${fx + PW} ${fy}L${fx} ${fy + PH_}L${fx - PW} ${fy}z"/><text x="${fx}" y="${fy + 2}" class="p1">+</text><text x="${fx}" y="${fy + 28}">${_`Nouvelle usine`}</text></g>${[...B].sort((a, b) => a.p.b[0] + a.p.b[1] - b.p.b[0] - b.p.b[1]).map(b => plot(b)).join('')}${B.map(b => plot(b, 0)).join('')}`;
   look();
 }
-const look = () => { const s = $('#vils'); s.setAttribute('viewBox', `${V.x} ${V.y} ${s.clientWidth / V.k} ${s.clientHeight / V.k}`); s.classList.toggle('wee', V.k < .4); }; // de loin : seulement la pièce, en grand
+const look = () => { const s = $('#vils'); s.setAttribute('viewBox', `${V.x} ${V.y} ${s.clientWidth / V.k} ${s.clientHeight / V.k}`); s.classList.toggle('wee', V.k < .4); App.turf($('#base').getElementsByClassName('turf'), -V.x * V.k, -V.y * V.k, V.k); }; // de loin : seulement la pièce, en grand
 function fitV() { const s = $('#vils'), w = s.clientWidth, h = s.clientHeight; if (!w) return; const P = [...B.map(b => b.p.b), slots(B.length + 1).find(q => !B.some(b => b.p.b[0] === q[0] && b.p.b[1] === q[1]))].map(p => iso(...p)), x0 = Math.min(...P.map(p => p[0])) - 170, x1 = Math.max(...P.map(p => p[0])) + 170, y0 = Math.min(...P.map(p => p[1])) - 125, y1 = Math.max(...P.map(p => p[1])) + 165; const a = land() ? 62 : 128, z = 62, u = Math.max(120, h - a - z); V.k = Math.max(.14, Math.min(1.3, w / (x1 - x0), u / (y1 - y0))); V.x = (x0 + x1) / 2 - w / V.k / 2; V.y = (y0 + y1) / 2 - (a + u / 2) / V.k; }
 App.thumb = p => { const b = p.b; p.b = [0, 0]; const h = `<svg viewBox="-165 -108 330 225" aria-hidden="true">${plot(info(p), true)}</svg>`; if (b) p.b = b; else delete p.b; return h.replace(/ tabindex="0" role="button" aria-label="[^"]*"/, ''); };
 const seen = () => { const L = kept(); return me.show ? L.filter(p => me.show.includes(p.id)) : L; };
@@ -441,7 +454,7 @@ App.show.base = () => {
     <button class="bt wide" data-act="inv">${_`Détailler pièce par pièce, avec mes bâtiments`}</button><div class="own">${lit(w, i => 'i:' + i).map(i => `<button data-act="h-own" data-v="${i}" class="${m.has(i) ? 'on' : lkc('i:' + i)}"${m.has(i) ? '' : lka('i:' + i)} aria-pressed="${m.has(i)}" ${m.has(i) && !me.own[i] ? 'disabled' : ''}><span class="pic">${icon(i)}</span>${esc(name(i))}</button>`).join('')}</div>
     ${items.length ? `<h3>${_`Entre mes usines`} ${inf('net')}</h3><div class="mini">${items.map(([i, q]) => `<span class="${q < 0 ? 'ko' : ''}">${icon(i)}<span><b>${q > 0 ? '+' : '−'}${nf(Math.abs(q))}</b> ${esc(name(i))}</span></span>`).join('')}</div>` : ''}
     ${B.length > 1 ? `<button class="bt wide${edit ? ' on' : ''}" data-act="b-edit">${edit ? _`Terminer le rangement` : _`Déplacer les usines sur la maquette`}</button><button class="bt wide" data-act="b-sort">${_`Ranger dans l’ordre de production`}</button>` : ''}${App.nut.coup()}${App.nut.box()}${worldBars()}`;
-  if (!$('#vils')) $('#base').innerHTML = `<svg id="vils"><g id="vil"></g></svg><div id="vsg"></div><div id="vlg"></div><aside class="bp"></aside>`;
+  if (!$('#vils')) $('#base').innerHTML = `<i class="turf"></i><i class="turf"></i><svg id="vils"><g id="vil"></g></svg><div id="vsg"></div><div id="vlg"></div><aside class="bp"></aside>`;
   $('#vsg').innerHTML = viewSeg(); $('#vlg').innerHTML = ['done', 'wip', 'plan'].map(v => [v, B.filter(b => App.stOf(b.p) === v).length]).filter(e => e[1]).map(([v, n]) => `<span class="${v}"><i></i>${App.ST()[v][0]} <b>${n}</b></span>`).join(''); $('#base .bp').innerHTML = side; $('#base .bp').scrollTop = cur ? 0 : y; $('#base').classList.toggle('mv', edit); if (!fitted && $('#vils').clientWidth) { fitted = true; fitV(); } drawVillage();
 };
 { // liste : toucher = regarder ou cocher, garder le doigt = menu

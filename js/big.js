@@ -117,8 +117,6 @@ let seen_ = 0; // numéro du dessin en cours
 const ask = () => { if (!raf && BIG.on) raf = requestAnimationFrame(step); };
 function step() {
   raf = 0; if (!BIG.on) return; const t0 = now(), d = dpr(); if (V.s !== last[2]) zoomed = moved = t0; else if (V.x !== last[0] || V.y !== last[1]) moved = t0; last = [V.x, V.y, V.s];
-  const g = 2 * CELL * V.s, B = floor(); if (B.g !== g) { B.g = g; B.style.background = g < 9 ? 'none' : ''; B.style.backgroundSize = `${g}px ${g}px`; } B.style.transform = `translate(${((V.x % g) + g) % g}px,${((V.y % g) + g) % g}px)`; // damier : un calque qui glisse, jamais repeint
- 
   const k = V.s / cur.z, rest = t0 - zoomed > 140; if (k !== 1 && (rest || k > 2 || k < .5)) fresh(V.s);
   for (const l of [cur, old]) if (l) { const s = V.s / l.z; l.el.style.transform = `translate(${s === 1 ? Math.round(V.x * d) / d : V.x}px,${s === 1 ? Math.round(V.y * d) / d : V.y}px) scale(${s})`; }
   const T = PX / cur.L * V.s, i0 = Math.floor(-V.x / T), j0 = Math.floor(-V.y / T), i1 = Math.floor((innerWidth - V.x) / T), j1 = Math.floor((innerHeight - V.y) / T), cx = (innerWidth / 2 - V.x) / T - .5, cy = (innerHeight / 2 - V.y) / T - .5, L = [];
@@ -128,7 +126,7 @@ function step() {
   if (cur.m.size > 70) for (const [q, c] of cur.m) { const [i, j] = q.split(','); if (i < i0 - 2 || i > i1 + 2 || j < j0 - 2 || j > j1 + 2) { c.remove(); cur.m.delete(q); if (spare.length < 40) spare.push(c); } }
   const calm = t0 - moved > 140; if (live(Math.max(end, now() + 3), calm)) more = true; ring(); if (more || !rest || !calm) ask();
 }
-const wake = () => { zoomed = moved = -1e9; last = [V.x, V.y, V.s]; }, floor = () => $('#bfloor') || (host.insertAdjacentHTML('afterbegin', '<i id="bfloor"></i>'), $('#bfloor'));
+const wake = () => { zoomed = moved = -1e9; last = [V.x, V.y, V.s]; };
 // Contour du bâtiment choisi, quand on le voit de trop loin pour qu'il ait sa vraie carte
 function ring() { let e = $('#bsel'); const n = !near() && E.sel && E.C.N[E.sel]; if (!n) return e?.remove(); if (!e) { e = document.createElement('i'); e.id = 'bsel'; $('#world').append(e); } e.style.cssText = `left:${n.x * CELL}px;top:${n.y * CELL}px;outline-width:${4 / V.s}px`; }
 
@@ -142,7 +140,7 @@ BIG.draw = () => {
   if (k === key) { if (hidden) { els.get(hidden)?.e.remove(); els.delete(hidden); hidden = null; span = null; fresh(); } for (const { e } of els.values()) e.classList.toggle('sel', e.dataset.node === E.sel); for (const o of els.values()) o.h = null; const n = E.sel && E.C.N[E.sel]; if (n && near()) seat(n); return ask(); }
   const gone = key.split('|')[0] !== E.P.id; key = k; hidden = null; stamps.clear(); gist = new Map(); index(); seen_++; span = null; for (const e of chs.values()) e.remove(); chs.clear(); for (const [id, o] of els) if (E.C.N[id] !== o.n) { o.e.remove(); els.delete(id); } if (gone) { toss(old); toss(cur); old = cur = null; } wake(); fresh(V.s);
 };
-BIG.off = () => { if (!BIG.on) return; BIG.on = false; key = ''; field.classList.remove('giant'); $('#bfloor')?.remove(); cancelAnimationFrame(raf); raf = 0; toss(old); toss(cur); old = cur = null; spare.length = 0; stamps.clear(); els.clear(); chs.clear(); $('#bsel')?.remove(); $('#world').classList.remove('giant'); nodes = lines = nets = chips = groups = null; if (done) { const f = done; done = null; f(); } };
+BIG.off = () => { if (!BIG.on) return; BIG.on = false; key = ''; field.classList.remove('giant'); cancelAnimationFrame(raf); raf = 0; toss(old); toss(cur); old = cur = null; spare.length = 0; stamps.clear(); els.clear(); chs.clear(); $('#bsel')?.remove(); $('#world').classList.remove('giant'); nodes = lines = nets = chips = groups = null; if (done) { const f = done; done = null; f(); } };
 BIG.hit = (x, y) => { if (!BIG.on) return null; const [a, b] = E.toWorld(x, y).map(v => v / CELL); let r = null; within(a, b, a + 1e-6, b + 1e-6, n => r = n); return r; };
 // Ce qui est sous le doigt : la vraie machine de près ; de loin, un simple repère (`far`), qu'on choisit sans pouvoir le déplacer par mégarde.
 BIG.at = (x, y) => { const n = BIG.hit(x, y); return n && (near() ? seat(n) : { far: true, dataset: { node: n.id } }); };

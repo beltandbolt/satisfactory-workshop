@@ -152,10 +152,22 @@ function act(fn, free, same) { // same : seules des places ou des états changen
 
 // ---- Vue ----
 const V = { x: 0, y: 0, s: 1 }, field = $('#field'), world = $('#world');
+// Sol : des calques qui glissent et s'étirent, sans que rien ne soit repeint à chaque image. Le damier n'est redessiné que quand le zoom a changé d'un tiers.
+function floor() {
+  const c = $('#bfloor'), e = c.style, g = CELL * 2 * V.s, at = v => (v % g - g) % g; if (!(g / c.g > .75 && g / c.g < 1.35)) { c.g = g; e.backgroundSize = `${g}px ${g}px`; }
+  e.visibility = g < 9 ? 'hidden' : ''; e.transform = `translate(${at(V.x)}px,${at(V.y)}px) scale(${g / c.g})`;
+}
+// Gazon : il tient au terrain et n'est jamais repeint, ni quand la vue glisse ni quand elle zoome. Ses brins gardent à peu près la même finesse : quand ils deviennent trop gros, une couche deux fois plus fine prend doucement le relais.
+function turf(L, x, y, s) {
+  if (!(s > 0)) return; const o = Math.log2(s) + .4, n = Math.floor(o), f = Math.max(0, (o - n) * 5 - 4) * Math.PI / 2;
+  for (const [i, a] of [[n, Math.cos(f)], [n + 1, Math.sin(f)]]) {
+    const e = L[i & 1].style, k = s / 2 ** i, at = v => (v % (320 * k) - 320 * k) % (320 * k); e.visibility = a ? '' : 'hidden'; e.opacity = a; if (a) e.transform = `translate(${at(x)}px,${at(y)}px) scale(${k})`;
+  }
+}
+App.turf = turf; const lawn = field.getElementsByClassName('turf');
 function view() {
   world.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.s})`;
-  const g = CELL * 2 * V.s; if (!BIG.on) field.style.backgroundSize = `${g}px ${g}px`, field.style.backgroundPosition = `${V.x}px ${V.y}px`;
-  world.classList.toggle('far', V.s < (world.classList.contains('far') ? .54 : .48)); BIG.view(); if (P.man) MAN.onView();
+  floor(); turf(lawn, V.x, V.y, V.s); world.classList.toggle('far', V.s < (world.classList.contains('far') ? .54 : .48)); BIG.view(); if (P.man) MAN.onView();
 }
 const toWorld = (x, y) => [(x - V.x) / V.s, (y - V.y) / V.s];
 function zoom(k, x, y) { const s = Math.min(1.6, Math.max(Math.min(.07, V.min || 1), V.s * k)), f = s / V.s; V.x = x - (x - V.x) * f; V.y = y - (y - V.y) * f; V.s = s; view(); }
@@ -272,7 +284,7 @@ function modes(on) {
   const m = $('#modem'), b = $('#burstb'); m.hidden = !on; b.setAttribute('aria-expanded', !!on); if (!on) return; $('#toast').classList.remove('on'); const all = P.nodes.length ? burst_() : !!S.set.x, some = !P.nodes.length || P.nodes.some(n => cnt(n) > 1), svg = d => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, bt = (act, v, sel, d, t, s, off) => `<button data-act="${act}" data-v="${v}" class="${sel ? 'on' : ''}" aria-pressed="${!!sel}" ${off ? 'disabled' : ''}>${svg(d)}<span><b>${t}</b><small>${s}</small></span></button>`;
   m.innerHTML = `<h3>${_`Machines`}</h3>${P.man ? `<p>${_`En mode manuel, chaque machine est déjà dessinée.`}</p>` : bt('md-x', 1, all, SPLIT, _`Tout éclater`, _`Chaque machine dessinée et branchée`, !all && !some) + bt('md-x', 0, !all, GROUP, _`Tout regrouper`, _`Une icône par étape, avec le nombre`, !all && !some)}<h3>${_`Convoyeurs et tuyaux`}</h3>${bt('md-m', 0, !P.man, 'M5 12.500l4.500 4.500L19 7.500', _`Automatiques`, _`Je relie et je range tout`)}${bt('md-m', 1, P.man, HANDM, _`Manuels`, _`Vous posez chaque ligne vous-même`)}`;
   const r = b.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight, col = $('#side').offsetHeight > $('#side').offsetWidth; // barre en colonne (téléphone) : le menu s'ouvre à côté
-  m.style.left = Math.max(8, Math.min(innerWidth - w - 8, col ? r.left - w - 8 : r.right - w)) + 'px'; m.style.top = Math.max(8, Math.min(innerHeight - h - 8, col ? r.top : r.bottom + 8)) + 'px';
+  m.style.left = Math.max(8, Math.min(innerWidth - w - 8, col ? r.left - w - 8 : r.right - w)) + 'px'; const nt = $('#nav').getBoundingClientRect().top, low = nt > innerHeight / 2 ? nt : innerHeight; /* debout, la barre du bas recouvrait le dernier choix */ m.style.top = Math.max(8, Math.min(low - h - 8, col ? r.top : r.bottom + 8)) + 'px';
 }
 function render(same) {
   if (other()) return inGear(P, () => render(same));
@@ -665,7 +677,7 @@ const sysDark = matchMedia('(prefers-color-scheme: dark)');
 function theme() { const d = S.set.theme === 'dark' || S.set.theme === 'auto' && sysDark.matches; document.documentElement.dataset.theme = d ? 'dark' : 'light'; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d ? '#17191c' : '#25272b'; $('#themeb').setAttribute('aria-label', d ? _`Passer en mode clair` : _`Passer en mode sombre`); }
 sysDark.addEventListener?.('change', () => theme());
 // ---- Tout est-il à jour ? La version de l'app, les recettes connues, les recettes nouvelles. Trois lignes qui se cochent : ça se voit même sans animation. ----
-const BUILD = 83, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
+const BUILD = 84, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
 let ck = { n: 3, last: null, fail: false }; // n : lignes déjà vérifiées ; last : numéro de la version en ligne (0 : inconnu)
 const newest = async () => { if (!HOSTED) return 0; try { const r = await fetch('sw.js', { cache: 'no-store', signal: AbortSignal.timeout?.(1e4) }), m = r.ok && /atelier-(\d+)/.exec(await r.text()); return m ? +m[1] : 0; } catch { return 0; } };
 function wikiBox() {

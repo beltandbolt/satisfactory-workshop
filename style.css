@@ -306,7 +306,7 @@ select.lg2{appearance:none;-webkit-appearance:none;border:0;font:inherit;font-we
 }
 
 /* ---- Usine : terrain et bâtiments ---- */
-#field{position:fixed;inset:0;touch-action:none;overflow:hidden;overflow:clip;background-color:var(--g1);background-image:conic-gradient(var(--g2) 25%,#0000 0 50%,var(--g2) 0 75%,#0000 0);cursor:grab}
+#field{position:fixed;inset:0;touch-action:none;overflow:hidden;overflow:clip;background:var(--g1);cursor:grab}
 #world{position:absolute;left:0;top:0;transform-origin:0 0}
 #belts{position:absolute;overflow:visible;pointer-events:none}#belts path{fill:none;stroke-linecap:round}
 .flow{stroke-dasharray:2 22;animation:flow 1s linear infinite}.flow.fp{stroke-dasharray:12 26;animation-name:flowp;animation-duration:1.5s}@keyframes flowp{to{stroke-dashoffset:-38}}.still .flow{animation:none}
@@ -1017,7 +1017,7 @@ button.stb::after{content:"";position:absolute;inset:-8px -4px}
 @media(hover:hover) and (pointer:fine){.fr:hover,.fh:hover,.wm button:hover{background:var(--soft)}.fr.on:hover,.wm button.on:hover{background:var(--tint)}}
 
 /* tout éclater */
-#tiles{position:absolute;inset:0;pointer-events:none}#tiles>div{position:absolute;left:0;top:0;transform-origin:0 0}#tiles>div,#bfloor,#world.giant.mov{will-change:transform}#tiles canvas{position:absolute;display:block}#field.giant{background-image:none}#bfloor{position:absolute;inset:-160px 0 0 -160px;background:conic-gradient(var(--g2) 25%,#0000 0 50%,var(--g2) 0 75%,#0000 0)}
+#tiles{position:absolute;inset:0;pointer-events:none}#tiles>div{position:absolute;left:0;top:0;transform-origin:0 0}#tiles>div,#bfloor,#world.giant.mov{will-change:transform}#tiles canvas{position:absolute;display:block}#bfloor{pointer-events:none;position:absolute;left:0;top:0;width:calc(134% + 210px);height:calc(134% + 210px);transform-origin:0 0;background:conic-gradient(var(--g2) 25%,#0000 0 50%,var(--g2) 0 75%,#0000 0)}
 .giant .node{contain:layout style}
 #bsel{position:absolute;width:144px;height:144px;border-radius:10px;outline:4px solid #fff;pointer-events:none;box-shadow:0 0 0 2px var(--ink)}
 .bts.x2{display:grid;grid-template-columns:1fr 1fr}
@@ -1281,7 +1281,52 @@ body:has(#tour:not([hidden])) #toast{display:none}
 #langb,button.stb{transition:scale .13s ease-out,filter .13s}button.stb:hover{filter:brightness(1.08);scale:1.05}#langb:hover,#gearbar button:not(.x):hover{filter:brightness(1.14);scale:1.05}
 :is(.rch,.mini button:not(.lkd),.nb2 button,#hint button,#tour .say>div button:not(.cta),summary,.rco:not(.on),.rw button:not(.on),.stp button:not(.on),.own button:not(:disabled),.iv button,.mo):hover{background-color:color-mix(in srgb,var(--or) 16%,var(--pa))!important}
 }
+
+/* téléphone, debout ou couché : finitions. Champs de recherche lisibles en entier, état choisi au contour net, minerais espacés, tuiles alignées. */
+@media(max-width:600px),(orientation:landscape) and (max-height:520px){
+input[type=search]::placeholder{font-size:15px;letter-spacing:-.25px}
+.op+p,.li+.fld{margin-top:12px}.sw:not(.alt){padding-block:8px}.gset>.sw{border-bottom:0}
+.stp button{position:relative;border-left:0;padding-left:24px}.stp button::before{content:"";position:absolute;left:10px;top:11px;bottom:11px;width:5px;border-radius:3px;background:#9aa1ac}.stp .wip::before{background:#3d8fd6}.stp .done::before{background:var(--ok)}
+.fc{display:grid;row-gap:14px;padding-top:6px}.fc>div{grid-template-columns:34px minmax(0,1.4fr) minmax(0,1fr);min-height:0}.fc .nm b{display:block;font-size:14.5px;line-height:1.15}.fc .nm small{display:block;margin-top:2px;line-height:1.2;text-wrap:balance}
+}
+@media(orientation:landscape) and (max-height:520px){#dkh input{padding:0 5px}#dkh input::placeholder{font-size:12px;letter-spacing:-.3px}}
+@media(orientation:portrait) and (max-width:600px){
+/* bulle du tutoriel : boutons sur une ligne, et trois crans plus courts (kn : à côté d'une colonne, k1 : liste sur deux colonnes, k2 : sans liste), choisis par place() */
+.say>div:last-child,.say.sm1>div:last-child{flex-wrap:nowrap!important}.say>div:last-child button:not(.cta,.bk){white-space:normal;line-height:1.1;text-align:left;min-width:0}.say>div:last-child :is(.cta,.bk,[data-act=tour-x]){flex:none}.say>div:last-child{gap:6px}.say>div:last-child:has(.altb){flex-wrap:wrap!important;gap:6px 8px}.say>div:last-child:has(.altb)>small{order:1;flex:0 0 100%;height:0}.say>div:last-child :is(.altb,.altb~.cta){order:2;flex:1 1 0;text-align:center;padding:0 8px;line-height:1.1}.say>div:last-child .altb{margin-left:9px}
+.say.kn>div:last-child{flex-wrap:wrap!important}.say.kn>div:last-child button:not(.cta,.bk,[data-act=tour-x]){flex:1 1 0}.say.kn>div:last-child .cta{flex:1 0 calc(100% - 9px);margin-left:9px}
+.say.k1 .mnu{grid-template-columns:1fr 1fr;column-gap:8px}.say.k1 .mnu li b{font-size:13.5px;line-height:1.1}.say.k2 :is(.mnu,.dia){display:none!important}
+}
+@media(max-width:600px),(orientation:landscape) and (max-height:520px){.fc+.nt{margin-top:14px}}
+@media(max-width:480px){.cxbx b{font-size:15px;line-height:1.1}.cxbx button{gap:8px;padding-right:6px}}
+@media(max-width:380px){.cxbx b{font-size:14px}}
+@media(orientation:landscape) and (max-height:520px){#plan b{white-space:normal;font-size:13px;line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
+@media(max-width:480px){#sheet>.ft>.bt{min-width:min-content}.li>em{font-size:16px}.ctb thead th:nth-child(2):last-child{white-space:nowrap}.ctb thead th:nth-child(2):last-child i{display:inline-block;margin:0 6px 0 0}}
+@media(max-width:380px){.cds.sm .cd{gap:7px;padding:8px}.cds.sm .pic{width:38px;height:38px}.cds.sm b{font-size:14px;letter-spacing:-.15px}}
+@media(orientation:landscape) and (max-height:520px){#langb{padding:0 2px!important;letter-spacing:-.2px}:lang(fr) #nav button{letter-spacing:-.45px}#catb{padding:0 5px;gap:4px}#catn{font-size:11.5px;letter-spacing:-.35px;line-height:1.05;hyphens:auto;overflow-wrap:anywhere}#tray .tile{font-size:12px}#tray .tile span{-webkit-line-clamp:4}}
+/* colonne des pièces, debout : trois lignes pour les longs noms (beaucoup finissaient en « … »), et la catégorie tient dans son bouton */
+@media(orientation:portrait) and (max-width:600px){#tray{padding-top:6px}#tray .tile{width:86px;font-size:11.5px;letter-spacing:-.15px}#tray [data-id=ElectromagneticControlRod]{width:112px}#tray .tile i{width:43px;height:43px;margin-bottom:2px}#tray .tile i u{width:20px;height:20px;bottom:1px}#tray .tile span{-webkit-line-clamp:3;line-height:1.02}#catb{padding:0 4px}#catn{font-size:13.5px;letter-spacing:-.4px;text-align:center;max-width:100%;hyphens:auto;overflow-wrap:anywhere}}
+@media(max-width:480px){.grid .tile span{-webkit-line-clamp:4}.grid [data-id=ElectromagneticControlRod]{font-size:11.5px;letter-spacing:-.2px}}
+@media(orientation:portrait) and (max-width:420px){:is(:lang(fr),:lang(de),:lang(pt)) #nav button{font-size:12px;letter-spacing:-.35px}}
+@media(orientation:portrait) and (max-width:380px){:lang(fr) #nav button{font-size:11.5px}}
+@media(orientation:landscape) and (max-height:520px){.say>div:last-child:not(:has(.altb)){flex-wrap:nowrap}.say>div:last-child button:not(.cta){padding:0 6px;font-size:14px}.say .bk{font-size:0!important;min-width:34px;justify-content:center;gap:0}.say>div:last-child .cta{padding:0 16px}}
+
 /* pièces qui défilent : quelle que soit la pièce, la case et le panneau gardent exactement la même taille */
 .qks{grid-template-columns:repeat(5,minmax(0,1fr))}.qks .rl small,.qks .rl em{display:block!important;width:100%;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;text-align:center;flex:none}.qks .rl>span,.qks .rl b{flex:none}.qks .rl b{overflow:hidden}.qks .rl b.lg{line-height:1.1;font-size:12px;height:calc(14px*2.25)}.qks .rl b{font-size:14px;line-height:1.1;height:calc(14px*2.25)}.nxl span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(orientation:portrait) and (max-width:600px){.qks{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(orientation:landscape) and (max-height:520px),(orientation:portrait) and (max-height:700px){.qks .rl em{display:none!important}}
+.qks .rl em,[data-theme=dark] .qks .rl em{font-size:11.5px;letter-spacing:-.15px}
+
+/* gazon ras, à peine visible, sur le sol seulement (tools/build-grass.py) : app.js le fait glisser avec le terrain */
+:root{--grass:url(img/grass.webp)}
+.turf{position:absolute;left:0;top:0;width:calc(157% + 320px);height:calc(157% + 320px);transform-origin:0 0;z-index:-2;pointer-events:none;background:var(--grass) 0 0/320px;will-change:transform}#base{isolation:isolate}
+#hello{background-image:var(--grass),conic-gradient(var(--g2) 25%,#0000 0 50%,var(--g2) 0 75%,#0000 0);background-size:320px,96px 96px}
+.lawn{fill:#89b17b33}[data-theme=dark] .lawn{fill:#686f7d33}
+
+/* profondeur : les boutons sont posés sur leur panneau et y projettent une ombre douce, vers le bas à droite. Pas de reflet, seulement l'ombre. */
+:root{--lay:0 0 0 1px #0000004d,1px 2px 3px #00000066,4px 7px 13px #00000059;--lay2:1px 2px 3px #0000001f,3px 5px 10px #0000001f}
+[data-theme=dark]{--lay:0 0 0 1px #00000073,1px 2px 3px #00000080,5px 8px 16px #00000073;--lay2:0 0 0 1px #00000059,1px 2px 4px #0006,3px 6px 12px #00000059}
+#cats button:not(.on),[data-theme=dark] #cats button:not(.on){box-shadow:inset 0 1px 0 #ffffff24,inset 0 -2px 0 #0006,var(--lay)}#cats button.on,#nav button.on,[data-theme=dark] #nav button.on{box-shadow:var(--lay)}
+@media(orientation:landscape){#glob :is(button,label),[data-theme=dark] #glob :is(button,label){box-shadow:inset 0 1px 0 var(--rim),inset 0 -2px 0 var(--cut),var(--lay)}}
+:root:not([data-theme=dark]) #tray .tile:not(.lkd) i{box-shadow:inset 0 1px 0 #fff,inset 0 -4px 0 #a9adb4,var(--lay)}[data-theme=dark] #tray .tile:not(.lkd) i{box-shadow:inset 0 0 0 1px #ffffff40,inset 0 -4px 0 #5d626c,var(--lay)}
+:root:not([data-theme=dark]) .qks button:not(:hover){box-shadow:inset 0 0 0 1px #c3c6cb,inset 0 -3px 0 #c3c6cb,var(--lay2)}[data-theme=dark] .qks button:not(:hover){box-shadow:inset 0 0 0 1.5px var(--ln),var(--lay2)}
+.nxl,.nxl:hover{box-shadow:inset 0 0 0 1.5px var(--or),var(--lay2)}.bfm{box-shadow:inset 0 1px 0 #ffd9ad,inset 0 -4px 0 #bf600a,var(--lay2)}

@@ -101,6 +101,7 @@ const bd = () => $('#sheet .bd'), up = () => App.sheetName() === 'codex' && !!$(
 let turn = 0; const late = () => { const t = ++turn, go = () => { const e = t === turn && $('#cx-m [data-late]'); if (!e) return; e.outerHTML = grid(e.dataset.late); requestAnimationFrame(go); }; requestAnimationFrame(go); };
 function draw(y = 0) {
   if (!up()) { App.open(_`Codex`, `<div class="cx"><div class="cxh"><span id="cx-b"></span><input id="q-cx" type="search" autocomplete="off" enterkeyhint="search" placeholder="${_`Chercher dans tout le jeu`}" aria-label="${_`Chercher dans tout le jeu`}"><span id="cx-f"></span></div><nav class="cxn" id="cx-n" aria-label="${_`Catégories`}"></nav><div class="cxm" id="cx-m"></div></div>`, '', 'codex'); $('#q-cx').value = st.q; }
+  $('#q-cx').placeholder = S.prog.limit && innerWidth <= 480 ? _`Chercher` : _`Chercher dans tout le jeu`; // téléphone : le bouton « Débloqué » prend la place de la phrase entière
   $('#cx-b').innerHTML = bar(); $('#cx-f').innerHTML = S.prog.limit ? `<button class="bt cxf" data-act="cx-f" aria-pressed="${!!st.f}">${st.f ? OKS : ''}<span>${_`Débloqué`}</span></button>` : ''; $('#cx-n').innerHTML = rail(); $('#cx-n .on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); $('#cx-m').innerHTML = pane(); bd().classList.toggle('one', !!st.id && !st.q); late();
   if ($('#q-cx').value !== st.q) $('#q-cx').value = st.q; if (y !== null) bd().scrollTop = y; if (y > 0) setTimeout(() => { if (up()) bd().scrollTop = y; }, 90);
 }
