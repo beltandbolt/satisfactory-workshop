@@ -1570,6 +1570,16 @@ const EN = {
 "Je relie les machines et je range tout":"I connect the machines and tidy everything",
 "Je referai tous les branchements et je rangerai les machines. Vos convoyeurs tracés à la main seront remplacés. Annuler reste possible.":"I will redo every connection and tidy the machines. Your hand-drawn belts will be replaced. This can be undone.",
 "Mode automatique : je relie et je range tout.":"Automatic mode: I connect and tidy everything.",
+"En mode manuel, chaque machine est déjà dessinée.":"In manual mode, every machine is already drawn.",
+"Chaque machine dessinée et branchée":"Every machine drawn and connected",
+"Une icône par étape, avec le nombre":"One icon per step, with the count",
+"Convoyeurs et tuyaux":"Belts and pipes",
+"Automatiques":"Automatic",
+"Je relie et je range tout":"I connect and tidy everything",
+"Manuels":"Manual",
+"Vous posez chaque ligne vous-même":"You place every line yourself",
+"Machines et mode manuel":"Machines and manual mode",
+"Ce bouton éclate ou regroupe toute l’usine. Il vous confie aussi chaque convoyeur, si vous y tenez. En mode manuel, choisissez un bâtiment, prenez un objet, puis choisissez où le poser : il se relie seul.":"This button splits or groups the entire factory. It also hands every belt over to you, if you insist. In manual mode, pick a building, take an object, then choose where to place it: it connects itself.",
 };
 // Noms des jalons : les données du jeu sont en anglais, voici leur version française.
 const FR = {
