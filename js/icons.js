@@ -114,6 +114,7 @@ const stack = (x, y, h, c = LG) => cyl(x, y, 6, 2.500, h, c) + L(`M${x - 6} ${y 
 const DRAW = {
   Splitter: () => box(48, 78, 66, 66, 22, GR) + P('M48 30v26M48 43H30M48 43h18', 'none') + L('M48 58V40M48 44L30 53M48 44l18 9', OR, 6) + L('M48 34l-5 8h10z', OR, 4),
   SmartSplitter: () => box(48, 78, 66, 66, 22, GR) + L('M48 58V40M48 44L30 53M48 44l18 9', '#4d9fe0', 6) + L('M48 34l-5 8h10z', '#4d9fe0', 4) + box(48, 38, 16, 16, 7, DK),
+  PriorityMerger: () => DRAW.Merger() + box(48, 38, 16, 16, 7, DK),
   Merger: () => box(48, 78, 66, 66, 22, GR) + L('M48 36v20M30 40l18 9M66 40l-18 9', '#5fbf6a', 6) + L('M48 62l-5-8h10z', '#5fbf6a', 4),
   PipeJunction: () => L('M14 62l68-28M14 34l68 28', DK, 22) + L('M14 62l68-28M14 34l68 28', '#e0a23c', 15) + box(48, 60, 26, 26, 16, GR),
   SmelterMk1: () => stack(66, 40, 26) + box(48, 88, 36, 36, 34, OR) + P('M24 60l14 7v13l-14-7z', DK) + F('M26.500 66l9 4.500v6l-9-4.500z', '#ffd23f') + box(48, 47, 20, 20, 8, GR) + L('M56 74l18-9M56 66l18-9', DK, 3),
@@ -157,7 +158,8 @@ const noPic = id => {
   const L = ['']; for (const w of labelOf(id).split(' ')) { if (L[L.length - 1] && (L[L.length - 1] + ' ' + w).length > 12) L.push(w); else L[L.length - 1] += (L[L.length - 1] ? ' ' : '') + w; } const T = L.slice(0, 3), z = Math.min(13, 104 / Math.max(...T.map(t => t.length)) * 1.7), x = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112"><rect x="3" y="3" width="106" height="106" rx="14" fill="#f3f4f6" stroke="#8b919b" stroke-width="3" stroke-dasharray="8 6"/><g fill="none" stroke="#8b919b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M38 18h36v28H38zM38 40l11-10 9 8 6-5 10 8M34 14l44 36"/></g>${T.map((t, k) => `<text x="56" y="${70 + k * 14 + (3 - T.length) * 6}" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="${z}" fill="#33363c">${x(t)}</text>`).join('')}</svg>`);
 };
-const SIGNS = ['Power', 'Geyser']; // symboles de l'app, pas des objets du jeu
+const GEYSER = '<g fill="none" stroke="#26282c" stroke-width="2.500" stroke-linejoin="round"><path d="M8 56l12-16h24l12 16z" fill="#b08a63"/><path d="M26 42c-4-10 2-14 0-24 6 4 6 8 6 8s2-10 8-14c-2 10 4 18-2 30z" fill="#9fd9f2"/></g>';
+const SIGNS = ['Power', 'Geyser']; // dessin de l'app, même sans image fournie
 const picOf = id => PICS[id] || (!hasGame() ? '' : GAMEPICS.has(id) ? 'img/' + id.replace(':', '_') + '.webp' : SIGNS.includes(id) ? '' : noPic(id));
 const icon = id => { const p = picOf(id); return p ? `<img class="ic" src="${p}" data-pic="${id}" alt="" decoding="async">` : `<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-${id}"/></svg>`; };
 const mach = id => { const p = picOf('m:' + id); return p ? `<img class="ic mi" src="${p}" data-pic="m:${id}" alt="" decoding="async">` : `<svg class="ic" viewBox="0 0 96 96" aria-hidden="true"><use href="#m-${id}"/></svg>`; };
@@ -165,4 +167,4 @@ const mach = id => { const p = picOf('m:' + id); return p ? `<img class="ic mi" 
 const inSvg = (id, box) => { const p = picOf(id); return p ? `<image href="${p}" ${box}/>` : `<use href="#${id.startsWith('m:') ? 'm-' + id.slice(2) : 'i-' + id}" ${box}/>`; };
 // Fichier introuvable : même case, une seule fois.
 if (typeof document !== 'undefined') document.addEventListener('error', e => { const t = e.target; if (t.dataset?.pic && !t.dataset.ko) { t.dataset.ko = 1; t.src = noPic(t.dataset.pic); } }, true);
-const symbols = (all = !hasGame()) => `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${(all ? [...Object.keys(META), 'Power'] : ['Power']).map(i => `<symbol id="i-${i}" viewBox="0 0 64 64">${itemSvg(i)}</symbol>`).join('')}${Object.keys(DRAW).filter(i => all || SIGNS.includes('m:' + i)).map(i => `<symbol id="m-${i}" viewBox="0 0 96 96">${DRAW[i]()}</symbol>`).join('')}</svg>`;
+const symbols = (all = !hasGame()) => `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${(all ? [...Object.keys(META), 'Power'] : ['Power']).map(i => `<symbol id="i-${i}" viewBox="0 0 64 64">${itemSvg(i)}</symbol>`).join('')}${all ? `<symbol id="i-Geyser" viewBox="0 0 64 64">${GEYSER}</symbol>` : ''}${Object.keys(DRAW).filter(i => all || SIGNS.includes('m:' + i)).map(i => `<symbol id="m-${i}" viewBox="0 0 96 96">${DRAW[i]()}</symbol>`).join('')}</svg>`;

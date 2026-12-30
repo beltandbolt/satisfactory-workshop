@@ -1539,6 +1539,17 @@ const EN = {
 "Il n’est plus proposé comme le plus proche":"No longer suggested as the closest",
 "Les filons ne sont jamais marqués automatiquement : vous seul savez lesquels vous exploitez.":"Nodes are never marked automatically: only you know which ones you use.",
 "Une seule source suffit à cette puissance. Demandez davantage, ou réglez les parts vous-même.":"A single source covers this much power. Ask for more, or set the shares yourself.",
+"Objectif de la phase":"Target for this phase",
+": {} fois le besoin, avec toutes les autres pièces dans les mêmes proportions":": {} times what you need, with every other part in the same proportions",
+"{} de la planète pour l’instant, 100 % en phase 5":"{} of the planet for now, 100% in phase 5",
+"Dernière étape : toutes les pièces, tous les filons.":"Final stage: every part, every node.",
+"Étape terminée. Livrez l’ascenseur spatial, puis passez à la phase suivante.":"Stage complete. Supply the Space Elevator, then move on to the next phase.",
+"Préparation : {} de la planète, réparti entre toutes les pièces de la phase. L’ascenseur passe d’abord, et chaque usine servira encore dans le plan final.":"Preparation: {} of the planet, shared between all parts of the phase. The elevator comes first, and every factory will still be used in the final plan.",
+"Mêmes proportions qu’une usine normale de la phase, en plus grand. Aucune pièce ne dépasse ce que le plan final demandera.":"Same proportions as a normal factory for the phase, only larger. No part exceeds what the final plan will require.",
+"Noix d’or : à quelle phase êtes-vous ?":"Golden Nut: which phase are you in?",
+"Le but est le même partout : la planète entière. Plus vous commencez tôt, plus la préparation est douce.":"The goal never changes: the entire planet. The earlier you start, the gentler the preparation.",
+"Toutes les pièces, tous les filons, à 100 %":"Every part, every node, at 100%",
+"Préparation équilibrée : {} de la planète":"Balanced preparation: {} of the planet",
 };
 // Noms des jalons : les données du jeu sont en anglais, voici leur version française.
 const FR = {

@@ -672,7 +672,7 @@ const pts = new Map(); let G = null, hold; const calm = () => { if (!world.class
 const cellOf = (x, y) => { const [a, b] = toWorld(x, y); return [Math.round(a / CELL - W / 2), Math.round(b / CELL - W / 2)]; };
 const mark = (x, y) => { const c = $('#cell'); c.hidden = false; c.style.left = x * CELL + 'px'; c.style.top = y * CELL + 'px'; };
 const buzz = () => { try { navigator.vibrate?.(12); } catch {} };
-function lift(id, x, y) { const el = document.querySelector(`[data-node="${id}"]`); if (!el || !C.N[id]) { G = null; return; } G = { t: 'node', id, el, n: C.N[id], x, y }; /* redessinée sous le doigt : rien à soulever */ G.el.classList.add('lift'); BIG.lift(id); $('#trash').hidden = false; document.body.classList.add('lifting'); buzz(); }
+function lift(id, x, y) { const el = document.querySelector(`[data-node="${id}"]`); if (!el || !C.N[id]) { G = { t: 'lost' }; return; } G = { t: 'node', id, el, n: C.N[id], x, y }; /* redessinée sous le doigt : rien à soulever */ G.el.classList.add('lift'); BIG.lift(id); $('#trash').hidden = false; document.body.classList.add('lifting'); buzz(); }
 const raze = id => { P.nodes = P.nodes.filter(n => n.id !== id); P.links = P.links.filter(l => l.a !== id && l.b !== id); }; // en automatique
 const inTrash = (x, y) => { const r = $('#trash').getBoundingClientRect(); return y > r.top && x > r.left && x < r.right; };
 // Le navigateur ne doit rien interpréter lui-même (appui long, élan), sinon il avale parfois le toucher suivant.
