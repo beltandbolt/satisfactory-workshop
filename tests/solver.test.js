@@ -1,7 +1,5 @@
 // node tests/solver.test.js : ratios connus du jeu
-const fs = require('fs'), path = require('path'), assert = require('assert');
-const src = ['data.js', 'solver.js'].map(f => fs.readFileSync(path.join(__dirname, '../js', f), 'utf8')).join('\n');
-const { solve, RATE } = new Function('module', src + ';return module.exports')({});
+const { solve, possible, RATE, RAW, ITEMS, META } = require('./lib'), assert = require('assert');
 const near = (a, b, m) => assert(Math.abs(a - b) < 1e-3 * Math.max(1, b), `${m}: ${a} ≠ ${b}`);
 let r = solve({ goals: { Plastic: 1 }, max: true, have: { LiquidOil: 240 } });
 near(r.t, 160, 'plastique'); near(r.recipes.Plastic, 8, 'raffineries'); near(r.recipes.PetroleumCoke, 2, 'coke');
@@ -31,22 +29,11 @@ for (const g of ['Gen_Coal', 'Gen_LiquidFuel', 'Gen_NuclearFuelRod', 'Gen_Pluton
   for (const r in s.recipes) w += s.recipes[r] * ((RATE[r].out.Power || 0) - RATE[r].mw); for (const i in s.raw) w -= s.raw[i] * (net[i] || 0); near(w, 5000, g + ' net'); assert(g in s.recipes, g);
   if (/Pluto|Ficso/.test(g)) assert(!s.surplus.NuclearWaste, g + ' laisse des déchets d’uranium'); if (/Ficso/.test(g)) assert(!s.surplus.PlutoniumWaste, 'déchets de plutonium');
 }
-// Bilan matière de tous les objets fabricables
-let slow = 0, bad = [];
-const [part, parts] = (process.argv[2] || '0/1').split('/').map(Number); // ex. « 0/4 » pour répartir sur 4 processus
-for (const alts of [null, 'all']) for (const g of Object.keys(ITEMS_()).filter((_, i) => i % parts === part)) {
-  const t0 = Date.now(), s = solve({ goals: { [g]: 10 }, alts }); slow = Math.max(slow, Date.now() - t0);
-  if (!s.ok) { bad.push(g); continue; }
-  near(s.t, 1, g);
-  const bal = { ...s.raw };
-  for (const id in s.recipes) { for (const i in RATE[id].out) bal[i] = (bal[i] || 0) + RATE[id].out[i] * s.recipes[id]; for (const i in RATE[id].in) bal[i] = (bal[i] || 0) - RATE[id].in[i] * s.recipes[id]; }
-  bal[g] -= 10;
-  for (const i in bal) if (i !== 'Power') assert(Math.abs(bal[i] - (s.surplus[i] || 0)) < .01, `${g}: bilan ${i} ${bal[i]}`);
-}
-function ITEMS_() { const o = {}; for (const r of Object.values(RATE)) for (const i in r.out) if (i !== 'Power') o[i] = 1; return o; }
+// « Faisable à coup sûr » ne promet jamais une pièce que le vrai calcul refuse
+{ const L = require('./lib'); for (const t of [0, 3, 6, 9]) { const { locked, noRaw } = L.locks(L.upTo(t)), q = { locked, noRaw }, S = possible(q); for (const i in META) if (!(i in RAW)) { const ok = solve({ goals: { [i]: 1 }, ...q }).ok; assert(ok || !S.has(i), i); if (ok && !S.has(i)) assert(/Uranium|Plutonium|Nuclear|Ficsonium/.test(i), 'oubliée : ' + i); } } }
 // ---- Ce qu'un joueur trouverait faux ----
 const most = (g, have, x = {}) => solve({ goals: { [g]: 1 }, max: true, have, ...x }), buildings = s => Object.values(s.recipes).reduce((a, v) => a + Math.max(1, Math.ceil(v - 1e-3)), 0);
-const wet = s => Object.keys(s.surplus).filter(i => ITEMS[i][1]), ITEMS = new Function(src + ';return ITEMS')();
+const wet = s => Object.keys(s.surplus).filter(i => ITEMS[i][1]);
 // Maximum : jamais refusé quand la ressource sert, jamais une montagne d'autres minerais pour étirer celle qu'on a
 near(most('Silica', { RawQuartz: 240 }).t, 400, 'silice');
 for (const [g, i] of [['IronRod', 'OreIron'], ['Rotor', 'OreIron'], ['SteelPlate', 'OreIron'], ['Wire', 'OreCopper'], ['Computer', 'OreCopper']]) assert(most(g, { [i]: 240 }, { alts: 'all' }).ok, g);
@@ -65,4 +52,4 @@ assert(buildings(solve({ goals: { DissolvedSilica: 5 }, alts: 'all' })) <= 4); a
 assert.deepEqual(solve({ goals: { LiquidFuel: 40 }, alts: new Set(['Alternate_DilutedPackagedFuel', 'Alternate_HeavyOilResidue']) }).prime, ['FluidCanister']);
 assert.deepEqual(solve({ goals: { AlienPowerFuel: 2.5 } }).prime, ['DarkMatter']); assert.deepEqual(solve({ goals: { Motor: 5 } }).prime, []);
 r = solve({ goals: { Plastic: 1 }, max: true, have: { LiquidOil: 240 }, alts: 'all' });
-console.log('OK. plus lent', slow, 'ms. infaisables:', bad.join(' '), '\n240 pétrole, toutes alternatives →', r.t.toFixed(1), r.recipes, r.raw, r.surplus);
+assert(r.t > 480, 'plastique, toutes alternatives ' + r.t); console.log('OK solveur ; 240 de pétrole →', r.t.toFixed(1), 'plastiques avec toutes les alternatives');

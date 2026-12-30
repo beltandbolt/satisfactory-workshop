@@ -1,7 +1,5 @@
 // node tests/plan.test.js : progression, prévision et transport
-const fs = require('fs'), path = require('path'), assert = require('assert');
-const src = ['data', 'items', 'solver', 'model', 'manual', 'progress', 'transport'].map(f => fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8')).join('\n');
-const M = new Function('module', src + ';return {LINES,OPENS,PHASES,phasePlan,locks,upTo,gearOf,haul,estimate,whole,onlyFrom,ITEMS,RATE,MS}')({});
+const M = require('./lib'), assert = require('assert');
 const L2 = M.locks(M.upTo(2)), L3 = M.locks(M.upTo(3)), L5 = M.locks(M.upTo(5));
 assert(L2.locked.has('IngotSteel') && !L3.locked.has('IngotSteel')); assert(L2.noRaw.has('LiquidOil') && !L5.noRaw.has('LiquidOil')); assert(!L2.locked.has('IronPlate'));
 assert.deepEqual(M.gearOf(M.upTo(2)), { belt: 1, pipe: 0, mk: 1 }); assert.deepEqual(M.gearOf(M.upTo(9)), { belt: 5, pipe: 1, mk: 3 });

@@ -23,13 +23,12 @@ for (const r of Object.values(RATE)) {
 // Le convertisseur qui transforme un minerai en un autre est exclu du calcul automatique (utilisable à la main).
 const oreSwap = r => r.m === 'Converter' && Object.keys(r.out).some(i => i in RAW);
 
-// Mise à l'échelle des lignes et colonnes : les débits vont de 0,1 à 5000, le simplexe a besoin de valeurs proches de 1.
+// Mise à l'échelle des lignes et colonnes : les débits vont de 0,1 à 5000, le simplexe a besoin de valeurs proches de 1. Seules les cases non nulles (environ 3 %) sont visitées.
 function simplex(cs, A, b, slack2) {
   const m = A.length, n = cs[0].length, R = new Float64Array(m).fill(1), C = new Float64Array(n).fill(1);
-  for (let k = 0; k < 4; k++) {
-    for (let i = 0; i < m; i++) { let lo = Infinity, hi = 0; for (let j = 0; j < n; j++) { const v = Math.abs(A[i][j] * R[i] * C[j]); if (v) { lo = Math.min(lo, v); hi = Math.max(hi, v); } } if (hi) R[i] /= Math.sqrt(lo * hi); }
-    for (let j = 0; j < n; j++) { let lo = Infinity, hi = 0; for (let i = 0; i < m; i++) { const v = Math.abs(A[i][j] * R[i] * C[j]); if (v) { lo = Math.min(lo, v); hi = Math.max(hi, v); } } if (hi) C[j] /= Math.sqrt(lo * hi); }
-  }
+  const row = A.map(() => []), col = Array.from({ length: n }, () => []); A.forEach((a, i) => { for (let j = 0; j < n; j++) if (a[j]) { const e = [i, j, Math.abs(a[j])]; row[i].push(e); col[j].push(e); } });
+  const even = (L, X) => L.forEach((l, x) => { let lo = Infinity, hi = 0; for (const e of l) { const v = e[2] * R[e[0]] * C[e[1]]; if (v < lo) lo = v; if (v > hi) hi = v; } if (hi) X[x] /= Math.sqrt(lo * hi); });
+  for (let k = 0; k < 4; k++) { even(row, R); even(col, C); }
   const x = pivot(cs.map(c => Array.from(c, (v, j) => v * C[j])), A.map((r, i) => r.map((v, j) => v * R[i] * C[j])), b.map((v, i) => v * R[i]), slack2.map((v, i) => v / R[i]));
   return x && x.map((v, j) => j < n ? v * C[j] : v / R[j - n]);
 }
@@ -46,9 +45,8 @@ function pivot(cs, A, b, slack2) {
       const z = Z[stage];
       let e = -1, best = 1e-8;
       for (let j = 0; j < w - 1; j++) {
-        let held = false; for (let k = 0; k < stage; k++) if (Math.abs(Z[k][j]) > 1e-8) { held = true; break; }
-        if (held) continue;
-        if (z[j] > best) { e = j; if (stall > 40) break; best = z[j]; }
+        if (!(z[j] > best)) continue; let held = false; for (let k = 0; k < stage && !held; k++) held = Math.abs(Z[k][j]) > 1e-8; // un objectif plus important ne bouge plus
+        if (!held) { e = j; if (stall > 40) break; best = z[j]; }
       }
       if (e < 0) break;
       let l = -1, r = Infinity;
@@ -210,9 +208,13 @@ function solveCore(q, fuzz) {
   items.forEach((i, k) => { const v = x[n + k]; if (i !== 'Power' && v > 1e-4) res.surplus[i] = v; });
   return res;
 }
+// Ce que la demande autorise : ressources extraites, recettes débloquées et choisies.
+const rawsOf = q => Object.keys(RAW).filter(i => !q.noRaw?.has(i)), allowed = q => r => !q.locked?.has(r.id) && (!r.alt || q.alts === 'all' || !!q.alts?.has(r.id));
+// Toutes les pièces faisables à coup sûr, sans passer par le simplexe. Une pièce absente peut encore l'être, par une boucle à amorcer : seul solve tranche.
+const possible = q => reach(Object.values(RATE).filter(r => !r.gen && !oreSwap(r) && allowed(q)(r)), [...rawsOf(q), ...NATURE]);
 // Quand une réponse demande de la récolte : les recettes qui, ajoutées seules à ce qui est débloqué, rendraient tout automatique. [] si aucune.
 function autoBy(q) {
-  const raws = Object.keys(RAW).filter(i => !q.noRaw?.has(i)), on = r => !q.locked?.has(r.id) && (!r.alt || q.alts === 'all' || !!q.alts?.has(r.id)), L = Object.values(RATE).filter(r => !oreSwap(r)), want = Object.keys(q.goals);
+  const raws = rawsOf(q), on = allowed(q), L = Object.values(RATE).filter(r => !oreSwap(r)), want = Object.keys(q.goals);
   const rs = L.filter(r => on(r) && (!r.gen || !q.gens || q.gens.has(r.id)));
   return L.filter(r => !on(r) && !r.gen).filter(r => { const ok = reach([...rs, r], raws); return want.every(g => ok.has(g)); }).map(r => r.id);
 }

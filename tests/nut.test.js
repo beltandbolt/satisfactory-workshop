@@ -1,7 +1,5 @@
 // node tests/nut.test.js : prix des coupons, capacité de la planète, usine équilibrée du but « écrou d'or »
-const fs = require('fs'), path = require('path'), assert = require('assert');
-const src = ['data', 'items', 'solver', 'model', 'manual', 'progress', 'transport', 'world', 'nut'].map(f => fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8')).join('\n');
-const M = new Function('module', src + ';return {LINES,PHASES,NODES,RATE,ITEMS,RAW,MS,GIVE,MOST,elevator,keepGoals,fluid,couponAt,couponSum,couponsFor,nutOpen,nutCap,nutPlan,absorbs}')({}), big = new Set(M.LINES.flat());
+const M = require('./lib'), assert = require('assert'), big = new Set(M.LINES.flat());
 // 347 coupons = 382 231 750 points : total publié par le wiki officiel pour toute la boutique non répétable. Le reste est recompté coupon par coupon.
 assert.equal(M.couponSum(0, 347), 382231750); assert.equal(M.couponAt(2998), 249501250); assert.equal(M.couponAt(9999), 249501250);
 { let t = 0, h = 0; for (let n = 1; n <= 12000; n++) { t += n < 4 ? 500 : 1000 + 250 * Math.min(999, Math.floor((n - 1) / 3)) ** 2; if (n === 200) h = t; assert.equal(M.couponSum(0, n), t); if (n > 200) assert.equal(M.couponSum(200, n - 200), t - h); assert.equal(M.couponsFor(0, t), n); assert.equal(M.couponsFor(0, t - 1), n - 1); } }

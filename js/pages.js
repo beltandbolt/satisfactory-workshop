@@ -4,7 +4,7 @@ const { opts, inf, S, $, A, esc, nf, plain, name, mname, unit, mw, low, local, s
 const every = craft.filter(i => i !== 'DissolvedSilica' && i !== 'PortableMiner'); // jamais produits par une recette standard en usine
 const memo = new Map(), once = (k, f) => { if (!memo.has(k)) { if (memo.size > 400) memo.clear(); memo.set(k, f()); } return memo.get(k); };
 const myAlts = App.base; // la recette de base partout ; une alternative se choisit usine par usine
-const plan = (p, own, solo) => { const o = { solo, hours: PHASES.map((x, k) => S.prog.hours[k] || x.hours), margin: S.prog.margin / 100, paid: own && S.prog.limit && p === S.prog.phase ? new Set(S.prog.ms) : undefined, alts: myAlts(), ms: App.myMs() }; return once('p' + p + (solo ? 's' : '') + JSON.stringify([o.hours, o.margin, !!own, App.msKey(), S.set.alts]), () => phasePlan(p, o)); };
+const plan = (p, own, solo) => { const o = { solo, hours: PHASES.map((x, k) => S.prog.hours[k] || x.hours), margin: S.prog.margin / 100, paid: own && S.prog.limit && p === S.prog.phase ? new Set(S.prog.ms) : undefined, alts: myAlts(), ms: App.myMs() }; return once('p' + p + (solo ? 's' : '') + JSON.stringify([o.hours, o.margin, !!own, App.msKey()]), () => phasePlan(p, o)); };
 const tierTxt = App.tierTxt = p => { const t = PHASES[p].tiers; return t.length > 1 ? _`Paliers ${t[0]}-${t.at(-1)}` : _`Palier ${t[0]}`; };
 const head = (t, d) => `<header class="ph"><h1>${t}</h1><p>${d}</p></header>`;
 // Bloc : numéro, titre, une ligne d'explication, contenu repliable. L'état plié est gardé.
@@ -42,7 +42,7 @@ const rateOf = (p, i) => { if (S.tpl.size === 3 && App.nut.plan(p)) return App.n
 App.aim = (p, i) => { const z = S.tpl.size, u = usage_(p, i, !!z) * (z === 2 ? 2 : 1), r = rateOf(p, i); return u > .01 && Math.abs(whole(i, u) - r) < 1e-6 ? u : r; };
 // Tailles qui s'emboîtent : en partant des pièces finales, chaque pièce couvre ce que demandent les usines suivantes une fois arrondies à la machine. Les plaques suffisent ainsi à toutes les usines qui en prennent.
 const LINE1 = new Set(LINES.flat());
-const fitAll = p => { const own = p === S.prog.phase, x = plan(p, own), z = S.tpl.size, k = z === 2 ? 2 : 1; if (!x) return {}; return once('fit' + p + z + own + JSON.stringify([PHASES.map((y, h) => S.prog.hours[h] || y.hours), S.prog.margin, App.msKey(), S.set.alts, S.prog.limit]), () => {
+const fitAll = p => { const own = p === S.prog.phase, x = plan(p, own), z = S.tpl.size, k = z === 2 ? 2 : 1; if (!x) return {}; return once('fit' + p + z + own + JSON.stringify([PHASES.map((y, h) => S.prog.hours[h] || y.hours), S.prog.margin, App.msKey(), S.prog.limit]), () => {
   const { sol, goals } = z ? x.full : x.base, out = {}, busy = new Set(), main = r => Object.keys(RATE[r].netOut)[0], R = Object.entries(sol.recipes), made = {}; for (const [r, v] of R) for (const i in RATE[r].netOut) made[i] = (made[i] || 0) + RATE[r].netOut[i] * v;
   const size = i => { if (i in out || busy.has(i)) return out[i] ?? (made[i] || 0) * k; busy.add(i); let q = (goals[i] || 0) * k; for (const [r, v] of R) if (i in RATE[r].netIn) { const m = main(r); q += RATE[r].netIn[i] * v * (made[m] > 1e-6 ? size(m) / made[m] : k); } busy.delete(i); return out[i] = LINE1.has(i) ? whole(i, q) : q; };
   for (const i in made) if (!(i in RAW)) size(i); return out;

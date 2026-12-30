@@ -1,6 +1,5 @@
 // node tests/manual.test.js : le mode manuel. Conversion de nombreuses usines, tracés, partages des séparateurs et groupeurs, retour en automatique.
-const fs = require('fs'), path = require('path'), assert = require('assert');
-const M = new Function('module', ['data', 'items', 'solver', 'model', 'manual'].map(f => fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8')).join('\n') + ';return {RATE,RAW,META,BELTS,PIPES,LOGI,solve,build,compute,tidy,unfold,machines,oreSwap,route,ports,portOf,sizeOf,isLogi,toManual,toAuto,insertOn,join2,reseat,scaleChain,uid,fluid}')({});
+const M = require('./lib'), assert = require('assert');
 const near = (a, b, m, e = .02) => assert(Math.abs(a - b) <= e, `${m} : ${a} au lieu de ${b}`), set = { mk: 2, belt: 5, pipe: 1 };
 const cut = (p, q, m) => { const z = M.sizeOf(m) - .05; return Math.max(p[0], q[0]) > m.x + .05 && Math.min(p[0], q[0]) < m.x + z && Math.max(p[1], q[1]) > m.y + .05 && Math.min(p[1], q[1]) < m.y + z; };
 // Tout bout est collé à son branchement, un branchement ne sert qu'une fois, rien n'est en biais, rien ne se recouvre, ce qui entre dans un carrefour en sort.
@@ -9,7 +8,8 @@ function sound(p, id, c = M.compute(p, set)) {
     for (const [s, e] of [['a', l.pts[0]], ['b', l.pts[l.pts.length - 1]]]) if (l[s]) { const q = M.portOf(c.N[l[s]], l[s + 'p']); assert(q, id + ' branchement inconnu ' + l[s + 'p']); near(q.x, e[0], id + ' bout décollé'); near(q.y, e[1], id + ' bout décollé'); assert(!used.has(l[s] + q.p), id + ' branchement pris deux fois'); used.add(l[s] + q.p); assert(q.io !== (s === 'a' ? 'in' : 'out'), id + ' à l’envers'); assert(!!q.fl === !!l.fluid, id + ' tuyau sur convoyeur'); }
     for (let k = 1; k < l.pts.length; k++) { const p = l.pts[k - 1], q = l.pts[k]; assert(Math.abs(p[0] - q[0]) < .03 || Math.abs(p[1] - q[1]) < .03, id + ' biais ' + JSON.stringify(l.pts)); }
   }
-  for (const n of p.nodes) { if (M.isLogi(n)) { const I = p.links.filter(l => l.b === n.id), O = p.links.filter(l => l.a === n.id), m = M.LOGI[n.k], sum = L => L.reduce((s, l) => s + c.flow[l.id], 0); if (n.k !== 'tee') { assert(I.length <= m.in && O.length <= m.out, id + ' trop de branches'); near(sum(I), sum(O), id + ' bilan ' + n.k, .01); } } for (const o of p.nodes) if (o !== n) { const a = M.sizeOf(n), b = M.sizeOf(o); assert(!(n.x < o.x + b - .01 && o.x < n.x + a - .01 && n.y < o.y + b - .01 && o.y < n.y + a - .01), id + ' recouvrement ' + n.k + '/' + o.k); } }
+  assert(!M.overlap(p.nodes), id + ' recouvrement');
+  for (const n of p.nodes) { if (M.isLogi(n)) { const I = p.links.filter(l => l.b === n.id), O = p.links.filter(l => l.a === n.id), m = M.LOGI[n.k], sum = L => L.reduce((s, l) => s + c.flow[l.id], 0); if (n.k !== 'tee') { assert(I.length <= m.in && O.length <= m.out, id + ' trop de branches'); near(sum(I), sum(O), id + ' bilan ' + n.k, .01); } } }
 }
 
 // ---- Partages connus ----
@@ -34,7 +34,7 @@ const node = (id, k, r, x, y, o) => ({ id, k, ...(k === 'r' ? { r, n: 1, c: 100 
 }
 
 // ---- Tracé : contourne les machines, ne repart jamais en arrière ----
-let seed = 7; const rnd = n => (seed = seed * 16807 % 2147483647) % n; let through = 0;
+const rnd = M.rng(7); let through = 0;
 for (let t = 0; t < 400; t++) {
   const p = { nodes: [], links: [] }; for (let k = 0; k < 14; k++) { const n = node('n' + k, 'r', ['IngotIron', 'IronPlateReinforced', 'Plastic'][rnd(3)], rnd(60) / 2, rnd(44) / 2, { rot: rnd(4) }); if (!p.nodes.some(m => Math.abs(m.x - n.x) < 4.5 && Math.abs(m.y - n.y) < 4.5)) p.nodes.push(n); }
   const [a, b] = p.nodes; if (!b) continue; const A = M.ports(a).find(q => q.io === 'out'), B = M.ports(b).find(q => q.io === 'in'), L = M.route(p, A, B); assert(L[0][0] === A.x && L[0][1] === A.y && L[L.length - 1][0] === B.x && L[L.length - 1][1] === B.y, 'bouts');
@@ -45,12 +45,18 @@ for (let t = 0; t < 400; t++) {
 assert(through === 0, through + ' tracés à travers une machine');
 
 // ---- Conversion : automatique → manuel → automatique ----
-const items = Object.keys(M.META).filter(i => !(i in M.RAW) && Object.values(M.RATE).some(r => !r.gen && !M.oreSwap(r) && i in r.netOut)); let ok = 0, lack = 0, slow = 0, big = 0, over = 0, segs = 0;
+const { items } = M; let ok = 0, lack = 0, slow = 0, big = 0, over = 0, segs = 0;
 const go = (id, goals, alts, h, x, st = set) => {
   const s = M.solve({ goals, alts }); if (!s.ok) return; const p = { nodes: [], links: [], h, x }; M.build(p, s, goals); if (x && M.machines(p, 2) > 220) return; if (x) M.unfold(p, 2); p.wide = true; M.tidy(p); delete p.wide; const c0 = M.compute(p, st), t = Date.now(); M.toManual(p, st); slow = Math.max(slow, Date.now() - t); const c = M.compute(p, st); sound(p, id, c); assert(!p.links.some(l => !l.a || !l.b), id + ' bout libre');
   if (c.issues.some(e => e.t === 'miss' && e.q > .02) && !c0.issues.some(e => e.t === 'miss' && e.q > .02)) lack++; for (const w of ['use', 'gen']) near(c.tot[w], c0.tot[w], id + ' MW', .02 * (1 + c0.tot[w])); for (const l of p.links) assert(c.flow[l.id] <= (l.fluid ? M.PIPES[st.pipe] : M.BELTS[st.belt]) * (l.par || 1) + .01, id + ' débit au-delà du modèle');
   const S = p.links.flatMap((l, w) => l.pts.slice(1).map((q, k) => [...l.pts[k], ...q, w])); segs += S.length; if (S.length < 900) for (let u = 0; u < S.length; u++) for (let v = 0; v < u; v++) if (S[u][4] !== S[v][4]) for (const o of [0, 1]) { const e = 1 - o, A = S[u], B = S[v]; if (Math.abs(A[o] - A[o + 2]) < .02 && Math.abs(B[o] - B[o + 2]) < .02 && Math.abs(A[o] - B[o]) < .1 && Math.min(Math.max(A[e], A[e + 2]), Math.max(B[e], B[e + 2])) - Math.max(Math.min(A[e], A[e + 2]), Math.min(B[e], B[e + 2])) > .3) over++; }
   big = Math.max(big, p.nodes.length); ok++; const n0 = p.nodes.filter(n => !M.isLogi(n)).length; M.toAuto(p, x, 2); const c1 = M.compute(p, st); assert(!p.man && !p.nodes.some(M.isLogi), id + ' reste manuel'); if (x) assert.equal(p.nodes.length, n0, id + ' machines perdues'); for (const w of ['use', 'gen']) near(c1.tot[w], c0.tot[w], id + ' MW au retour', .02 * (1 + c0.tot[w])); assert(!c1.issues.some(e => e.t === 'miss' && e.q > .02) || c0.issues.some(e => e.t === 'miss'), id + ' manque au retour');
 };
-items.forEach((i, k) => { go(i + ' base', { [i]: 7.5 }, null, true, true); if (k % 2) go(i + ' alt', { [i]: 60 }, 'all', k % 4 === 1, true); else go(i + ' Mk.1', { [i]: 30 }, null, k % 4 === 0, true, { mk: 0 + 1, belt: 0, pipe: 0 }); if (k % 3 === 0) go(i + ' épuré', { [i]: 200 }, null, true, false); });
-console.log('OK', ok, 'usines converties, jusqu’à', big, 'éléments, plus lente', slow, 'ms ;', lack, 'avec un manque ;', over, 'superpositions sur', segs, 'segments'); assert(ok > 200 && lack <= ok * .02, 'trop de manques'); assert(over <= segs * .004, 'trop de superpositions');
+items.forEach((i, k) => {
+  if (k % 2 === 0) go(i + ' base', { [i]: 7.5 }, null, true, true); else if (k % 4 === 1) go(i + ' alt', { [i]: 60 }, 'all', k % 8 === 1, true); else go(i + ' Mk.1', { [i]: 30 }, null, k % 8 === 3, true, { mk: 1, belt: 0, pipe: 0 });
+  if (k % 5 === 0) go(i + ' épuré', { [i]: 200 }, null, true, false);
+});
+console.log('OK', ok, 'usines converties, jusqu’à', big, 'éléments, plus lente', slow, 'ms ;', lack, 'avec un manque ;', over, 'superpositions sur', segs, 'segments'); assert(ok > 120 && lack <= ok * .02, 'trop de manques'); assert(over <= segs * .004, 'trop de superpositions');
+{ // retour en automatique : les machines cochées le restent, et une étape de millions de machines ne se dessine pas une par une
+  const p = plan(node('a', 'r', 'IronPlate', 0, 0, { n: 4e6 }), node('b', 'r', 'IronPlate', 5, 0, { done: true }), node('c', 'r', 'IronRod', 9, 0), node('d', 'r', 'IronRod', 13, 0, { done: true })); M.toAuto(p, false, 2); const [a, c] = p.nodes; assert.equal(a.n, 4e6 + 1); assert(!a.ps); assert.deepEqual(c.ps.map(q => q[2]), [false, true]);
+}

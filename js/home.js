@@ -13,13 +13,13 @@ const root = $('#hello');
 const ph1 = i => { const k = App.LINES.findIndex(l => l.includes(i)); return k < 0 ? 9 : k; }; // phase où la pièce apparaît : les pièces de base passent d'abord
 const wantedIn = p => { const base = App.LINES.flat(), order = [...new Set([...base, ...Object.keys(META)])], g = App.phaseGoals(p); return Object.keys(g).filter(i => !(i in RAW) && !fluid(i) && !(p > 1 && ['Biofuel'].includes(i))).sort((a, b) => ph1(a) - ph1(b) || order.indexOf(a) - order.indexOf(b)); };
 // En créatif, toutes les phases à la fois : chaque pièce compte pour la phase où elle apparaît.
-const upK = () => JSON.stringify([S.prog.hours, S.prog.margin, S.set.alts]); let faK = '', faV = null;
+const upK = () => JSON.stringify([S.prog.hours, S.prog.margin]); let faK = '', faV = null;
 const firstAt = () => { const k = upK(); if (k !== faK || !faV) { faK = k; faV = {}; for (let p = 0; p < PHASES.length; p++) for (const i of [...App.LINES[p], ...wantedIn(p)]) faV[i] ??= p; } return faV; };
 const phaseOf = i => S.prog.cre ? firstAt()[i] ?? 4 : S.prog.phase;
 const wanted = () => App.nut.on() ? wantedIn(App.nut.ph()) : S.prog.cre ? Object.entries(firstAt()).filter(([i]) => !fluid(i)).sort((a, b) => a[1] - b[1]).map(e => e[0]) : wantedIn(S.prog.phase);
 App.rate = i => App.nut.on() ? App.nut.rate(App.nut.ph(), i) : App.fit(phaseOf(i), i);
 let cmK = '', cmV = {}, dm = {}; const freshen = () => { const k = S.prog.limit + App.msKey() + S.set.alts.join(); if (k !== cmK) { cmK = k; cmV = {}; dm = {}; } }; // mémoires liées aux déblocages
-const canMake = i => { freshen(); return cmV[i] ??= solve({ goals: { [i]: 1 }, ...App.mineQ() }).ok; };
+const canMake = i => { freshen(); return cmV[i] ??= (cmV.$ ||= possible(App.mineQ())).has(i) || solve({ goals: { [i]: 1 }, ...App.mineQ() }).ok; };
 const PLAIN = ['IronIngot', 'CopperIngot', 'SteelIngot', 'GoldIngot', 'AluminumIngot']; // des étapes, pas des usines à part
 // ---- Propositions : pièces de la phase, dans l'ordre où elles dépendent les unes des autres ----
 const BIG = new Set(App.LINES.flat());

@@ -9,7 +9,8 @@ const fluid = i => i !== 'Power' && !!ITEMS[i][1];
 // Machines à consommation variable : pointe par rapport à la moyenne.
 const PEAK = { Converter: 1.6, HadronCollider: 1.5, QuantumEncoder: 2 };
 const amount = n => n.n * n.c / 100;
-const setAmount = (n, a) => { const cap = Math.max(100, n.c); n.n = Math.max(1, Math.ceil(a * 100 / cap - 1e-3)); n.c = Math.min(250, Math.max(1e-4, a / n.n * 100)); };
+const bats = x => Math.max(1, Math.ceil(x - 1e-3)); // bâtiments entiers : un débit infime en demande quand même un
+const setAmount = (n, a) => { const cap = Math.max(100, n.c); n.n = bats(a * 100 / cap); n.c = Math.min(250, Math.max(1e-4, a / n.n * 100)); };
 const makes = n => n.k === 'src' ? { [n.item]: n.rate } : n.k === 'r' ? scaled(RATE[n.r].netOut, amount(n)) : {};
 const needs = n => n.k in LOGI ? {} : n.k === 'out' ? { [n.item]: n.rate || Infinity } : n.k === 'sink' ? { [n.item]: Infinity } : n.k === 'r' ? scaled(RATE[n.r].netIn, amount(n)) : {};
 const scaled = (o, k) => { const r = {}; for (const i in o) if (i !== 'Power') r[i] = o[i] * k; return r; };
@@ -22,7 +23,7 @@ function extractor(n, mk) {
   const i = n.item, p = PURITY[n.pur || 'norm'];
   if (i === 'Water') return { m: 'WaterPump', per: 120, mw: 20, n: n.rate / 120 };
   if (i === 'LiquidOil') return { m: 'OilPump', per: 120 * p, mw: 40, n: n.rate / (120 * p) };
-  if (i === 'NitrogenGas') return { m: 'FrackingExtractor', per: 60 * p, mw: 0, base: 150 * Math.max(1, Math.ceil(n.rate / 800 - 1e-3)), n: n.rate / (60 * p) }; // un pressuriseur par puits : environ 800/min
+  if (i === 'NitrogenGas') return { m: 'FrackingExtractor', per: 60 * p, mw: 0, base: 150 * bats(n.rate / 800), n: n.rate / (60 * p) }; // un pressuriseur par puits : environ 800/min
   if (i in RAW) return { m: 'MinerMk' + mk, per: 30 * 2 ** mk * p, mw: [5, 15, 45][mk - 1], n: n.rate / (30 * 2 ** mk * p) };
   return null;
 }
@@ -78,7 +79,7 @@ function compute(plan, set = { mk: 2 }) {
     s.block = n.k === 'r' ? Object.keys(s.left).filter(i => outs.length > 1 && i !== mainOut(n) || RATE[n.r].gen) : [];
     s.mw = 0;
     if (n.k === 'r') { const r = RATE[n.r]; tot.machines += n.n; if (r.gen) { s.mw = -r.out.Power * amount(n); tot.gen -= s.mw; } else { s.mw = n.n * r.mw * (n.c / 100) ** 1.321929; tot.use += s.mw; } }
-    if (n.k === 'src') { tot.raw[n.item] = (tot.raw[n.item] || 0) + n.rate; const e = extractor(n, set.mk); s.ext = e; if (e) { s.mw = (e.base || 0) + e.mw * e.n; tot.use += s.mw; tot.machines += Math.ceil(e.n - 1e-3); } }
+    if (n.k === 'src') { tot.raw[n.item] = (tot.raw[n.item] || 0) + n.rate; const e = extractor(n, set.mk); s.ext = e; if (e) { s.mw = (e.base || 0) + e.mw * e.n; tot.use += s.mw; tot.machines += bats(e.n); } }
     if (n.k === 'sink') { s.mw = 30; tot.use += 30; tot.machines++; const p = (s.got[n.item] || 0) * ITEMS[n.item][2]; s.points = p; tot.points += p; }
     if (n.k === 'out') tot.make[n.item] = (tot.make[n.item] || 0) + (s.got[n.item] || 0);
     for (const i in s.miss) issues.push({ id: n.id, t: 'miss', i, q: s.miss[i] });
@@ -88,21 +89,24 @@ function compute(plan, set = { mk: 2 }) {
   return { st, flow, tot, issues, N };
 }
 
+// Ce qu'un nœud envoie au broyeur faute de mieux reste disponible pour un vrai besoin.
+const spare = (plan, C) => { const o = {}; for (const l of plan.links) { const b = C.N[l.b]; if (b?.k === 'sink' && !b.main && C.flow[l.id] > .005) { const e = o[l.a] ||= {}; e[l.i] = (e[l.i] || 0) + C.flow[l.id]; } } return o; };
 // Relie ce qui dépasse à ce qui manque. `focus` limite aux liens touchant ces nœuds.
 function autolink(plan, focus) {
   if (plan.man) return;
-  const C = compute(plan), left = {}, miss = {};
-  for (const n of plan.nodes) { for (const [i, q] of Object.entries(C.st[n.id].left)) (left[i] ||= []).push({ n, q }); for (const [i, q] of Object.entries(C.st[n.id].miss)) (miss[i] ||= []).push({ n, q }); if (n.k !== 'r' && n.k !== 'src' && C.st[n.id].need[n.item] === Infinity) (miss[n.item] ||= []).push({ n, q: Infinity }); }
+  const C = compute(plan), left = {}, miss = {}, sp = spare(plan, C);
+  for (const n of plan.nodes) { const s = C.st[n.id], Z = sp[n.id] || {}; for (const i in s.make) { const q = s.left[i] || 0, z = (Z[i] || 0) + (q ? 0 : Math.max(0, s.make[i] - (s.used[i] || 0))); if (q + z > .01) (left[i] ||= []).push({ n, q, z }); } // z : au broyeur, ou reste négligeable d'une grosse source ; ne sert qu'à un besoin précis
+    for (const [i, q] of Object.entries(C.st[n.id].miss)) (miss[i] ||= []).push({ n, q }); if (n.k !== 'r' && n.k !== 'src' && C.st[n.id].need[n.item] === Infinity) (miss[n.item] ||= []).push({ n, q: Infinity }); }
   const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   for (const i in left) {
     const S = left[i], D = (miss[i] || []).sort((a, b) => b.q === a.q ? 0 : a.q === Infinity ? 1 : b.q === Infinity ? -1 : b.q - a.q);
     const join = (s, d) => {
-      const f = Math.min(s.q, d.q); if (f < .005 || s.n === d.n) return;
+      const f = Math.min(d.q < Infinity ? s.q + s.z : s.q, d.q); if (f < .005 || s.n === d.n) return;
       if (focus && !focus.has(s.n.id) && !focus.has(d.n.id)) return;
       if (!plan.links.some(l => l.a === s.n.id && l.b === d.n.id && l.i === i)) plan.links.push({ id: uid(), a: s.n.id, b: d.n.id, i });
-      s.q -= f; d.q -= f;
+      s.q -= f; d.q -= f; if (s.q < 0) { s.z += s.q; s.q = 0; }
     };
-    for (const d of D) { const s = S.find(s => Math.abs(s.q - d.q) < .01); if (s) join(s, d); }
+    for (const d of D) { const s = S.find(s => s.q && Math.abs(s.q - d.q) < .01); if (s) join(s, d); }
     for (const d of D) for (const s of [...S].sort((a, b) => near(a.n, d.n) - near(b.n, d.n))) { if (d.q < .005) break; join(s, d); }
   }
 }
@@ -110,13 +114,13 @@ function autolink(plan, focus) {
 // ---- Plan éclaté : un dessin par machine, avec les branchements exacts ----
 // Un bâtiment replié porte n machines. Déplié, il devient n bâtiments d'une machine qui partagent le même groupe `g`.
 // Un puits d'azote reste en un seul bloc : ses extracteurs partagent un pressuriseur.
-const count = (n, mk) => n.k in LOGI ? 0 : n.k === 'r' ? n.n : n.k === 'src' && n.item !== 'NitrogenGas' ? Math.max(1, Math.ceil((extractor(n, mk)?.n || 1) - 1e-3)) : 1;
+const count = (n, mk) => n.k in LOGI ? 0 : n.k === 'r' ? n.n : n.k === 'src' && n.item !== 'NitrogenGas' ? bats(extractor(n, mk)?.n || 1) : 1;
 function unfold(plan, mk = 2) {
   const cut = plan.nodes.filter(n => (plan.x && !n.x0 || n.x1) && count(n, mk) > 1); if (!cut.length) return false;
   let raw = false; const C = compute(plan, { mk }), parts = {}, axis = plan.h ? 'y' : 'x';
   for (const n of cut) {
     const k = count(n, mk), g = n.g || n.id, was = n.ps || [], P = parts[n.id] = [];
-    for (let j = 0; j < k; j++) { const p = { ...n, id: `${n.id}_${j}`, g, x1: true, done: was[j] ? !!was[j][2] : !!n.done && !was.length }; delete p.ps; if (n.k === 'r') p.n = 1; else p.rate = n.rate / k; if (was[j]) [p.x, p.y] = was[j]; else { p.x = n.x; p.y = n.y; if (was.length) p.new = true; else raw = true; } P.push(p); }
+    for (let j = 0; j < k; j++) { const p = { ...n, id: `${n.id}_${j}`, g, x1: true, done: was[j] ? !!was[j][2] : !!n.done && !was.length }; delete p.ps; if (n.k === 'r') p.n = 1; else p.rate = n.rate / k; if (was[j] && was[j][0] !== null) [p.x, p.y] = was[j]; else { p.x = n.x; p.y = n.y; if (was.length && was[0][0] !== null) p.new = true; else raw = true; } P.push(p); }
   }
   plan.nodes = plan.nodes.flatMap(n => parts[n.id] || [n]);
   // Chaque débit occupe un segment sur la sortie du groupe et un autre sur l'entrée du suivant : on relie les machines dont les segments se touchent.
@@ -153,6 +157,7 @@ const machines = (plan, mk) => plan.nodes.reduce((s, n) => s + count(n, mk), 0);
 // Disposition en arbre : ressources d'abord, produit fini à la fin. Les machines d'un même groupe restent en bloc.
 function tidy(plan, nodes = plan.nodes, ox = 0, oy = 0) {
   if (!nodes.length) return; const U = {}, of = {}; // plan.h : l'arbre coule de gauche à droite (paysage)
+  for (const n of nodes) if (n.ps) n.ps = n.ps.map(q => [null, null, q[2]]); // un groupe replié oublie ses anciennes places, pas ses machines construites
   for (const n of nodes) { const u = of[n.id] = n.g || n.id; (U[u] ||= []).push(n); }
   const us = Object.keys(U), isSrc = u => U[u][0].k === 'src', L = [], had = new Set(); for (const l of plan.links) { const a = of[l.a], b = of[l.b], k = a + '>' + b; if (a && b && a !== b && !had.has(k)) { had.add(k); L.push([a, b]); } }
   const out = {}, seen = {}, E = []; us.forEach(u => out[u] = []); L.forEach(([a, b]) => out[a].push(b));
@@ -254,8 +259,11 @@ const covers = (r, l) => r.i === l.i && l.a in r.at && l.b in r.at;
 const neat = p => !p.eq && !!p.rt && p.links.every(l => p.rt.some(r => covers(r, l))) && p.nodes.every(n => { const r = p.rt.find(r => n.id in r.at); return !r || r.at[n.id][0] === n.x && r.at[n.id][1] === n.y; });
 
 const freeAt = (plan, x, y, skip) => !plan.nodes.some(n => n !== skip && Math.abs(n.x - x) < W && Math.abs(n.y - y) < W);
+// Case libre la plus proche. Les nœuds sont rangés par carreaux de la taille d'une machine : seuls les carreaux voisins sont regardés.
 function nearestFree(plan, x, y) {
-  for (let r = 0; r < 60; r++) for (let dx = -r; dx <= r; dx++) for (const dy of Math.abs(dx) === r ? Array.from({ length: 2 * r + 1 }, (_, k) => k - r) : [-r, r]) if (freeAt(plan, x + dx, y + dy)) return [x + dx, y + dy];
+  const G = new Map(), key = (i, j) => i * 65536 + j, at = v => Math.floor(v / W); for (const n of plan.nodes) { const k = key(at(n.x), at(n.y)), L = G.get(k); L ? L.push(n) : G.set(k, [n]); }
+  const ok = (x, y) => { const i = at(x), j = at(y); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const L = G.get(key(a, b)); if (L) for (const n of L) if (Math.abs(n.x - x) < W && Math.abs(n.y - y) < W) return false; } return true; };
+  for (let r = 0; r < 60; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy += Math.abs(dx) === r ? 1 : 2 * r) if (ok(x + dx, y + dy)) return [x + dx, y + dy];
   return [x, y];
 }
 
@@ -278,19 +286,19 @@ function build(plan, sol, goals, { merge = false, out = true } = {}) {
 }
 
 // Complète tout ce qui manque en amont (ou pour un seul nœud).
-function complete(plan, alts, only, extra = {}) {
+function complete(plan, only, q = {}) { // q : recettes permises, comme pour solve
   // le bâtiment visé et tout ce qui l'alimente déjà
   let set = null;
   if (only) { set = new Set([only]); for (const id of set) for (const l of plan.links) if (l.b === id) set.add(l.a); }
   autolink(plan, set);
-  const C = compute(plan), D = {}, free = {};
+  const C = compute(plan), D = {}, free = {}; for (const o of Object.values(spare(plan, C))) for (const i in o) free[i] = (free[i] || 0) + o[i];
   for (const n of plan.nodes) {
     const s = C.st[n.id];
     if (!set || set.has(n.id)) for (const i in s.miss) D[i] = (D[i] || 0) + s.miss[i];
     for (const i in s.left) free[i] = (free[i] || 0) + s.left[i];
   }
   if (!Object.keys(D).length) return { ok: true, add: [] };
-  const sol = solve({ goals: D, alts, free, ...extra });
+  const sol = solve({ goals: D, free, ...q });
   if (!sol.ok || sol.t < .999) return { ok: false };
   return { ok: true, add: build(plan, sol, D, { merge: true, out: false }) };
 }
@@ -311,7 +319,7 @@ function balance(plan) {
   for (const r of allow) { const g = mov.filter(n => n.r === r), cur = g.reduce((a, n) => a + amount(n), 0), k = (s.recipes[r] || 0) / cur; g.forEach(n => k < 1e-6 ? drop.add(n.id) : setAmount(n, amount(n) * k)); }
   const src = plan.nodes.filter(n => n.k === 'src'), add = [];
   for (const i of new Set(src.map(n => n.item))) { const g = src.filter(n => n.item === i), cur = g.reduce((a, n) => a + n.rate, 0), q = s.raw[i] || 0; g.forEach(n => q < 1e-6 ? drop.add(n.id) : n.rate = cur ? n.rate * q / cur : q / g.length); }
-  for (const i in s.raw) if (!src.some(n => n.item === i)) { const [x, y] = nearestFree(plan, plan.nodes[0].x, Math.min(...plan.nodes.map(n => n.y)) - 5); const n = { id: uid(), k: 'src', item: i, rate: s.raw[i], x, y }; plan.nodes.push(n); add.push(n); }
+  for (const i in s.raw) if (!src.some(n => n.item === i)) { const [x, y] = nearestFree(plan, plan.nodes[0].x, Math.min(...plan.nodes.flatMap(n => [n.y, ...(n.ps || []).map(q => q[1] ?? n.y)])) - 5); const n = { id: uid(), k: 'src', item: i, rate: s.raw[i], x, y }; plan.nodes.push(n); add.push(n); }
   plan.nodes = plan.nodes.filter(n => !drop.has(n.id)); plan.links = plan.links.filter(l => !drop.has(l.a) && !drop.has(l.b));
   autolink(plan); return true;
 }

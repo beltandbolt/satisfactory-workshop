@@ -74,7 +74,7 @@ function phasePlan(p, { hours = PHASES.map(x => x.hours), margin = .25, paid, al
   return out;
 }
 // Arrondit un débit au nombre entier de machines finales.
-const whole = (i, q) => { const r = Object.values(RATE).filter(r => !r.gen && !r.alt && i in r.netOut && !oreSwap(r)).sort((a, b) => (Object.keys(b.out)[0] === i) - (Object.keys(a.out)[0] === i) || a.id.startsWith('Unpack') - b.id.startsWith('Unpack'))[0]; if (!r) return Math.ceil(q); const one = r.netOut[i]; return Math.max(1, Math.ceil(q / one - 1e-3)) * one; };
+const whole = (i, q) => { const r = Object.values(RATE).filter(r => !r.gen && !r.alt && i in r.netOut && !oreSwap(r)).sort((a, b) => (Object.keys(b.out)[0] === i) - (Object.keys(a.out)[0] === i) || a.id.startsWith('Unpack') - b.id.startsWith('Unpack'))[0]; if (!r) return Math.ceil(q); const one = r.netOut[i]; return bats(q / one) * one; };
 // Produits fabricables à partir d'une seule ressource (et d'eau).
 function onlyFrom(raw) {
   const ok = new Set([raw, 'Water']), out = []; let ch = true;
