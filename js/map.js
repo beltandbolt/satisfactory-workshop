@@ -76,8 +76,8 @@ const cam = () => V.cam, sc = () => V.scale(cam().d), P2 = (x, y, z) => V.projec
 // Partie de la carte que ni la légende, ni la fiche, ni les boutons ne couvrent : [gauche, haut, droite, bas] en pixels.
 const roomy = () => land() && innerWidth > 900, touch = matchMedia('(pointer:coarse)').matches;
 function area(wide) {
-  const w = cv.clientWidth, h = cv.clientHeight, c = $('#mcard'), l = $('#leg'), t = $('#mtop'), top = t.hidden ? 0 : t.offsetTop + t.offsetHeight, side = !c.hidden || legend;
-  const a = land() ? [legend ? l.offsetWidth : 0, wide ? 0 : top, (c.hidden ? w : c.offsetLeft) - 62, h] : [0, Math.max(top, $('#glob').getBoundingClientRect().bottom - cv.getBoundingClientRect().top), w, h - (legend ? l.offsetHeight : c.hidden ? 0 : h - c.offsetTop) - (side ? $('#mzoom').offsetHeight + 8 : wide ? 60 : 0)];
+  const w = cv.clientWidth, h = cv.clientHeight, z = App.z(), c = $('#mcard'), l = $('#leg'), t = $('#mtop'), top = t.hidden ? 0 : (t.offsetTop + t.offsetHeight) * z, side = !c.hidden || legend;
+  const a = land() ? [legend ? l.offsetWidth * z : 0, wide ? 0 : top, (c.hidden ? w : c.offsetLeft * z) - 62 * z, h] : [0, Math.max(top, $('#glob').getBoundingClientRect().bottom - cv.getBoundingClientRect().top), w, h - (legend ? l.offsetHeight * z : c.hidden ? 0 : h - c.offsetTop * z) - (side ? ($('#mzoom').offsetHeight + 8) * z : wide ? 60 : 0)];
   return a[3] - a[1] < 90 || a[2] - a[0] < 90 ? [0, 0, w, h] : a;
 }
 const mid = (a = area()) => [(a[0] + a[2]) / 2, (a[1] + a[3]) / 2];

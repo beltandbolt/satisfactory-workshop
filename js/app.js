@@ -12,7 +12,7 @@ const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---- État et sauvegarde ----
 const KEY = 'atelier-usine-v1';
-const DEF = { plans: [], cur: null, gone: {}, view: 'build', set: { lang: myLang(), snd: 1, belt: 4, pipe: 1, mk: 2, alts: [], lock: true, fold: false, tips: true, x: true, eq: false, theme: 'light' },
+const DEF = { plans: [], cur: null, gone: {}, view: 'build', set: { lang: myLang(), snd: 1, belt: 4, pipe: 1, mk: 2, alts: [], lock: true, fold: false, tips: true, x: true, eq: false, theme: 'light', size: 'auto' },
   calc: { mode: 'rate', have: [], want: 'IronPlateReinforced', rate: 0, alts: 'std', rec: null, burn: false, only: false, gen: '', kind: 'part', ph: 0 },
   prog: { phase: 0, limit: false, cre: false, off: [], ms: MILES.filter(m => m[3] === 't').map(m => m[0]), hours: {}, margin: 25 }, tpl: { tab: 'p0', size: 1 }, tr: { item: 'IronPlate', rate: 1200, by: 'time', rt: 10, m: 2000 }, map: { hide: [], pur: [1, 1, 1], finds: [], sel: [], used: [], clock: 100 }, me: { done: false, seen: false, goal: '', start: '', base: null, own: {}, qty: {}, inf: {}, toured: false } };
 let S = structuredClone(DEF); S.game = 'a'; S.games = [{ id: 'a', name: '' }];
@@ -178,8 +178,8 @@ const land = () => innerWidth > innerHeight;
 const box4 = e => { const r = $(e).getBoundingClientRect(); return r.width && r.height ? r : null; };
 // partie du terrain qui n'est couverte par aucun panneau
 function area() {
-  const nav = box4('#nav'), dock = box4('#dock'), insp = box4('#insp'), hud = $('#hud').getBoundingClientRect(), cta = box4('#go'), sd = box4('#side'), col = sd && sd.height > sd.width ? sd.left - 4 : 1e9; // outils en colonne à côté de la fiche
-  if (land()) return { l: Math.max(nav.right, dock ? dock.right : 0), r: insp ? Math.min(insp.left, col) : innerWidth, t: Math.max(hud.bottom, 50), b: ((P.man || innerHeight <= 520) && cta && !insp ? cta.top : innerHeight) - (document.body.classList.contains('step') ? 72 : 8) }; // à la main, rien ne doit rester sous les boutons ni sous la barre d'étape
+  const nav = box4('#nav'), dock = slimL() ? null : box4('#dock'), insp = box4('#insp'), hud = $('#hud').getBoundingClientRect(), cta = box4('#go'), sd = box4('#side'), col = sd && sd.height > sd.width ? sd.left - 4 : 1e9; // outils en colonne à côté de la fiche
+  if (land()) return { l: Math.max(nav.right, dock ? dock.right : 0), r: insp ? Math.min(insp.left, col) : innerWidth, t: Math.max(hud.bottom, slimL() ? 0 : 50), b: ((P.man || innerHeight <= 520) && cta && !insp ? cta.top : innerHeight) - (document.body.classList.contains('step') ? 72 : 8) }; // à la main, rien ne doit rester sous les boutons ni sous la barre d'étape
   return { l: 0, r: innerWidth, t: Math.max(hud.bottom, 90) + 4, b: Math.min(insp ? insp.top : 1e9, dock ? dock.top : 1e9, cta && !insp ? cta.top : 1e9, nav.top) };
 }
 function fit() {
@@ -286,8 +286,8 @@ function burstB() {
 function modes(on) {
   const m = $('#modem'), b = $('#burstb'); m.hidden = !on; b.setAttribute('aria-expanded', !!on); if (!on) return; $('#toast').classList.remove('on'); const all = P.nodes.length ? burst_() : !!S.set.x, some = !P.nodes.length || P.nodes.some(n => cnt(n) > 1), svg = d => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, bt = (act, v, sel, d, t, s, off) => `<button data-act="${act}" data-v="${v}" class="${sel ? 'on' : ''}" aria-pressed="${!!sel}" ${off ? 'disabled' : ''}>${svg(d)}<span><b>${t}</b><small>${s}</small></span></button>`;
   m.innerHTML = `<h3>${_`Machines`}</h3>${P.man ? `<p>${_`En mode manuel, chaque machine est déjà dessinée.`}</p>` : bt('md-x', 1, all, SPLIT, _`Tout éclater`, _`Chaque machine dessinée et branchée`, !all && !some) + bt('md-x', 0, !all, GROUP, _`Tout regrouper`, _`Une icône par étape, avec le nombre`, !all && !some)}<h3>${_`Convoyeurs et tuyaux`}</h3>${bt('md-m', 0, !P.man, 'M5 12.500l4.500 4.500L19 7.500', _`Automatiques`, _`Je relie et je range tout`)}${bt('md-m', 1, P.man, HANDM, _`Manuels`, _`Vous posez chaque ligne vous-même`)}`;
-  const r = b.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight, col = $('#side').offsetHeight > $('#side').offsetWidth; // barre en colonne (téléphone) : le menu s'ouvre à côté
-  m.style.left = Math.max(8, Math.min(innerWidth - w - 8, col ? r.left - w - 8 : r.right - w)) + 'px'; const nt = $('#nav').getBoundingClientRect().top, low = nt > innerHeight / 2 ? nt : innerHeight; /* debout, la barre du bas recouvrait le dernier choix */ m.style.top = Math.max(8, Math.min(low - h - 8, col ? r.top : r.bottom + 8)) + 'px';
+  const r = b.getBoundingClientRect(), w = m.offsetWidth * Z, h = m.offsetHeight * Z, col = $('#side').offsetHeight > $('#side').offsetWidth; // barre en colonne (téléphone) : le menu s'ouvre à côté
+  m.style.left = Math.max(8, Math.min(innerWidth - w - 8, col ? r.left - w - 8 : r.right - w)) / Z + 'px'; const nt = $('#nav').getBoundingClientRect().top, low = nt > innerHeight / 2 ? nt : innerHeight; /* debout, la barre du bas recouvrait le dernier choix */ m.style.top = Math.max(8, Math.min(low - h - 8, col ? r.top : r.bottom + 8)) / Z + 'px';
 }
 function render(same) {
   if (other()) return inGear(P, () => render(same));
@@ -677,10 +677,25 @@ const share = () => { back = plans; open(_`Code de partage`, `<p style="margin-b
 
 // Tout tient sur un seul écran : aucun réglage caché dans un autre.
 const sysDark = matchMedia('(prefers-color-scheme: dark)');
-function theme() { const d = S.set.theme === 'dark' || S.set.theme === 'auto' && sysDark.matches; document.documentElement.dataset.theme = d ? 'dark' : 'light'; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d ? '#17191c' : '#25272b'; $('#themeb').setAttribute('aria-label', d ? _`Passer en mode clair` : _`Passer en mode sombre`); }
+function theme() { const d = S.set.theme === 'dark' || S.set.theme === 'auto' && sysDark.matches; document.documentElement.dataset.theme = d ? 'dark' : 'light'; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d ? '#17191c' : '#25272b'; $('#themeb').setAttribute('aria-label', d ? _`Passer en mode clair` : _`Passer en mode sombre`); scale(); }
 sysDark.addEventListener?.('change', () => theme());
+// ---- Taille de l'interface ----
+// Barres, boutons, fiches et fenêtres changent d'échelle ensemble (zoom CSS sur la page, variable --z) ; le terrain, la carte et la maquette gardent la leur : ils se zooment déjà.
+// Règle pour tout le code : les mesures et le pointeur sont en pixels d'écran ; une position écrite dans le style d'un élément de l'interface se divise par App.z().
+const phone = Math.min(screen.width, screen.height) < 500, slimL = () => phone && land(); // slimL : téléphone couché
+let Z = 1, drawer = false; // drawer : panneau des pièces ouvert, téléphone couché seulement
+App.z = () => Z; App.phone = phone;
+function scale() {
+  const r = document.documentElement, k = ['c', 'n', 'g'].includes(S.set.size) ? S.set.size : phone ? 'c' : 'n'; Z = { c: phone ? .9 : .85, n: 1, g: phone ? 1.1 : 1.15 }[k];
+  r.dataset.size = k; r.classList.toggle('tel', phone); r.style.setProperty('--z', Z); r.style.setProperty('--fs', phone || Z < 1 ? 12 / Z + 'px' : '0px'); if (phone || Z < 1) minText();
+}
+// Jamais de texte sous 12 px à l'écran : chaque petite taille de la feuille de style reçoit un plancher, la variable --fs (nulle sur ordinateur en taille normale, et sur le terrain).
+let minText = () => { minText = () => {}; const go = L => { for (const r of L) { const s = r.style, v = parseFloat(s?.fontSize); if (v > 0 && v < 16 && /^[\d.]+px$/.test(s.fontSize)) s.setProperty('font-size', `max(${v}px,var(--fs))`, s.getPropertyPriority('font-size')); if (r.cssRules) go(r.cssRules); } }; for (const f of document.styleSheets) try { go(f.cssRules); } catch {} };
+// Les Safari d'avant 2025 donnent la place d'un élément dans son unité à lui : on la ramène en pixels d'écran, une fois pour toutes.
+{ const d = document.createElement('div'), G = Element.prototype.getBoundingClientRect; d.style.cssText = 'position:absolute;zoom:2;width:10px;height:1px'; document.body.append(d); const old = d.getBoundingClientRect().width < 15; d.remove();
+  if (old) Element.prototype.getBoundingClientRect = function () { const r = G.call(this); if (Z === 1 || this.closest('#field,#mc,#m3,#vils,#ghost') || this.closest('#tour') && !this.closest('.say')) return r; return new DOMRect(r.x * Z, r.y * Z, r.width * Z, r.height * Z); }; }
 // ---- Tout est-il à jour ? La version de l'app, les recettes connues, les recettes nouvelles. Trois lignes qui se cochent : ça se voit même sans animation. ----
-const BUILD = 86, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
+const BUILD = 87, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
 let ck = { n: 3, last: null, fail: false }; // n : lignes déjà vérifiées ; last : numéro de la version en ligne (0 : inconnu)
 const newest = async () => { if (!HOSTED) return 0; try { const r = await fetch('sw.js', { cache: 'no-store', signal: AbortSignal.timeout?.(1e4) }), m = r.ok && /atelier-(\d+)/.exec(await r.text()); return m ? +m[1] : 0; } catch { return 0; } };
 function wikiBox() {
@@ -705,6 +720,7 @@ function settings() {
   open(_`Réglages`, `<section class="gset"><h3>${_`Partie ouverte`}</h3><div class="op bases">${S.games.map(g => baseRow(g.id, g.id === S.game, 's-gm')).join('')}<button data-act="s-gm" data-v="+"><b>+ ${_`Nouvelle base`}</b><small>${_`Une autre partie, séparée de celle-ci`}</small></button></div><p class="nt">${_`Phase, déblocages, recettes, équipement, carte et usines changent avec la partie.`} <button class="lk" data-act="games">${_`Renommer ou supprimer`}</button></p><h3>${_`Équipement de « ${esc(gname())} »`}</h3>${gear()}
   <button class="sw${S.me.map === 0 ? ' on' : ''}" data-act="s-map" aria-pressed="${S.me.map === 0}"><span>${_`Masquer la carte`}<small>${_`Pour découvrir le monde par vous-même, sans révélations`}</small></span></button></section><h3>${_`Langue`}</h3><div class="lgs">${Object.entries(LANGS).map(([k, l]) => `<button class="bt${k === LANG ? ' on' : ''}" data-act="s-lang" data-v="${k}">${l.label}</button>`).join('')}</div>
   <h3>${_`Apparence`}</h3>${seg('s-theme', [['light', _`Clair`], ['dark', _`Sombre`], ['auto', _`Automatique`]], s.theme)}
+  <h3 id="s-size">${_`Taille de l’interface`}</h3>${seg('s-size', [['auto', _`Automatique`], ['c', _`Compacte`], ['n', _`Normale`], ['g', _`Grande`]], s.size || 'auto')}<p class="nt">${_`Automatique : compacte sur un téléphone, normale ailleurs. Le terrain et la carte conservent leur propre zoom.`}</p>
 ${matchMedia('(hover:hover)').matches ? `<h3>${_`Son au survol de la souris`}</h3>${seg('s-snd', [[0, _`Aucun son`], [1, _`Très léger`], [2, _`Léger`]], +s.snd)}` : ''}
   ${STORE.asides().length ? `<button class="li go" data-act="st-copy"><div><b>${_`Données gardées de côté (${STORE.asides().length})`}</b><small>${_`Sauvegardes illisibles, conservées telles quelles. Toucher pour les copier`}</small></div></button>` : ''}
   ${App.backupUI()}<h3>${_`Aide`}</h3><div class="bts" style="margin:0 0 8px"><button class="bt" data-act="h-visit">${_`Tutoriel`}</button><button class="bt" data-act="h-again">${_`Refaire les questions de départ`}</button></div><button class="sw${s.tips ? ' on' : ''}" data-act="s-tips"><span>${_`Afficher les conseils`}<small>${_`Une ligne en haut du terrain te dit quoi faire ensuite`}</small></span></button>
@@ -742,10 +758,12 @@ const cats = () => [['logi', _`Logistique`], ['brut', tr(CATS.brut)], ['energie'
 function dock() {
   const L = cats(); $('#cats').innerHTML = $('#catm').innerHTML = L.map(([k, l]) => `<button data-act="cat" data-v="${k}" class="${k === cat && !dq ? 'on' : ''}">${l}</button>`).join('');
   $('#catm').insertAdjacentHTML('afterbegin', `<button data-act="find">${_`Chercher une pièce`}</button>`);
-  $('#catn').textContent = L.find(c => c[0] === cat)[1]; document.body.classList.toggle('folded', S.set.fold); $('#fold span').textContent = S.set.fold ? _`Afficher les pièces` : _`Masquer`;
+  $('#catn').textContent = L.find(c => c[0] === cat)[1]; const shut = slimL() ? !drawer : S.set.fold; document.body.classList.toggle('folded', shut); $('#fold span').textContent = shut ? slimL() ? _`Pièces` : _`Afficher les pièces` : _`Masquer`;
   const list = dq ? found(inputs, dq) : inputs.filter(i => META[i][1] === cat);
   $('#tray').innerHTML = cat === 'logi' && !dq ? LOG().map(l => tile('l', l[0])).join('') : cat === 'energie' && !dq ? lit(Object.values(RATE).filter(r => r.gen), r => 'r:' + r.id).map(r => tile('r', r.id)).join('') : lit(list, i => 'i:' + i).map(i => tile('i', i)).join('') || `<p>${_`Aucune pièce de ce nom.`}</p>`;
 }
+// Téléphone couché : les pièces s'ouvrent par-dessus le terrain et se referment dès que l'une est prise.
+App.drawer = on => { if (!slimL() || drawer === !!on) return; drawer = !!on; dock(); };
 $('#q-dock').oninput = e => { dq = e.target.value.trim(); dock(); };
 function drop(t, id, x, y) {
   if (isShut(t + ':' + id)) return toast(lockMsg(t + ':' + id));
@@ -837,12 +855,12 @@ let D = null, dropped = false; const onField = e => !!document.elementFromPoint(
 $('#tray').addEventListener('pointerdown', e => { const t = e.target.closest('.tile'); if (t && !t.dataset.lk && !(e.button > 0)) { D = { t, x: e.clientX, y: e.clientY, id: e.pointerId, on: 0 }; } });
 addEventListener('pointermove', e => {
   if (!D || e.pointerId !== D.id) return; const dx = e.clientX - D.x, dy = e.clientY - D.y;
-  if (!D.on && (land() ? dx > 9 && dx > Math.abs(dy) * .8 : dy < -9 && -dy > Math.abs(dx) * .8)) { D.on = 1; if (sel) select(null); const g = $('#ghost'); g.innerHTML = D.t.querySelector('i').firstElementChild.outerHTML; g.style.scale = D.t.dataset.id in LOGI ? .5 : ''; g.hidden = false; buzz(); }
+  if (!D.on && (land() ? dx > 9 && dx > Math.abs(dy) * .8 : dy < -9 && -dy > Math.abs(dx) * .8)) { D.on = 1; if (sel) select(null); const g = $('#ghost'); g.innerHTML = D.t.querySelector('i').firstElementChild.outerHTML; g.style.scale = D.t.dataset.id in LOGI ? .5 : ''; g.hidden = false; document.body.classList.add('drg'); buzz(); }
   if (D.on) { const g = $('#ghost'); g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; const m = P.man && D.t.dataset.t === 'l' && D.t.dataset.id in LOGI; if (!onField(e)) m ? MAN.out(1) : $('#cell').hidden = true; else if (m) MAN.over(D.t.dataset.id, e.clientX, e.clientY - 34); else mark(...cellOf(e.clientX, e.clientY - 34)); }
 });
 const endDrag = e => {
-  if (!D || e.pointerId !== D.id) return; const d = D; D = null; $('#ghost').hidden = $('#cell').hidden = true; MAN.out();
-  if (d.on) { dropped = true; setTimeout(() => dropped = false, 40); d.t.dataset.skip = 1; setTimeout(() => delete d.t.dataset.skip, 60); if (e.type === 'pointerup' && onField(e)) drop(d.t.dataset.t, d.t.dataset.id, ...cellOf(e.clientX, e.clientY - 34)); }
+  if (!D || e.pointerId !== D.id) return; const d = D; D = null; document.body.classList.remove('drg'); $('#ghost').hidden = $('#cell').hidden = true; MAN.out();
+  if (d.on) { dropped = true; setTimeout(() => dropped = false, 40); d.t.dataset.skip = 1; setTimeout(() => delete d.t.dataset.skip, 60); if (e.type === 'pointerup' && onField(e)) setTimeout(App.drawer), drop(d.t.dataset.t, d.t.dataset.id, ...cellOf(e.clientX, e.clientY - 34)); }
 };
 for (const t of ['touchmove', 'touchend']) $('#tray').addEventListener(t, e => { if ((D?.on || dropped) && e.cancelable) e.preventDefault(); }, { passive: false }); // sinon le toucher suivant est parfois avalé
 addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
@@ -882,10 +900,10 @@ const A = {
   quick: d => { App.kindFor({ want: d.i }); const g = S.calc.gen; Object.assign(S.calc, { mode: 'rate', want: d.i, rate: +d.q, have: d.have || [], alts: 'std', rec: {}, recW: '', only: false, gen: d.i === 'Power' ? g : '', burn: false, hand: '' }); local(); ban = d.ban?.length ? d.ban : null; result(); const no = !sol || sol.miss.length || ways(request()); ban = null; if (no) return calc(); place(true); }, // un choix à faire (récolte ou non) : on ouvre le calculateur
   'c-hand': d => { if (last) { last.hand = d.v; preview(last); } else setCalc({ hand: d.v }); },
   'h-have': d => { const pin = Object.fromEntries(d.v.split(',').filter(r => r in DRIVE).map(r => [Object.keys(RATE[r].out)[0], r])); App.learn(d.v.split(','), true); local(); if (last) { last.full = { ...last.full, ...lk(), alts: stdSet(), goals: last.goals }; last.rec = { ...last.rec, ...pin }; preview(last); } else setCalc({ rec: { ...S.calc.rec, ...pin } }); },
-  info: (d, b) => { const t = $('#info'); if (!t.hidden && t.dataset.k === d.k) return void (t.hidden = true); t.dataset.k = d.k; t.textContent = INFO[d.k](); t.hidden = false; const r = b.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight; t.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; t.style.top = (r.bottom + h + 14 < innerHeight ? r.bottom + 8 : r.top - h - 8) + 'px'; },
+  info: (d, b) => { const t = $('#info'); if (!t.hidden && t.dataset.k === d.k) return void (t.hidden = true); t.dataset.k = d.k; t.textContent = INFO[d.k](); t.hidden = false; const r = b.getBoundingClientRect(), w = t.offsetWidth * Z, h = t.offsetHeight * Z; t.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) / Z + 'px'; t.style.top = (r.bottom + h + 14 < innerHeight ? r.bottom + 8 : r.top - h - 8) / Z + 'px'; },
   theme: () => { S.set.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; local(); theme(); if (S.view === 'map') App.show.map(); },
   close, shut, report, issues, plans, settings, view: d => go(d.v), desel: () => select(null), fit, find: () => { $('#catm').hidden = true; pick(_`Poser une pièce`, inputs, i => { shut(); drop('i', i, ...middle()); }); },
-  catmenu: () => { $('#catm').hidden = !$('#catm').hidden; }, fold: () => { S.set.fold = !S.set.fold; local(); dock(); fit(); }, notips: () => { S.set.tips = false; local(); render(); toast(_`Conseils masqués. Tu peux les remettre dans Réglages.`); }, 's-tips': () => { S.set.tips = !S.set.tips; local(); render(); settings(); },
+  catmenu: () => { $('#catm').hidden = !$('#catm').hidden; }, fold: () => { if (slimL()) return App.drawer(!drawer); S.set.fold = !S.set.fold; local(); dock(); fit(); }, notips: () => { S.set.tips = false; local(); render(); toast(_`Conseils masqués. Tu peux les remettre dans Réglages.`); }, 's-tips': () => { S.set.tips = !S.set.tips; local(); render(); settings(); },
   'to-prog': () => { shut(); go('progress'); },
   haul: d => { shut(); Object.assign(S.tr, { item: d.i, rate: Math.max(1, Math.round(d.q)), own: P.gear ? { ...P.gear, of: P.name } : null }); go('transport'); },
   undo: () => { if (undo.length) { redo.push(snap()); const q = restore(undo.pop()), t = !lot(P) && tune(P); save(); render(q && !t); seen(); } }, redo: () => { if (redo.length) { undo.push(snap()); const q = restore(redo.pop()), t = !lot(P) && tune(P); save(); render(q && !t); seen(); } },
@@ -923,7 +941,7 @@ const A = {
   'p-kill': id => { S.gone[id] = Date.now(); S.plans = S.plans.filter(p => p.id !== id); if (cloud) cloud({ id, gone: true, t: Date.now() }); if (!S.plans.length) S.plans.push(mkPlan(NEW())); if (P.id === id) openPlan(S.plans[0]); local(); }, 'p-del': d => { if (sure !== d.v) { sure = d.v; return plans(); } sure = null; A['p-kill'](d.v); plans(); },
   'p-share': share, 'p-copy': async () => { try { await navigator.clipboard.writeText($('#p-code').value); toast(_`Code copié`); } catch { $('#p-code').select(); toast(_`Code sélectionné : copie-le à la main`); } },
   'p-import': () => { try { const p = clean(dec($('#p-in').value)); compute(p); S.plans.unshift(p); back = null; close(); openPlan(p); save(); } catch { toast(_`Ce code est incomplet ou abîmé. Recopie-le en entier.`); } },
-...Object.fromEntries(['belt', 'pipe', 'mk'].map(k => ['s-' + k, d => { S.set[k] = +d.v; S.tr.own = null; local(); render(); sheet.dataset.t === 'settings' ? settings() : App.show[S.view]?.(); }])), 's-theme': d => { S.set.theme = d.v; local(); theme(); settings(); if (S.view === 'map') App.show.map(); }, 's-lang': d => { S.set.lang = d.v; local(); refresh(); },
+...Object.fromEntries(['belt', 'pipe', 'mk'].map(k => ['s-' + k, d => { S.set[k] = +d.v; S.tr.own = null; local(); render(); sheet.dataset.t === 'settings' ? settings() : App.show[S.view]?.(); }])), 's-theme': d => { S.set.theme = d.v; local(); theme(); settings(); if (S.view === 'map') App.show.map(); }, 's-size': d => { S.set.size = d.v; local(); theme(); settings(); S.view === 'build' ? (dock(), fit()) : App.show[S.view]?.(); }, 's-lang': d => { S.set.lang = d.v; local(); refresh(); },
   pic: d => { one = d.i; const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.onchange = () => f.files.length && addPics(f.files); f.oncancel = () => one = null; f.click(); }, 'pics-rm': async () => { for (const k in PICS) delete PICS[k]; try { await tx(s => s.clear()); } catch {} refresh(); },
 };
 Object.assign(A, STORE.acts(toast));
@@ -933,8 +951,8 @@ let lastI = '';
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-lk]'); if (!b) return; e.preventDefault(); e.stopPropagation(); toast(lockMsg(b.dataset.lk === '*' ? sol?.miss || [] : b.dataset.lk)); }, true);
 document.addEventListener('click', e => {
   const st = e.target.closest('[data-step]'); if (st) return step(st);
-  const t = e.target.closest('.tile'); if (t) { if (t.dataset.skip) return; return t.closest('#tray') ? MAN.tile(t.dataset.t, t.dataset.id) || drop(t.dataset.t, t.dataset.id, ...middle()) : onPick?.(t.dataset.id); }
-  if (e.target.id === 'veil') return close(); if (!e.target.closest('.inf')) $('#info').hidden = true; if (!e.target.closest('#catm,#catb')) $('#catm').hidden = true; if (!$('#modem').hidden && !e.target.closest('#modem,#burstb')) modes();
+  const t = e.target.closest('.tile'); if (t) { if (t.dataset.skip) return; if (!t.closest('#tray')) return onPick?.(t.dataset.id); App.drawer(false); return MAN.tile(t.dataset.t, t.dataset.id) || drop(t.dataset.t, t.dataset.id, ...middle()); }
+  if (e.target.id === 'veil') return close(); if (!e.target.closest('.inf')) $('#info').hidden = true; if (!e.target.closest('#catm,#catb')) $('#catm').hidden = true; if (drawer && e.target.closest('#field')) App.drawer(false); if (!$('#modem').hidden && !e.target.closest('#modem,#burstb')) modes();
   const b = e.target.closest('[data-act]'); if (b && !b.disabled) { if (b.dataset.act !== 'p-del') sure = null; A[b.dataset.act](b.dataset, b); }
 });
 const nice = q => q >= 2e4 ? 1000 : q >= 2000 ? 100 : q >= 200 ? 30 : q >= 60 ? 10 : q >= 20 ? 5 : 1; // pas du bouton +/−
@@ -958,7 +976,7 @@ addEventListener('keydown', e => {
   if (k === 'delete' || k === 'backspace') return P.man && MAN.selL ? A['e-del']() : sel ? A.del() : undefined;
   if (k === 'r' && !cmd && P.man && sel && !isLogi(C.N[sel])) A['e-rot']();
 });
-let wasW = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - wasW) > 40) { wasW = innerWidth; if (S.view === 'build') fit(); else App.show?.[S.view]?.(); } });
+let wasW = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - wasW) > 40) { wasW = innerWidth; modes(); if (phone) { drawer = false; dock(); } if (S.view === 'build') fit(); else App.show?.[S.view]?.(); } });
 
 // Touche Retour d'Android : ferme ce qui est ouvert, sinon revient à l'usine. false = rien à fermer.
 App.back = () => {

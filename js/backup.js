@@ -33,7 +33,7 @@ const BACKUP = (() => {
   const MAP = { hide: ['K'], pur: ['N', 3], finds: [has(FINDS)], sel: [node], used: [node], clock: v => amount(v) && v >= 1 && v <= 250, got: 'X', fauna: 'M', ico2: 'N', free: 'B', ex: 'N', open: 'M' };
   const ME = { done: 'B', seen: 'B', goal: one('', 'phase', 'mini', 'mega', 'free', 'nut'), start: v => v === '' || v === 'map' || int(0, 99)(v), base: ['N', 2], own: 'M', qty: 'A', inf: 'A', toured: 'B', tut: 'N', view: one('list', 'vil'), map: one(0, 1), fold: 'M', showDone: 'B', run: one('nut'), nut: 'N', ga: KIT };
   const GAME = { cur: 'K', prog: PROG, tpl: { tab: 'K', size: int(0, 3), raw: part, q: amount }, tr: { item: part, rate: amount, by: one('time', 'dist'), rt: amount, m: amount }, calc: CALC, map: MAP, me: ME, gear: { ...KIT, alts: [has(RATE)], lb: int(0, BELTS.length - 1), lp: int(0, PIPES.length - 1) } };
-  const SET = { lang: has(typeof LANGS === 'undefined' ? {} : LANGS), snd: int(0, 2), lock: 'B', fold: 'B', tips: 'B', x: 'B', eq: 'B', theme: one('light', 'dark', 'auto'), pics: one('game', 'draw'), man: 'B' };
+  const SET = { lang: has(typeof LANGS === 'undefined' ? {} : LANGS), snd: int(0, 2), lock: 'B', fold: 'B', tips: 'B', x: 'B', eq: 'B', theme: one('light', 'dark', 'auto'), size: one('auto', 'c', 'n', 'g'), pics: one('game', 'draw'), man: 'B' };
   const PT = /^([io]:\w{1,60}|s[0-3])$/;
   function plan(p) {
     if (!obj(p) || !Array.isArray(p.nodes) || !Array.isArray(p.links) || p.nodes.length > MAXN || p.links.length > MAXL) return null;
