@@ -1596,6 +1596,7 @@ const EN = {
 "Prévu : {}, {} points/min":"Planned: {}, {} points/min",
 "Pièces les plus en retard : {}.":"Parts furthest behind: {}.",
 "Elle suit chaque pièce de l’étape. Une montagne de plaques ne la remplira donc pas : FICSIT exige de l’équilibre, au moins dans les tableaux.":"It tracks every part of the stage. A mountain of plates will therefore not fill it: FICSIT requires balance, at least in spreadsheets.",
+"Mêmes proportions qu’une usine normale, agrandies jusqu’à épuisement des filons. Une pièce ne prend jamais plus de 3 fois sa part ; quelques produits finis en plus occupent les minerais qui resteraient dans le sol.":"Same proportions as a normal factory, scaled up until the nodes run out. No part ever takes more than 3 times its share; a few extra finished products use the ores that would otherwise stay in the ground.",
 };
 // Noms des jalons : les données du jeu sont en anglais, voici leur version française.
 const FR = {

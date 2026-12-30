@@ -1840,4 +1840,5 @@ const ZH = {
 "Prévu : {}, {} points/min":"已计划：{}，{} 点/分钟",
 "Pièces les plus en retard : {}.":"进度最落后的零件：{}。",
 "Elle suit chaque pièce de l’étape. Une montagne de plaques ne la remplira donc pas : FICSIT exige de l’équilibre, au moins dans les tableaux.":"它跟踪本步骤的每一种零件。因此堆积如山的铁板无法填满它：FICSIT 要求平衡，至少在表格里。",
+"Mêmes proportions qu’une usine normale, agrandies jusqu’à épuisement des filons. Une pièce ne prend jamais plus de 3 fois sa part ; quelques produits finis en plus occupent les minerais qui resteraient dans le sol.":"与普通工厂比例相同，放大到矿点用尽为止。任何零件都不会超过其份额的 3 倍；另有少量额外成品用来消耗原本会留在地下的矿石。",
 };

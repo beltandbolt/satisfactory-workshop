@@ -1840,4 +1840,5 @@ const RU = {
 "Prévu : {}, {} points/min":"Запланировано: {}, {} очков/мин",
 "Pièces les plus en retard : {}.":"Сильнее всего отстают: {}.",
 "Elle suit chaque pièce de l’étape. Une montagne de plaques ne la remplira donc pas : FICSIT exige de l’équilibre, au moins dans les tableaux.":"Она учитывает каждую деталь этапа. Гора пластин её не заполнит: FICSIT требует баланса, по крайней мере в таблицах.",
+"Mêmes proportions qu’une usine normale, agrandies jusqu’à épuisement des filons. Une pièce ne prend jamais plus de 3 fois sa part ; quelques produits finis en plus occupent les minerais qui resteraient dans le sol.":"Те же пропорции, что у обычного завода, увеличенные до исчерпания месторождений. Ни одна деталь не берёт больше трёх своих долей; несколько дополнительных готовых изделий используют руды, которые остались бы в земле.",
 };

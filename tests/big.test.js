@@ -16,7 +16,7 @@ jobs.forEach(([g, want, h], k) => {
     const q = (v ? 'v' + x1.toFixed(1) : 'h' + y1.toFixed(1)); for (const o of lane[q] || []) if (p.rt[o[2]].i !== r.i && Math.min(v ? hy : hx, o[1]) - Math.max(v ? ly : lx, o[0]) > .3) over++; (lane[q] ||= []).push(v ? [ly, hy, w] : [lx, hx, w]); }));
   // aller-retour par la forme compacte
   const again = () => { const c = JSON.parse(JSON.stringify(M.shrink(p))), r = M.expand({ h, x: true, rt: [], ...c }); assert.deepEqual(pos(r), pos(p), id + ' aller-retour'); return JSON.stringify(c).length; };
-  const was = pos(p), c1 = M.shrink(p); fat = Math.max(fat, again()); const big = p.nodes.find(x => x.g), solo = p.nodes.find(x => !x.g); big.x += 40; big.y -= 7; if (solo) solo.y -= 31; p.nodes[p.nodes.length >> 1].done = true; again();
+  const was = pos(p), c1 = M.shrink(p); fat = Math.max(fat, again()); const big = p.nodes.find(x => x.g), solo = p.nodes.find(x => !x.g); for (const [m, dx, dy] of [[big, 40, -7], [solo, 0, -31]]) if (m) [m.x, m.y] = M.nearestFree({ nodes: p.nodes.filter(o => o !== m) }, m.x + dx, m.y + dy); p.nodes[p.nodes.length >> 1].done = true; again();
   assert.equal(M.sig(M.shrink(p), p, true), M.sig(c1, p, true), id + ' structure'); M.putBack(p, c1); assert.deepEqual(pos(p), was, id + ' annuler'); const w = M.compute({ ...p, ...M.shrink(p) }, { mk: 2 }); assert(Math.abs(w.tot.use - c0.tot.use) < 1e-3 * (1 + c0.tot.use), id + ' repli');
   if (k % 4 === 0) { const e = size(q); Object.assign(e, { x: true, eq: true }); M.expand(e); const r = M.expand({ h, x: true, eq: true, rt: [], ...JSON.parse(JSON.stringify(M.shrink(e))) }); assert.deepEqual(pos(r), pos(e), id + ' équilibré'); } ok++;
 });
@@ -24,4 +24,7 @@ console.log('OK', ok, 'usines géantes, jusqu’à', top, 'machines, plus lent',
 { // une machine posée à la main s'écarte quand l'usine se range autrement ; annuler puis rétablir la remet au même endroit
   const go = { Motor: 60 }, p = { nodes: [], links: [], h: true, x: true, rt: [] }; M.build(p, M.solve({ goals: go }), go); M.expand(p, 2); assert(M.lot(p)); const [a] = p.nodes.slice(200); p.nodes.push({ ...a, id: 'main', g: undefined, x1: undefined, fr: 1, x: a.x + 1, y: a.y + 1 }); Object.assign(p, M.shrink(p)); M.expand(p, 2); assert(!M.overlap(p.nodes), 'machine posée recouverte');
   const at = pos(p), s = JSON.stringify(M.shrink(p)), q = { h: true, x: true, rt: [], ...JSON.parse(s) }; M.expand(q, 2); assert.deepEqual(pos(q), at);
+}
+{ // des places notées pour une autre disposition ne font jamais se recouvrir les machines ; les états restent
+  const go = { Motor: 60 }, p = { nodes: [], links: [], h: true, x: true, rt: [] }; M.build(p, M.solve({ goals: go }), go); M.expand(p, 2); p.nodes[0].x += 40; p.nodes[0].done = true; const c = M.shrink(p), g = c.nodes.find(n => n.ps && n.ps.length > 3); g.ps[1] = [...g.ps[2]]; Object.assign(p, c); M.expand(p, 2); assert(!M.overlap(p.nodes)); assert.equal(p.nodes.filter(n => n.done).length, 1);
 }

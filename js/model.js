@@ -218,6 +218,8 @@ function expand(plan, mk = 2, keep = true) {
     if (!n.fr) HOME.set(n, [n.x, n.y]); const o = O[n.g || n.id]; if (!o) continue; if (o.mv) { if (keep) [n.x, n.y] = o.mv; continue; }
     const j = n.g ? K[n.g] = (K[n.g] ?? -1) + 1 : 0, s = o.ps[j]; if (!s) { n.done = o.ps.every(e => e[2]); continue; } n.done = !!s[2]; if (keep && s[0] != null) [n.x, n.y] = s;
   }
+  // places notées pour une autre disposition (équipement changé depuis) : elles se recouvriraient, on garde le rangement
+  if (keep) { const N = plan.nodes.filter(n => !n.fr), ok = grid(N); if (N.some(n => !ok(n.x, n.y, n))) N.forEach(n => [n.x, n.y] = HOME.get(n)); }
   for (const n of plan.nodes) if (n.fr) [n.x, n.y] = nearestFree({ nodes: plan.nodes.filter(m => m !== n) }, n.x, n.y); // posé à la main : il s'écarte si le rangement lui passe dessus
   return plan;
 }
@@ -341,11 +343,13 @@ function manifold(plan, us, U, of, lay, ox, oy) {
 const covers = (r, l) => r.i === l.i && l.a in r.at && l.b in r.at;
 const neat = p => { if (p.eq || !p.rt) return false; const by = {}, at = {}; p.rt.forEach(r => { (by[r.i] ||= []).push(r); for (const id in r.at) at[id] ||= r.at[id]; }); return p.links.every(l => by[l.i]?.some(r => covers(r, l))) && p.nodes.every(n => { const a = at[n.id]; return !a || a[0] === n.x && a[1] === n.y; }); };
 
-// Case libre la plus proche. Les nœuds sont rangés par carreaux de la taille d'une machine : seuls les carreaux voisins sont regardés.
+// Place libre ? Les nœuds sont rangés par carreaux de la taille d'une machine : seuls les carreaux voisins sont regardés.
+function grid(nodes) {
+  const G = new Map(), key = (i, j) => i * 65536 + j, at = v => Math.floor(v / W); for (const n of nodes) { const k = key(at(n.x), at(n.y)), L = G.get(k); L ? L.push(n) : G.set(k, [n]); }
+  return (x, y, me) => { const i = at(x), j = at(y); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const n of G.get(key(a, b)) || []) if (n !== me && Math.abs(n.x - x) < W && Math.abs(n.y - y) < W) return false; return true; };
+}
 function nearestFree(plan, x, y) {
-  if (plan.nodes.length > LOT) plan = { nodes: plan.nodes.filter(n => Math.abs(n.x - x) < 64 && Math.abs(n.y - y) < 64) };
-  const G = new Map(), key = (i, j) => i * 65536 + j, at = v => Math.floor(v / W); for (const n of plan.nodes) { const k = key(at(n.x), at(n.y)), L = G.get(k); L ? L.push(n) : G.set(k, [n]); }
-  const ok = (x, y) => { const i = at(x), j = at(y); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const L = G.get(key(a, b)); if (L) for (const n of L) if (Math.abs(n.x - x) < W && Math.abs(n.y - y) < W) return false; } return true; };
+  const ok = grid(plan.nodes.length > LOT ? plan.nodes.filter(n => Math.abs(n.x - x) < 64 && Math.abs(n.y - y) < 64) : plan.nodes);
   for (let r = 0; r < 60; r++) for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy += Math.abs(dx) === r ? 1 : 2 * r) if (ok(x + dx, y + dy)) return [x + dx, y + dy];
   return [x, y];
 }
