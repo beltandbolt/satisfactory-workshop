@@ -1,4 +1,4 @@
-package com.atelierusine.app;
+package com.factoryworkshop.app;
 
 import android.app.Activity;
 import android.content.Intent;

@@ -1,4 +1,4 @@
-# Atelier FICSIT
+# Factory Workshop
 
 **English** · [Français](README.fr.md)
 
