@@ -1840,4 +1840,5 @@ const DE = {
 "Prévu : {}, {} points/min":"Geplant: {}, {} Punkte/min",
 "Pièces les plus en retard : {}.":"Am weitesten im Rückstand: {}.",
 "Elle suit chaque pièce de l’étape. Une montagne de plaques ne la remplira donc pas : FICSIT exige de l’équilibre, au moins dans les tableaux.":"Er verfolgt jedes Teil der Stufe. Ein Berg von Platten füllt ihn also nicht: FICSIT verlangt Ausgewogenheit, zumindest in Tabellen.",
+"Mêmes proportions qu’une usine normale, agrandies jusqu’à épuisement des filons. Une pièce ne prend jamais plus de 3 fois sa part ; quelques produits finis en plus occupent les minerais qui resteraient dans le sol.":"Gleiche Verhältnisse wie bei einer normalen Fabrik, vergrößert bis die Vorkommen erschöpft sind. Kein Teil nimmt mehr als das 3-Fache seines Anteils; einige zusätzliche Fertigprodukte nutzen die Erze, die sonst im Boden blieben.",
 };

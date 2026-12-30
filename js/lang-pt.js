@@ -1840,4 +1840,5 @@ const PT = {
 "Prévu : {}, {} points/min":"Previsto: {}, {} pontos/min",
 "Pièces les plus en retard : {}.":"Peças mais atrasadas: {}.",
 "Elle suit chaque pièce de l’étape. Une montagne de plaques ne la remplira donc pas : FICSIT exige de l’équilibre, au moins dans les tableaux.":"Ela acompanha cada peça da etapa. Uma montanha de placas não a encherá: a FICSIT exige equilíbrio, ao menos nas planilhas.",
+"Mêmes proportions qu’une usine normale, agrandies jusqu’à épuisement des filons. Une pièce ne prend jamais plus de 3 fois sa part ; quelques produits finis en plus occupent les minerais qui resteraient dans le sol.":"As mesmas proporções de uma fábrica normal, ampliadas até esgotar os nós. Nenhuma peça leva mais de 3 vezes sua parte; alguns produtos acabados a mais ocupam os minérios que ficariam no solo.",
 };
