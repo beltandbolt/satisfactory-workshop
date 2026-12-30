@@ -5,7 +5,7 @@ const [a, n] = (process.argv[2] || '0/1').split('/').map(Number), L = M.items; l
 const pos = p => p.nodes.map(n => [n.id, n.x, n.y, !!n.done]), S = 16;
 const jobs = L.flatMap((i, k) => [[{ [i]: 1 }, [500, 1200, 3200][k % 3], k % 2 > 0]]); jobs.push([{ Motor: 1, Computer: .2, ModularFrameHeavy: .1 }, 9000, true], [{ ComputerSuper: 1, ModularFrameHeavy: 1, Motor: 5 }, 6000, false]);
 jobs.forEach(([g, want, h], k) => {
-  if (k % n !== a) return; const size = q => { const G = Object.fromEntries(Object.entries(g).map(([i, v]) => [i, v * q])), s = M.solve({ goals: G }); if (!s.ok) return null; const p = { nodes: [], links: [], h, rt: [] }; M.build(p, s, G); return p; };
+  if (k % n !== a) return; const size = q => { const G = Object.fromEntries(Object.entries(g).map(([i, v]) => [i, v * q])), s = M.solve({ goals: G }); if (!s.ok) return null; const p = { nodes: [], links: [], h, rt: [] }; M.build(p, s, G); M.fitLines(p); return p; };
   let p = size(10); if (!p) return; const q = 10 * want / M.machines(p, 2); p = size(q); if (!p) return; const m = M.machines(p, 2), id = Object.keys(g) + ' ' + m; if (m <= M.LOT || m > 14000) return; const c0 = M.compute(p, { mk: 2 }); if (c0.issues.some(e => e.t === 'miss')) return;
   p.x = true; const t = Date.now(); M.expand(p); slow = Math.max(slow, Date.now() - t); top = Math.max(top, m); assert(M.lot(p), id); assert.equal(p.nodes.length, m, id); assert(M.neat(p), id + ' lien sans tracé');
   const c = M.compute(p, { mk: 2 }), miss = c.issues.filter(e => e.t === 'miss' && e.q > .05); assert(!miss.length, id + ' ' + JSON.stringify(miss.slice(0, 2))); assert(Math.abs(c.tot.use - c0.tot.use) < .02 * (1 + c0.tot.use), id + ' MW');

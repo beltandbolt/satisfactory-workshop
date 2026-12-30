@@ -17,13 +17,29 @@ const scaled = (o, k) => { const r = {}; for (const i in o) if (i !== 'Power') r
 const mainOut = n => n.k === 'r' ? Object.keys(RATE[n.r].out)[0] : n.item;
 const newRecipe = (r, a, x, y) => { const n = { id: uid(), k: 'r', r, n: 1, c: 100, x, y }; setAmount(n, a); return n; };
 
+// ---- Un branchement, un convoyeur ----
+// Un broyeur ou un conteneur n'a qu'une entrée, une machine une entrée par pièce : aucune ne prend plus que le meilleur convoyeur (ou tuyau) du joueur.
+let lineGear = () => ({ belt: 5, pipe: 1 }); // app.js le remplace par l'équipement de la partie ouverte, qui suit les jalons cochés
+const lineCap = i => { const g = lineGear(); return fluid(i) ? PIPES[g.pipe] || PIPES[0] : BELTS[g.belt] || BELTS[0]; };
+const linesFor = (i, q) => Math.max(1, Math.ceil(q / lineCap(i) - 1e-3)), isEnd = n => n.k === 'out' || n.k === 'sink';
+const ENDS = new WeakMap(), POSED = new WeakSet(); // notés par compute : nombre de bâtiments d'une fin de ligne qui prend tout ; nœuds d'un plan manuel, où un bâtiment posé reste un bâtiment
+// Une machine trop rapide pour son convoyeur : plus de machines, moins vite, même débit. `lim` garde le réglage d'avant, rendu dès qu'un meilleur convoyeur suffit. dry : dit seulement s'il y a à faire.
+function fitLines(plan, dry) {
+  const g = lineGear(), k = g.belt + '/' + g.pipe; let ch = false;
+  for (const n of plan.nodes) {
+    if (n.k !== 'r') continue; if (n.lim && n.lim[2] !== k) { if (dry) return true; const [m, c] = n.lim; delete n.lim; if (!n.g && Math.abs(m * c / 100 - amount(n)) < 1e-6 * amount(n)) { n.n = m; n.c = c; ch = true; } }
+    let need = 1; for (const o of [needs(n), makes(n)]) for (const i in o) need = Math.max(need, linesFor(i, o[i])); if (need <= n.n || n.g && !dry) continue; if (dry) return true; const a = amount(n); n.lim = [n.n, n.c, k]; n.n = need; n.c = a / need * 100; ch = true;
+  }
+  return ch;
+}
+
 // Extraction : combien de bâtiments pour ce débit ?
 const PURITY = { imp: .5, norm: 1, pur: 2 };
 function extractor(n, mk) {
   const i = n.item, p = PURITY[n.pur || 'norm'];
   if (i === 'Water') return { m: 'WaterPump', per: 120, mw: 20, n: n.rate / 120 };
   if (i === 'LiquidOil') return { m: 'OilPump', per: 120 * p, mw: 40, n: n.rate / (120 * p) };
-  if (i === 'NitrogenGas') return { m: 'FrackingExtractor', per: 60 * p, mw: 0, base: 150 * bats(n.rate / 800), n: n.rate / (60 * p) }; // un pressuriseur par puits : environ 800/min
+  if (i === 'NitrogenGas') return { m: 'FrackingExtractor', per: 60 * p, mw: 0, base: n.bs ?? 150 * Math.max(1, Math.ceil(n.rate / 800 - 1e-3)), n: n.ex ?? n.rate / (60 * p) }; // un pressuriseur par puits : environ 800/min
   if (i in RAW) return { m: 'MinerMk' + mk, per: 30 * 2 ** mk * p, mw: [5, 15, 45][mk - 1], n: n.rate / (30 * 2 ** mk * p) };
   return null;
 }
@@ -34,10 +50,10 @@ function compute(plan, set = { mk: 2 }) {
   const flow = {}, bad = plan.man ? flowMan(plan, N, st, flow, set) : [];
   if (!plan.man) plan.links = plan.links.filter(l => N[l.a] && N[l.b] && l.i in st[l.a].make && l.i in st[l.b].need), plan.links.forEach(l => flow[l.id] = 0);
   if (!plan.man) for (const item of new Set(plan.links.map(l => l.i))) {
-    const ls = plan.links.filter(l => l.i === item);
+    const ls = plan.links.filter(l => l.i === item), cap = lineCap(item) * 1.001;
     for (const pass of [0, 1]) { // d'abord les besoins précis, puis ce qui absorbe les restes
       const E = ls.filter(l => pass || st[l.b].need[item] < Infinity);
-      const S = id => st[id].make[item] - (st[id].used[item] || 0), D = id => st[id].need[item] - (st[id].got[item] || 0);
+      const S = id => st[id].make[item] - (st[id].used[item] || 0), D = id => (st[id].need[item] === Infinity && N[id].g ? cap : st[id].need[item]) - (st[id].got[item] || 0); // un broyeur parmi d'autres ne prend que son convoyeur
       const push = (l, f) => { flow[l.id] += f; st[l.a].used[item] = (st[l.a].used[item] || 0) + f; st[l.b].got[item] = (st[l.b].got[item] || 0) + f; };
       // plan éclaté : le débit exact de chaque lien est déjà connu ; sinon répartition au prorata…
       if (E.length && E.every(l => l.q > 0)) { for (const l of E) if (!flow[l.id]) push(l, Math.max(0, Math.min(l.q, S(l.a), D(l.b)))); }
@@ -71,7 +87,7 @@ function compute(plan, set = { mk: 2 }) {
   }
   const tot = { use: 0, gen: 0, machines: 0, raw: {}, make: {}, points: 0 }, issues = [];
   for (const n of plan.nodes) {
-    const s = st[n.id]; s.miss = {}; s.left = {};
+    const s = st[n.id]; s.miss = {}; s.left = {}; plan.man ? POSED.add(n) : POSED.delete(n); if (isEnd(n)) ENDS.set(n, linesFor(n.item, n.rate || s.got[n.item] || 0));
     for (const i in s.need) if (s.need[i] < Infinity && s.need[i] - (s.got[i] || 0) > Math.max(.01, s.need[i] * 1e-4)) s.miss[i] = s.need[i] - (s.got[i] || 0);
     for (const i in s.make) if (s.make[i] - (s.used[i] || 0) > Math.max(.01, s.make[i] * 1e-4)) s.left[i] = s.make[i] - (s.used[i] || 0);
     const outs = Object.keys(s.make);
@@ -79,8 +95,8 @@ function compute(plan, set = { mk: 2 }) {
     s.block = n.k === 'r' ? Object.keys(s.left).filter(i => outs.length > 1 && i !== mainOut(n) || RATE[n.r].gen) : [];
     s.mw = 0;
     if (n.k === 'r') { const r = RATE[n.r]; tot.machines += n.n; if (r.gen) { s.mw = -r.out.Power * amount(n); tot.gen -= s.mw; } else { s.mw = n.n * r.mw * (n.c / 100) ** 1.321929; tot.use += s.mw; } }
-    if (n.k === 'src') { tot.raw[n.item] = (tot.raw[n.item] || 0) + n.rate; const e = extractor(n, set.mk); s.ext = e; if (e) { s.mw = (e.base || 0) + e.mw * e.n; tot.use += s.mw; tot.machines += bats(e.n); } }
-    if (n.k === 'sink') { s.mw = 30; tot.use += 30; tot.machines++; const p = (s.got[n.item] || 0) * ITEMS[n.item][2]; s.points = p; tot.points += p; }
+    if (n.k === 'src') { tot.raw[n.item] = (tot.raw[n.item] || 0) + n.rate; const e = extractor(n, set.mk); s.ext = e; if (e) { s.mw = (e.base || 0) + e.mw * e.n; tot.use += s.mw; tot.machines += n.item === 'NitrogenGas' ? bats(e.n) : count(n, set.mk); } }
+    if (n.k === 'sink') { const k = count(n); s.mw = 30 * k; tot.use += 30 * k; tot.machines += k; const p = (s.got[n.item] || 0) * ITEMS[n.item][2]; s.points = p; tot.points += p; }
     if (n.k === 'out') tot.make[n.item] = (tot.make[n.item] || 0) + (s.got[n.item] || 0);
     for (const i in s.miss) issues.push({ id: n.id, t: 'miss', i, q: s.miss[i] });
     for (const i of s.block) issues.push({ id: n.id, t: 'block', i, q: s.left[i] });
@@ -109,18 +125,30 @@ function autolink(plan, focus) {
     for (const d of D) { const s = S.find(s => s.q && Math.abs(s.q - d.q) < .01); if (s) join(s, d); }
     for (const d of D) for (const s of [...S].sort((a, b) => near(a.n, d.n) - near(b.n, d.n))) { if (d.q < .005) break; join(s, d); }
   }
+  for (const n of plan.nodes) ENDS.delete(n); // les débits viennent de changer
 }
 
 // ---- Plan éclaté : un dessin par machine, avec les branchements exacts ----
 // Un bâtiment replié porte n machines. Déplié, il devient n bâtiments d'une machine qui partagent le même groupe `g`.
-// Un puits d'azote reste en un seul bloc : ses extracteurs partagent un pressuriseur.
-const count = (n, mk) => n.k in LOGI ? 0 : n.k === 'r' ? n.n : n.k === 'src' && n.item !== 'NitrogenGas' ? bats(extractor(n, mk)?.n || 1) : 1;
+// Un puits d'azote reste en un seul bloc par tuyau : ses extracteurs partagent un pressuriseur.
+// Fin de ligne : un bâtiment par convoyeur ou tuyau. Arrivée : autant de foreuses que le débit l'exige, et jamais plus d'un convoyeur chacune.
+const count = (n, mk) => {
+  if (n.k in LOGI) return 0; if (n.k === 'r') return n.n; if (isEnd(n)) return n.n || (n.g || POSED.has(n) ? 1 : n.rate ? linesFor(n.item, n.rate) : ENDS.get(n) || 1);
+  return Math.max(POSED.has(n) ? 1 : linesFor(n.item, n.rate), n.item === 'NitrogenGas' ? 1 : Math.ceil((extractor(n, mk)?.n || 1) - 1e-3));
+};
+// Un groupe éclaté trop gros pour un convoyeur se coupe en lignes indépendantes, pleines sauf la dernière. perLine : machines par ligne ; n : une de ses machines.
+const perLine = (n, size) => { if (isEnd(n)) return 1; let per = size; for (const o of [needs(n), makes(n)]) for (const i in o) per = Math.min(per, Math.max(1, Math.floor(lineCap(i) * 1.001 / o[i]))); return per; }, cuts = (n, size) => Math.ceil(size / perLine(n, size));
+const lanesKey = p => { if (p.eq || p.man) return ''; const G = {}; for (const n of p.nodes) if (n.g) (G[n.g] ||= [n, 0])[1]++; return Object.keys(G).map(g => [g, cuts(...G[g])]).filter(e => e[1] > 1).sort().join(); }; // coupes à respecter ; tidy note dans `ln` celles qu'il a dessinées
+const builtFirst = (n, mk) => isEnd(n) && n.ps.length !== count(n, mk) ? [...n.ps].sort((a, b) => !!b[2] - !!a[2]) : n.ps; // moins de broyeurs qu'avant : on garde ceux qui sont construits
 function unfold(plan, mk = 2) {
+  fitLines(plan); if (plan.nodes.some(n => isEnd(n) && !n.g && !n.rate)) compute(plan, { mk });
+  for (const n of plan.nodes) if (n.ps && !n.g) { n.ps = builtFirst(n, mk); if (count(n, mk) < 2 && isEnd(n)) n.done = n.ps[0][2]; }
   const cut = plan.nodes.filter(n => (plan.x && !n.x0 || n.x1) && count(n, mk) > 1); if (!cut.length) return false;
   let raw = false; const C = compute(plan, { mk }), parts = {}, axis = plan.h ? 'y' : 'x';
   for (const n of cut) {
-    const k = count(n, mk), g = n.g || n.id, was = n.ps || [], P = parts[n.id] = [];
-    for (let j = 0; j < k; j++) { const p = { ...n, id: `${n.id}_${j}`, g, x1: true, done: was[j] ? !!was[j][2] : !!n.done && !was.length }; delete p.ps; if (n.k === 'r') p.n = 1; else p.rate = n.rate / k; if (was[j] && was[j][0] !== null) [p.x, p.y] = was[j]; else { p.x = n.x; p.y = n.y; if (was.length && was[0][0] !== null) p.new = true; else raw = true; } P.push(p); }
+    const k = count(n, mk), g = n.g || n.id, was = n.ps || [], P = parts[n.id] = [], well = n.item === 'NitrogenGas' && n.k === 'src' && Math.ceil(C.st[n.id].ext.n - 1e-3);
+    for (let j = 0; j < k; j++) { const p = { ...n, id: `${n.id}_${j}`, g, x1: true, done: was[j] ? !!was[j][2] : !!n.done && !was.length }; delete p.ps; if (n.k === 'r') p.n = 1; else p.rate = n.rate ? n.rate / k : n.rate; if (well) { p.ex = Math.floor(well * (j + 1) / k) - Math.floor(well * j / k); p.bs = C.st[n.id].ext.base / k; } if (was[j] && was[j][0] !== null) [p.x, p.y] = was[j]; else { p.x = n.x; p.y = n.y; if (was.length && was[0][0] !== null) p.new = true; else raw = true; } P.push(p); }
+    if (isEnd(n) && n.rate) P.forEach((p, j) => p.rate = j < k - 1 ? lineCap(n.item) : n.rate - (k - 1) * lineCap(n.item)); // pleins, sauf le dernier
   }
   plan.nodes = plan.nodes.flatMap(n => parts[n.id] || [n]);
   // Chaque débit occupe un segment sur la sortie du groupe et un autre sur l'entrée du suivant : on relie les machines dont les segments se touchent.
@@ -129,7 +157,13 @@ function unfold(plan, mk = 2) {
   for (const l of [...plan.links].sort((p, q) => near(p) - near(q))) {
     const A = parts[l.a], B = parts[l.b]; if (!A && !B) { L.push(l); continue; }
     const q = C.flow[l.id]; if (q < 1e-6) { L.push({ ...l, a: A ? A[0].id : l.a, b: B ? B[0].id : l.b }); continue; }
-    const ca = A ? C.st[l.a].make[l.i] / A.length : Infinity, cb = B ? C.st[l.b].need[l.i] / B.length : Infinity;
+    // Tout ce groupe va aux mêmes broyeurs ou conteneurs : chaque ligne entière va au sien.
+    if (A && B && isEnd(C.N[l.b]) && plan.links.every(o => o === l || o.i !== l.i || o.a !== l.a && o.b !== l.b)) {
+      const per = perLine(A[0], A.length), K = Math.ceil(A.length / per), cap = lineCap(l.i) * 1.001, one = q / A.length, room = B.map(() => cap), S = Array.from({ length: K }, () => []); A.forEach((n, j) => S[Math.floor(j / per)].push(n));
+      const bin = K >= B.length && S.map((p, j) => { const e = p.length * one, b = K === B.length ? j : room.findIndex(r => r >= e); if (b < 0 || room[b] < e) return -1; room[b] -= e; return b; });
+      if (bin && !bin.includes(-1) && room.every(r => r < cap)) { let k = 0; const all = C.N[l.b].rate; if (all) B.forEach((n, b) => n.rate = (cap - room[b]) / q * all); S.forEach((p, j) => p.forEach(n => L.push({ ...l, q: one, id: k++ ? uid() : l.id, a: n.id, b: B[bin[j]].id }))); continue; }
+    }
+    const ca = A ? C.st[l.a].make[l.i] / A.length : Infinity, cb = !B ? Infinity : isEnd(C.N[l.b]) ? lineCap(l.i) : C.st[l.b].need[l.i] / B.length;
     let x = seg(l.a, l.i, 'o', q), y = seg(l.b, l.i, 'i', q), r = q, k = 0;
     while (r > q * 1e-6 && k < 4000) {
       const ia = A ? Math.min(A.length - 1, Math.floor(x / ca + 1e-6)) : 0, ib = B ? Math.min(B.length - 1, Math.floor(y / cb + 1e-6)) : 0;
@@ -146,35 +180,36 @@ function fold(plan, only) {
   const G = {}, to = {}, one = {}; for (const n of plan.nodes) if (n.g && (!only || n.g === only)) (G[n.g] ||= []).push(n);
   for (const g in G) {
     const P = G[g], n = one[g] = { ...P[0], id: g, ps: P.map(p => [p.x, p.y, !!p.done]), done: P.every(p => p.done), x: Math.round(P.reduce((s, p) => s + p.x, 0) / P.length), y: Math.round(P.reduce((s, p) => s + p.y, 0) / P.length) };
-    if (n.k === 'r') { const a = P.reduce((s, p) => s + amount(p), 0); n.n = P.reduce((s, p) => s + p.n, 0); n.c = a / n.n * 100; } else n.rate = P.reduce((s, p) => s + p.rate, 0);
+    if (n.k === 'r') { const a = P.reduce((s, p) => s + amount(p), 0); n.n = P.reduce((s, p) => s + p.n, 0); n.c = a / n.n * 100; } else n.rate = P.reduce((s, p) => s + p.rate, 0); delete n.ex; delete n.bs;
     delete n.g; P.forEach(p => to[p.id] = g);
   }
   plan.nodes = plan.nodes.flatMap(n => { if (!(n.id in to)) return [n]; const g = to[n.id], m = one[g]; one[g] = null; return m ? [m] : []; });
   const seen = new Set(); plan.links = plan.links.map(({ q, ...l }) => ({ ...l, a: to[l.a] || l.a, b: to[l.b] || l.b })).filter(l => { const k = l.a + '>' + l.b + '>' + l.i; return !seen.has(k) && seen.add(k); });
   return to;
 }
-const machines = (plan, mk) => plan.nodes.reduce((s, n) => s + count(n, mk), 0);
+const gauge = p => { if (!p.man && p.nodes.some(n => isEnd(n) && !n.g && !n.rate && !ENDS.has(n))) compute(p); return p; }; // combien de broyeurs ? il faut savoir ce qui arrive
+const machines = (plan, mk) => gauge(plan).nodes.reduce((s, n) => s + count(n, mk), 0);
 
 // ---- Usine géante : plus de LOT dessins une fois éclatée ----
 // En mémoire, chaque machine existe. Sur l'appareil et dans Annuler, on ne garde que les groupes : la disposition se recalcule, toujours la même.
 // Seul ce que la personne a changé est noté : `ps` (places et état des machines d'un groupe touché), `mv` (bâtiment seul déplacé), `fr` (posé à la main, hors rangement).
 const LOT = 300, HOME = new WeakMap(); // HOME : la place prévue de chaque machine
 const lot = p => !p.man && p.nodes.length > LOT && p.nodes.some(n => n.g);
-const drawn = (p, mk) => p.nodes.reduce((s, n) => s + (n.g ? 1 : p.x && !n.x0 || n.x1 ? Math.max(1, count(n, mk)) : 1), 0); // dessins, une fois éclaté ce qui doit l'être
+const drawn = (p, mk) => gauge(p).nodes.reduce((s, n) => s + (n.g ? 1 : p.x && !n.x0 || n.x1 ? Math.max(1, count(n, mk)) : 1), 0); // dessins, une fois éclaté ce qui doit l'être
 const away = n => { const h = HOME.get(n); return !!h && (h[0] !== n.x || h[1] !== n.y); }, tight = q => +q.toPrecision(12);
 function shrink(plan, clear) { // forme compacte, sans toucher au plan ; clear : oublie les déplacements
   const G = {}, to = {}, nodes = [];
   for (const n of plan.nodes) if (n.g) { if (!G[n.g]) nodes.push(G[n.g] = []); G[n.g].push(n); to[n.id] = n.g; } else { const m = { ...n }; if (clear) { delete m.fr; delete m.mv; delete m.ps; } else if (!m.fr && away(n)) m.mv = [n.x, n.y]; nodes.push(m); }
   const seen = new Set(), links = []; for (const { q, ...l } of plan.links) { const a = to[l.a] || l.a, b = to[l.b] || l.b, k = a + '>' + b + '>' + l.i; if (!seen.has(k)) { seen.add(k); links.push({ ...l, a, b }); } }
   return { links, nodes: nodes.map(P => {
-    if (!Array.isArray(P)) return P; const n = { ...P[0], id: P[0].g }, d = P.filter(p => p.done).length, mid = k => Math.round(P.reduce((s, p) => s + p[k], 0) / P.length); delete n.g; delete n.new; n.x = mid('x'); n.y = mid('y'); n.done = d === P.length;
+    if (!Array.isArray(P)) return P; const n = { ...P[0], id: P[0].g }, d = P.filter(p => p.done).length, mid = k => Math.round(P.reduce((s, p) => s + p[k], 0) / P.length); delete n.g; delete n.new; delete n.ex; delete n.bs; n.x = mid('x'); n.y = mid('y'); n.done = d === P.length;
     if (n.k === 'r') { const c = P[0].c; n.n = P.length; if (P.some(p => p.c !== c || p.n > 1)) { n.n = P.reduce((s, p) => s + p.n, 0); n.c = tight(P.reduce((s, p) => s + amount(p), 0) / n.n * 100); } } else n.rate = tight(P.reduce((s, p) => s + p.rate, 0));
     if (d && d < P.length || !clear && P.some(away)) n.ps = P.map(p => [p.x, p.y, !!p.done]); return n;
   }) };
 }
 // Déploie une forme compacte. Le résultat ne dépend que des groupes et des liens : recharger ou annuler rend exactement la même usine.
 function expand(plan, mk = 2, keep = true) {
-  const O = {}, K = {}, ix = {}; plan.nodes.forEach((n, k) => { ix[n.id] = k; if (n.ps || n.mv) O[n.id] = { ps: n.ps, mv: n.mv }; delete n.ps; delete n.mv; if (n.fr && count(n, mk) > 1) delete n.fr; });
+  fitLines(plan); compute(plan, { mk }); const O = {}, K = {}, ix = {}; plan.nodes.forEach((n, k) => { ix[n.id] = k; if (n.ps || n.mv) O[n.id] = { ps: n.ps && builtFirst(n, mk), mv: n.mv }; delete n.ps; delete n.mv; if (n.fr && count(n, mk) > 1) delete n.fr; });
   plan.links = plan.links.filter(l => l.a in ix && l.b in ix).sort((p, q) => ix[p.a] - ix[q.a] || ix[p.b] - ix[q.b] || (p.i < q.i ? -1 : p.i > q.i ? 1 : 0));
   const put = () => { plan.rt = []; tidy(plan, plan.nodes.filter(n => !n.fr)); }; put(); unfold(plan, mk); put();
   for (const n of plan.nodes) {
@@ -186,7 +221,7 @@ function expand(plan, mk = 2, keep = true) {
 }
 const lite = p => { if (!lot(p)) return p; const { rt, ...q } = p; return { ...q, ...shrink(p) }; }; // ce qui part en sauvegarde
 // Ce qui fixe la disposition. `all` : tout ce qui n'est pas une place ou un état.
-const sig = (c, p, all) => JSON.stringify([p.h ? 1 : 0, p.x ? 1 : 0, p.eq ? 1 : 0, c.nodes.map(({ x, y, ps, mv, done, ...n }) => all ? n : [n.id, n.r || n.item, n.n, n.x0, n.x1, n.fr, n.k === 'src' ? [n.rate, n.pur] : 0]), c.links.map(l => l.a + '>' + l.b + '>' + l.i).sort()]);
+const sig = (c, p, all) => JSON.stringify([lineCap('IronPlate'), lineCap('Water'), p.h ? 1 : 0, p.x ? 1 : 0, p.eq ? 1 : 0, c.nodes.map(({ x, y, ps, mv, done, ...n }) => all ? n : [n.id, n.r || n.item, n.n, n.x0, n.x1, n.fr, n.c, n.rate, n.pur]), c.links.map(l => l.a + '>' + l.b + '>' + l.i).sort()]);
 // Remet une forme compacte dans une usine déjà déployée de même structure : seules les places et les états changent.
 function putBack(plan, c) {
   const M = {}, K = {}; c.nodes.forEach(n => M[n.id] = n);
@@ -198,6 +233,9 @@ function tidy(plan, nodes = plan.nodes, ox = 0, oy = 0) {
   if (!nodes.length) return; const U = {}, of = {}; // plan.h : l'arbre coule de gauche à droite (paysage)
   for (const n of nodes) if (n.ps) n.ps = n.ps.map(q => [null, null, q[2]]); // un groupe replié oublie ses anciennes places, pas ses machines construites
   for (const n of nodes) { const u = of[n.id] = n.g || n.id; (U[u] ||= []).push(n); }
+  // un groupe trop gros pour un convoyeur devient plusieurs lignes indépendantes, chacune avec les siens
+  if (!plan.eq) for (const u of Object.keys(U)) { const P = U[u], per = P[0].g ? perLine(P[0], P.length) : P.length; if (per >= P.length) continue; const no = n => +n.id.slice(n.id.lastIndexOf('_') + 1); P.sort((a, b) => no(a) - no(b)); delete U[u]; P.forEach((n, j) => { const v = of[n.id] = u + '#' + Math.floor(j / per); (U[v] ||= []).push(n); }); }
+  if (nodes.length >= plan.nodes.filter(n => !n.fr).length) plan.ln = lanesKey(plan);
   const us = Object.keys(U), isSrc = u => U[u][0].k === 'src', L = [], had = new Set(); for (const l of plan.links) { const a = of[l.a], b = of[l.b], k = a + '>' + b; if (a && b && a !== b && !had.has(k)) { had.add(k); L.push([a, b]); } }
   const out = {}, seen = {}, E = []; us.forEach(u => out[u] = []); L.forEach(([a, b]) => out[a].push(b));
   const indeg = Object.fromEntries(us.map(u => [u, 0])); L.forEach(l => indeg[l[1]]++);
@@ -260,16 +298,16 @@ function manifold(plan, us, U, of, lay, ox, oy) {
   const inC = (u, i) => { const j = ins[u].indexOf(i); return one(u) ? [mc(u, 0) + T * (j + 1) / (ins[u].length + 1)] : Array.from({ length: rowsN(u) }, (_, r) => mc(u, r) - G * (j + 1)); };
   const outC = (u, i) => { const j = outs[u].indexOf(i); return one(u) ? [mc(u, 0) + T * (j + 1) / (outs[u].length + 1)] : Array.from({ length: rowsN(u) }, (_, r) => mc(u, r) + T + G * (j + 1)); };
   // canaux entre les couches : chaque trajet y reçoit sa propre voie
-  const ch = rows.map(() => []); ch[-1] = []; let lanes = 0; const use = (L, n, l, r, via) => { let e = ch[L].find(e => e.n === n); if (!e) ch[L].push(e = { n, l: [], r: [], via: [] }); e.l.push(...l); e.r.push(...r); if (via !== undefined) e.via.push(via); return e; };
+  const ch = rows.map(() => []); ch[-1] = []; let lanes = 0; const use = (L, n, l, r, via) => { const own = n.ch ||= {}; let e = own[L]; if (!e) ch[L].push(e = own[L] = { n, l: [], r: [], via: [] }); e.l.push(...l); e.r.push(...r); if (via !== undefined) e.via.push(via); return e; };
   for (const n of NL) {
     for (const L in n.rep) { const u = n.rep[L], nx = n.rep[+L + 1], r = n.fwd.filter(b => lay[b] === +L + 1).flatMap(b => inC(b, n.i)); if (nx) r.push(mid(nx)); if (r.length) use(+L, n, dum.has(u) ? [mid(u)] : outC(u, n.i), r); }
-    if (n.back.length) { n.bc = bottom + .5 + G * lanes++; use(lay[n.a], n, ch[lay[n.a]].some(e => e.n === n) ? [] : outC(n.a, n.i), [], n.bc); for (const b of n.back) use(lay[b] - 1, n, [], inC(b, n.i), n.bc); }
+    if (n.back.length) { n.bc = bottom + .5 + G * lanes++; use(lay[n.a], n, n.ch?.[lay[n.a]] ? [] : outC(n.a, n.i), [], n.bc); for (const b of n.back) use(lay[b] - 1, n, [], inC(b, n.i), n.bc); }
   }
   const start = [], width = []; let at = 0;
   const place = L => {
-    const S = ch[L]; S.forEach(e => { const c = [...e.l, ...e.r, ...e.via]; e.lo = Math.min(...c); e.hi = Math.max(...c); e.flat = !e.via.length && e.hi - e.lo < .02; });
-    const M = S.filter(e => !e.flat), pre = new Map(M.map(e => [e, M.filter(o => o !== e && o.l.some(x => e.r.some(y => Math.abs(x - y) < .3)))])), done = []; let left = M.sort((p, q) => p.lo - q.lo), max = 0;
-    while (left.length) { const e = left.find(e => pre.get(e).every(o => done.includes(o))) || left[0]; left = left.filter(o => o !== e); let t = Math.max(1, ...pre.get(e).filter(o => done.includes(o)).map(o => o.t + 1)); while (done.some(o => o.t === t && o.lo < e.hi + .4 && e.lo < o.hi + .4)) t++; e.t = t; max = Math.max(max, t); done.push(e); }
+    const S = ch[L]; S.forEach(e => { const c = [...e.l, ...e.r, ...e.via]; e.lo = Math.min(...c); e.hi = Math.max(...c); e.flat = !e.via.length && e.hi - e.lo < .02; e.l0 = Math.min(...e.l); e.l1 = Math.max(...e.l); e.r0 = Math.min(...e.r); e.r1 = Math.max(...e.r); });
+    const M = S.filter(e => !e.flat), pre = new Map(M.map(e => [e, M.filter(o => o !== e && o.l0 < e.r1 + .3 && o.l1 > e.r0 - .3 && o.l.some(x => e.r.some(y => Math.abs(x - y) < .3)))])), done = new Set(), at_ = []; let left = M.sort((p, q) => p.lo - q.lo), max = 0;
+    while (left.length) { const e = left.find(e => pre.get(e).every(o => done.has(o))) || left[0]; left = left.filter(o => o !== e); let t = Math.max(1, ...pre.get(e).filter(o => done.has(o)).map(o => o.t + 1)); while (at_[t]?.some(o => o.lo < e.hi + .4 && e.lo < o.hi + .4)) t++; e.t = t; max = Math.max(max, t); done.add(e); (at_[t] ||= []).push(e); }
     const w = Math.max(S.length ? 2 : L < 0 ? 0 : 1, (max + 1) * G), pad = (w - (max + 1) * G) / 2; M.forEach(e => e.a = at + pad + e.t * G); at += w;
   };
   place(-1); rows.forEach((r, L) => { start[L] = at; width[L] = Math.max(0, ...r.filter(u => !dum.has(u)).map(wide)); at += width[L]; place(L); });
@@ -285,12 +323,12 @@ function manifold(plan, us, U, of, lay, ox, oy) {
     }); };
     row(n.a, true); n.to.forEach(b => row(b, false));
     for (const L in n.rep) if (dum.has(n.rep[L])) seg(start[L], mid(n.rep[L]), start[L] + width[L], mid(n.rep[L]));
-    for (let L = -1; L < rows.length; L++) for (const e of ch[L].filter(e => e.n === n)) {
+    for (let L = -1; L < rows.length; L++) { const e = n.ch?.[L]; if (!e) continue;
       const s = L < 0 ? 0 : start[L] + width[L], z = L + 1 < rows.length ? start[L + 1] : at, from = n.rep[L] === n.a ? start[L] + wide(n.a) : s;
       if (e.flat) { seg(from, e.l[0], z, e.r[0]); if (!o.chip) o.chip = xy((s + z) / 2, e.l[0]); continue; }
       const src = e.l.length ? e.l : e.via, m = src.reduce((x, y) => x + y, 0) / src.length; e.l.forEach(c => seg(from, c, e.a, c)); e.r.forEach(c => seg(e.a, c, z, c));
       if (e.lo < m) seg(e.a, m, e.a, e.lo); if (e.hi > m) seg(e.a, m, e.a, e.hi); [...new Set([...e.l, ...e.r, ...e.via])].forEach(c => { if (c > e.lo + .01 && c < e.hi - .01) dot(e.a, c); });
-      if (e.via.length && L !== lay[n.a]) { const f = ch[lay[n.a]].find(x => x.n === n); seg(f.a, n.bc, e.a, n.bc); }
+      if (e.via.length && L !== lay[n.a]) { const f = n.ch[lay[n.a]]; seg(f.a, n.bc, e.a, n.bc); }
       if (!o.chip) o.chip = e.l.length === 1 ? xy(plan.h ? (from + e.a) / 2 : e.a, plan.h ? e.l[0] : (e.lo + e.hi) / 2) : xy(e.a, (e.lo + e.hi) / 2);
     }
     return o;

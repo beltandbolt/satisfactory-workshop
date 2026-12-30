@@ -39,7 +39,7 @@ function pic(id) {
 }
 const paint = (g, id, x, y, z, px) => { const m = pic(id).m; if (m.length) g.drawImage(m.find(c => c.width >= px) || m[m.length - 1], x, y, z, z); };
 // Ce qu'il faut savoir d'une machine pour la peindre, calculé une fois par dessin. Le texte n'est préparé que de près.
-let gist = new Map(); const look = n => { let o = gist.get(n); if (!o) { const s = E.C.st[n.id], r = n.k === 'r' && RATE[n.r], it = r?.gen ? Object.keys(r.in)[0] : mainOut(n), ct = n.k === 'r' ? n.n : n.k === 'src' && s.ext ? Math.ceil(s.ext.n - 1e-3) : 0, m = 'm:' + E.sprite(n); let bad = s.block.length ? 1 : 0; for (const _i in s.miss) bad = 2; gist.set(n, o = { it, m, ct: ct > 1 ? ct : 0, bad, tone: META[it] || it === 'Water' ? E.color(it) : '#e0a23c', k: [n.k, m, it, bad, !!n.done, ct > 1 ? ct : 0].join('|') }); } return o; };
+let gist = new Map(); const look = n => { let o = gist.get(n); if (!o) { const s = E.C.st[n.id], r = n.k === 'r' && RATE[n.r], it = r?.gen ? Object.keys(r.in)[0] : mainOut(n), ct = E.tally(n), m = 'm:' + E.sprite(n); let bad = s.block.length ? 1 : 0; for (const _i in s.miss) bad = 2; gist.set(n, o = { it, m, ct: ct > 1 ? ct : 0, bad, tone: META[it] || it === 'Water' ? E.color(it) : '#e0a23c', k: [n.k, m, it, bad, !!n.done, ct > 1 ? ct : 0].join('|') }); } return o; };
 const CARD = () => dark() ? { r: ['#aeaca4', '#8f8c82'], src: ['#a8906b', '#87714d'], out: ['#dfa665', '#b77d38'] } : { r: ['#d3d0c6', '#b3afa3'], src: ['#c5ab82', '#a88c60'], out: ['#f8c98f', '#d99a4e'] };
 let FONT = ''; const PAD = 15;
 // Le dessin d'une machine : sa carte habituelle de près, un bloc à la couleur de son produit vu de loin.

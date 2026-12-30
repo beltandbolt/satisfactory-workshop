@@ -145,7 +145,7 @@ function toManual(plan, set = { mk: 2 }) {
   for (const n of plan.nodes) if (!(n.id in seat)) n.rot = plan.h ? 0 : 1;
   const all = Object.fromEntries([...plan.nodes, ...add].map(n => [n.id, n]));
   for (const l of links) { const A = portOf(all[l.a], l.ap), B = portOf(all[l.b], l.bp); if (A) l.pts = fixEnd(l.pts, A, true); if (B) l.pts = fixEnd(l.pts, B, false); }
-  plan.nodes.push(...add); const rest = plan.links.filter(l => !done.has(l.id) && C.flow[l.id] > 1e-6); plan.links = links; plan.man = true; plan.x = false; plan.nodes.forEach(n => { delete n.g; delete n.x1; delete n.x0; delete n.ps; }); plan.rt = [];
+  plan.nodes.push(...add); const rest = plan.links.filter(l => !done.has(l.id) && C.flow[l.id] > 1e-6); plan.links = links; plan.man = true; plan.x = false; plan.nodes.forEach(n => { if (isEnd(n) && !n.g && count(n) > 1) n.n = count(n); delete n.g; delete n.x1; delete n.x0; delete n.ps; }); plan.rt = [];
   // deux carrefours trop proches se recouvriraient : l'un se décale et ses convoyeurs sont retracés
   const off = Array.from({ length: 25 * 25 }, (_x, k) => [(k % 25 - 12) / 4, (Math.floor(k / 25) - 12) / 4]).sort((p, q) => Math.hypot(...p) - Math.hypot(...q)), clash = (n, x, y, g) => plan.nodes.some(m => { if (m === n) return false; const z = sizeOf(m); return x < m.x + z + g && m.x < x + 1 + g && y < m.y + z + g && m.y < y + 1 + g; });
   for (const n of add) if (clash(n, n.x, n.y, -.01)) { const o = off.find(([x, y]) => !clash(n, n.x + x, n.y + y, .49)) || off.find(([x, y]) => !clash(n, n.x + x, n.y + y, -.01)); if (!o) continue; n.x = r2(n.x + o[0]); n.y = r2(n.y + o[1]); for (const l of linksAt(plan, n.id)) l.pts = route(plan, portOf(all[l.a], l.ap), portOf(all[l.b], l.bp), l); }
@@ -208,7 +208,7 @@ function join2(plan, a, b, i) {
 function reseat(plan, n) { delete n.pi; delete n.po; for (const l of plan.links) for (const s of ['a', 'b']) if (l[s] === n.id) { const q = portOf(n, l[s + 'p']); if (q) l.pts = fixEnd(l.pts, q, s === 'a'); else { l[s] = null; delete l[s + 'p']; } } }
 // Retour à l'automatique : les nœuds logistiques disparaissent ; les machines identiques se regroupent, puis l'app relie et range tout.
 function toAuto(plan, x = plan.x, mk = 2) {
-  const G = new Map(), keep = []; for (const n of plan.nodes) { if (isLogi(n)) continue; for (const k of ['rot', 'pi', 'po', 'g', 'x1', 'x0', 'ps', 'ov']) delete n[k]; const k = n.k === 'r' ? 'r' + n.r + Math.round(n.c) : n.k + n.item + (n.pur || 'norm') + !!n.rate; if (G.has(k)) G.get(k).push(n); else { G.set(k, [n]); keep.push(n); } }
+  const G = new Map(), keep = []; for (const n of plan.nodes) { if (isLogi(n)) continue; for (const k of ['rot', 'pi', 'po', 'g', 'x1', 'x0', 'ps', 'ov', 'ex', 'bs']) delete n[k]; if (isEnd(n)) delete n.n; const k = n.k === 'r' ? 'r' + n.r + Math.round(n.c) : n.k + n.item + (n.pur || 'norm') + !!n.rate; if (G.has(k)) G.get(k).push(n); else { G.set(k, [n]); keep.push(n); } }
   for (const L of G.values()) { const [n] = L; if (L.length < 2) continue; const a = L.reduce((s, m) => s + (m.k === 'r' ? amount(m) : m.rate), 0), ps = L.some(m => m.done) && L.reduce((s, m) => s + count(m, mk), 0) <= 300 && L.flatMap(m => Array.from({ length: count(m, mk) }, () => [m.x, m.y, !!m.done])); if (n.k === 'r') { n.n = L.reduce((s, m) => s + m.n, 0); n.c = a / n.n * 100; } else n.rate = a; if (ps) n.ps = ps; n.done = L.every(m => m.done); }
   plan.man = false; plan.x = !!x; plan.nodes = keep; plan.links = []; plan.rt = []; autolink(plan); if (x && machines(plan, mk) <= 300) unfold(plan, mk); tidy(plan); return plan;
 }
