@@ -1,0 +1,16 @@
+// Recettes suivies sur satisfactory.wiki.gg (API publique). Les corrections acceptées sont gardées ici et appliquées avant tout calcul.
+// Dans le lien Claude, les sites externes sont bloqués : la vérification échoue sans rien changer.
+const WIKI = (() => {
+  const KEY = 'atelier-wiki', API = 'https://satisfactory.wiki.gg/api.php?format=json&formatversion=2&origin=*&action=query&prop=revisions&titles=Template:DocsRecipes.json';
+  const strip = s => s.replace(/^(BP_ItemDescriptor|BP_EquipmentDescriptor|Desc_|Recipe_)|_C$/g, ''), side = l => Object.fromEntries((l || []).map(e => [strip(e.item), e.amount]));
+  const ok = o => Object.keys(o).length && Object.entries(o).every(([i, q]) => ITEMS[i] && q > 0 && q < 1e5), same = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(i => Math.abs(a[i] - b[i]) < 1e-6);
+  // Ne retient que des changements plausibles sur des recettes connues : le wiki est modifiable par tous.
+  const diff = W => { const D = {}; let n = 0; for (const c in W) { const id = strip(c), m = RECIPES[id], x = Array.isArray(W[c]) && (W[c].find(e => e.stable) || W[c][0]); if (!m || !x || !x.producedIn?.length) continue; const i = side(x.ingredients), o = side(x.products), t = +x.duration; if (!ok(i) || !ok(o) || !(t > 0 && t < 2000)) continue; n++; if (t !== m[2] || !same(i, m[5]) || !same(o, m[6])) D[id] = [t, i, o]; } return { D, n }; };
+  let st = {}; try { st = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+  for (const id in st.use || {}) if (RECIPES[id]) { const [t, i, o] = st.use[id]; RECIPES[id][2] = t; RECIPES[id][5] = i; RECIPES[id][6] = o; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+  const page = async rv => (await (await fetch(API + '&rvprop=' + rv, { credentials: 'omit', referrerPolicy: 'no-referrer' })).json()).query.pages[0].revisions[0];
+  async function check() { const { revid } = await page('ids'); if (revid !== st.rev) { const r = await page('ids|content&rvslots=main'), { D, n } = diff(JSON.parse(r.slots.main.content)); if (n < 200) throw new Error('wiki'); st.new = D; st.n = n; st.rev = r.revid; } st.at = Date.now(); save(); return Object.keys(st.new || {}); }
+  const apply = () => { st.use = { ...st.use, ...st.new }; st.new = {}; save(); };
+  return { diff, check, apply, get st() { return st; }, url: n => 'https://satisfactory.wiki.gg/wiki/' + encodeURIComponent(n.replace(/ /g, '_')) };
+})();

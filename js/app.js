@@ -12,7 +12,7 @@ const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const KEY = 'atelier-usine-v1';
 const DEF = { plans: [], cur: null, gone: {}, view: 'build', set: { lang: /^fr/i.test(navigator.language) ? 'fr' : 'en', belt: 4, pipe: 1, mk: 2, alts: [], lock: true, fold: false, tips: true, x: true, eq: false, hello: false, theme: 'light' },
   calc: { mode: 'max', have: [['OreIron', 120]], want: 'IronPlateReinforced', rate: 10, alts: 'std', burn: false, only: false, gen: '' },
-  prog: { phase: 0, limit: false, ms: MILES.filter(m => m[3] === 't').map(m => m[0]), hours: {}, margin: 25 }, tpl: { tab: 'p0', size: 1 }, tr: { item: 'IronPlate', rate: 1200, by: 'time', rt: 10, m: 2000 }, map: { hide: [], pur: [1, 1, 1], finds: [], sel: [], used: [], clock: 100 }, me: { done: false, seen: false, goal: '', start: '', base: null, own: {}, toured: false } };
+  prog: { phase: 0, limit: false, ms: MILES.filter(m => m[3] === 't').map(m => m[0]), hours: {}, margin: 25 }, tpl: { tab: 'p0', size: 1 }, tr: { item: 'IronPlate', rate: 1200, by: 'time', rt: 10, m: 2000 }, map: { hide: [], pur: [1, 1, 1], finds: [], sel: [], used: [], clock: 100 }, me: { done: false, seen: false, goal: '', start: '', base: null, own: {}, qty: {}, inf: {}, toured: false } };
 let S = structuredClone(DEF); S.game = 'a'; S.games = [{ id: 'a', name: '' }];
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.plans) S = { ...S, ...o, set: { ...DEF.set, ...o.set }, calc: { ...DEF.calc, ...o.calc }, prog: { ...DEF.prog, ...o.prog }, tpl: { ...DEF.tpl, ...o.tpl }, tr: { ...DEF.tr, ...o.tr }, map: { ...DEF.map, ...o.map }, me: { ...DEF.me, ...o.me } }; } catch {}
 LANG = LANGS[S.set.lang] ? S.set.lang : 'fr';
@@ -238,7 +238,7 @@ function inspect() {
     if (n.k !== 'sink' && n.item !== 'Water') more = `<button class="bt" data-act="haul" data-i="${n.item}" data-q="${n.k === 'src' ? n.rate : n.rate || s.got[n.item] || 0}">${_`Calculer le transport`}</button>`;
   }
   if (el.dataset.n !== n.id) el.scrollTop = 0; el.dataset.n = n.id;
-  el.innerHTML = h.replace('<div class="ctl">', feed + '<div class="ctl">') + (n.k === 'sink' ? '' : lock) + boom + `<div class="bts">${more}<button class="bt${n.done ? ' on' : ''}" data-act="done">${n.done ? _`Construit` : _`Marquer construit`}</button><button class="bt" data-act="dup">${_`Dupliquer`}</button><button class="bt del" data-act="del">${_`Démolir`}</button></div>`;
+  el.innerHTML = h.replace('<div class="ctl">', feed + '<div class="ctl">') + (n.k === 'sink' ? '' : lock) + boom + `<a class="wk" target="_blank" rel="noopener" href="${WIKI.url(ITEMS[r ? main : n.item]?.[0] || MACH[r.m][0])}">${_`Voir sur le wiki`} ↗</a>` + `<div class="bts">${more}<button class="bt${n.done ? ' on' : ''}" data-act="done">${n.done ? _`Construit` : _`Marquer construit`}</button><button class="bt" data-act="dup">${_`Dupliquer`}</button><button class="bt del" data-act="del">${_`Démolir`}</button></div>`;
 }
 function setField(id, v) {
   if (!C.N[sel] || !(v > 0)) return render();
@@ -410,6 +410,17 @@ const share = () => { back = plans; open(_`Code de partage`, `<p style="margin-b
 const sysDark = matchMedia('(prefers-color-scheme: dark)');
 function theme() { const d = S.set.theme === 'dark' || S.set.theme === 'auto' && sysDark.matches; document.documentElement.dataset.theme = d ? 'dark' : 'light'; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d ? '#17191c' : '#25272b'; $('#themeb').setAttribute('aria-label', d ? _`Passer en mode clair` : _`Passer en mode sombre`); }
 sysDark.addEventListener?.('change', () => theme());
+let wkMsg = '';
+function wikiBox() {
+  const s = WIKI.st, D = Object.keys(s.new || {}), day = t => new Date(t).toLocaleDateString(LANG);
+  return `<p>${wkMsg || (D.length ? _`Le wiki a changé ${D.length} recette(s) : ${D.slice(0, 6).map(r => esc(rname(r))).join(', ')}${D.length > 6 ? '…' : ''}` : s.at ? _`Identiques au wiki, vérifiées le ${day(s.at)}.` : _`L’app compare ses recettes à celles du wiki quand tu as Internet.`)}</p><div class="bts" style="margin:0">${D.length ? `<button class="bt on" data-act="wk-use">${_`Utiliser les nouvelles recettes`}</button>` : ''}<button class="bt" data-act="wk-go">${_`Vérifier maintenant`}</button></div>`;
+}
+const wikiGo = async loud => {
+  try { const D = await WIKI.check(); wkMsg = ''; if (D.length && !loud) toast(_`Le wiki a changé ${D.length} recette(s). Va dans Réglages pour les utiliser.`); }
+  catch { if (loud) wkMsg = _`Le wiki est inaccessible. Dans le lien Claude, les sites externes sont bloqués : cette vérification marche dans l’app installée.`; }
+  if ($('#wk')) $('#wk').innerHTML = wikiBox();
+};
+setTimeout(() => navigator.onLine && wikiGo(false), 4000);
 function settings() {
   const s = S.set, np = Object.keys(PICS).length;
   open(_`Réglages`, `<h3>${_`Langue`}</h3>${seg('s-lang', Object.entries(LANGS).map(([k, l]) => [k, l.label]), LANG)}
@@ -417,8 +428,9 @@ function settings() {
   <h3>${_`Partie`}</h3><button class="li go" data-act="games"><div><b>${esc(gname())}</b><small>${_`Changer de partie ou en commencer une autre`}</small></div></button>
   <h3>${_`Mon équipement`}</h3>${gear()}
   <h3>${_`Aide`}</h3><div class="bts" style="margin:0 0 8px"><button class="bt" data-act="h-visit">${_`Visite guidée (1 minute)`}</button><button class="bt" data-act="h-again">${_`Refaire les questions de départ`}</button></div><button class="sw${s.tips ? ' on' : ''}" data-act="s-tips"><span>${_`Afficher les conseils`}<small>${_`Une ligne en haut du terrain te dit quoi faire ensuite`}</small></span></button>
+  <h3>${_`Recettes`}</h3><div id="wk">${wikiBox()}</div>
   <h3>${_`Vraies images du jeu`}</h3><p>${_`Choisis des images sur ton appareil. Chacune est reconnue par son nom de fichier, en français ou en anglais (Iron_Plate.png, Refinery.png). Elles restent sur cet appareil.`}</p><label class="bt pk2">${np ? _`Importer des images (${np} en place)` : _`Importer des images`}<input type="file" id="pics" accept="image/*" multiple hidden></label>${np ? `<button class="bt del" data-act="pics-rm" style="width:100%;margin-top:8px">${_`Revenir aux dessins`}</button>` : ''}
-  <p style="margin-top:22px;font-size:14px">${_`Recettes de la version 1.0 du jeu. Projet de fan, sans lien avec Coffee Stain Studios. Satisfactory et ses marques leur appartiennent. Positions des ressources : satisfactory_node_heatmap et satisfactory-logistics (licence MIT).`}</p>`, '', 'settings');
+  <p style="margin-top:22px;font-size:14px">${_`Recettes vérifiées avec satisfactory.wiki.gg (contenu CC BY-NC-SA). Projet de fan, sans lien avec Coffee Stain Studios. Satisfactory et ses marques leur appartiennent. Positions des ressources : satisfactory_node_heatmap et satisfactory-logistics (licence MIT).`}</p>`, '', 'settings');
 }
 const gear = () => `<div class="gear"><div class="fld">${_`Meilleur convoyeur`} ${inf('gear')}${seg('s-belt', BELTS.map((b, i) => [i, `Mk.${i + 1}<br><small>${b}</small>`]), S.set.belt)}</div><div class="fld">${_`Meilleur tuyau`}${seg('s-pipe', PIPES.map((b, i) => [i, `Mk.${i + 1}<br><small>${b} m³</small>`]), S.set.pipe)}</div><div class="fld">${_`Foreuse`}${seg('s-mk', [1, 2, 3].map(v => [v, `Mk.${v}<br><small>${30 * 2 ** v}</small>`]), S.set.mk)}</div></div>`;
 
@@ -571,6 +583,7 @@ const A = {
   haul: d => { shut(); Object.assign(S.tr, { item: d.i, rate: Math.max(1, Math.round(d.q)) }); go('transport'); },
   undo: () => { if (undo.length) { redo.push(snap()); restore(undo.pop()); save(); render(); } }, redo: () => { if (redo.length) { undo.push(snap()); restore(redo.pop()); save(); render(); } },
   tidy: () => { if (P.nodes.length) { act(() => { P.h = land(); autolink(P); tidy(P); }); fit(); } }, cat: d => { cat = d.v; dq = $('#q-dock').value = ''; $('#catm').hidden = true; dock(); $('#tray').scrollTo(0, 0); },
+  'wk-go': () => { wkMsg = _`Vérification…`; $('#wk').innerHTML = wikiBox(); wikiGo(true); }, 'wk-use': () => { WIKI.apply(); local(); location.reload(); },
   lock: () => { S.set.lock = !S.set.lock; local(); render(); },
   done: () => act(() => { C.N[sel].done = !C.N[sel].done; }), pur: d => whole_(() => { C.N[sel].pur = d.v; }), del: () => { const id = sel; sel = null; act(() => { P.nodes = P.nodes.filter(n => n.id !== id); }); },
   dup: () => act(() => { const n = { ...C.N[sel], id: uid(), done: false }; delete n.g; delete n.x1;[n.x, n.y] = nearestFree(P, n.x + 4, n.y); P.nodes.push(n); fresh.add(n.id); sel = n.id; }), feed: () => { const id = sel; sel = null; finish(id); },
@@ -608,7 +621,7 @@ function field_(i) {
   if (App.field?.(i, v)) return;
   if (i.id === 'p-name') { P.name = i.value.trim() || _`Sans nom`; save(); $('#pname').textContent = P.name; }
 }
-document.addEventListener('change', e => { if (e.target.id === 'pics') return addPics(e.target.files); if (/^(f-|p-name|x-|pw-)/.test(e.target.id)) field_(e.target); });
+document.addEventListener('change', e => { if (e.target.id === 'pics') return addPics(e.target.files); if (/^(f-|p-name|x-|pw-|iq-|ib-)/.test(e.target.id)) field_(e.target); });
 document.addEventListener('input', e => { if (/^h-|^p-name/.test(e.target.id)) field_(e.target); });
 document.addEventListener('focusin', e => { if (e.target.matches('.st input')) { e.target.select(); if (/^h-\d/.test(e.target.id)) lastH = +e.target.id.slice(2); } });
 addEventListener('keydown', e => {
@@ -618,6 +631,12 @@ addEventListener('keydown', e => {
 });
 let wasW = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - wasW) > 40) { wasW = innerWidth; if (S.view === 'build') fit(); else App.show?.[S.view]?.(); } });
 
+// Touche Retour d'Android : ferme ce qui est ouvert, sinon revient à l'usine. false = rien à fermer.
+App.back = () => {
+  if (!$('#tour').hidden) { A['tour-x'](); return true; } if (!$('#info').hidden) { $('#info').hidden = true; return true; }
+  if (!$('#hello').hidden) { A['h-skip'](); return true; } if (!sheet.hidden) { close(); return true; }
+  if (S.view === 'build' && sel) { select(null); return true; } if (S.view !== 'build') { go('build'); return true; } return false;
+};
 Object.assign(App, { gname, ST, stOf, setSt, stPick, openPlan: p => openPlan(p), calcSet: o => Object.assign(S.calc, o), unsel: () => select(null), keep: (...l) => { l.filter(Boolean).forEach(p => { p.t = Date.now(); if (cloud) cloud(p); }); local(); }, opts, inf, S, $, A, esc, nf, plain, name, mname, unit, mw, low, local, render, fit, go, open, close, shut, toast, seg, stepper, li, tile, found, craft, mine, lk, calc, sizing, preview, gear, recipesFor, dock, land, norm, slim, idbPut: (u, id) => tx(s => s.put(u, id)), pickItem: pick });
 // ---- Démarrage (appelé par start.js une fois toutes les vues chargées) ----
 App.start = () => {

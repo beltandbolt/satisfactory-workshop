@@ -26,3 +26,16 @@ Aucune compilation. Servir le dossier (`python3 -m http.server`) et ouvrir la pa
 - Positions des ressources : [rockfactory/satisfactory-logistics](https://github.com/rockfactory/satisfactory-logistics), MIT © 2024 Leonardo Ascione, issues de [Hirashi3630/satisfactory_node_heatmap](https://github.com/Hirashi3630/satisfactory_node_heatmap) (MIT)
 
 Projet de fan, sans lien avec Coffee Stain Studios. Aucune image du jeu n'est incluse ; chacun peut importer les siennes dans les réglages.
+
+## Recettes et wiki
+
+`js/wiki.js` compare les recettes à `Template:DocsRecipes.json` de satisfactory.wiki.gg (contenu CC BY-NC-SA 4.0) et propose les différences. Vérification manuelle : `node tests/wiki.test.js DocsRecipes.json`.
+
+## Android (Play Store)
+
+Le dossier `android/` emballe la page dans une app (hors ligne, portrait et paysage, téléphones, tablettes, Chromebooks).
+
+1. Avec Java 17+, Gradle 8.13+ et le SDK Android 36 : `cd android && gradle assembleDebug` donne un APK d'essai dans `app/build/outputs/apk/debug/`.
+2. Pour le Play Store, crée ta clé et garde-la en lieu sûr, hors du dépôt : `keytool -genkeypair -v -keystore cle.jks -alias atelier -keyalg RSA -keysize 4096 -validity 10000`.
+3. Crée `android/key.properties` (ignoré par git) : `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.
+4. `gradle bundleRelease` donne `app/build/outputs/bundle/release/app-release.aab`, à déposer dans la Play Console. Augmente `versionCode` à chaque envoi.

@@ -1,0 +1,25 @@
+plugins { id 'com.android.application' }
+
+// La page web est copiée telle quelle dans l'app, avec sa police : tout marche hors ligne.
+def web = layout.buildDirectory.dir('web')
+def copyWeb = tasks.register('copyWeb', Sync) {
+    from(rootProject.file('..')) { include 'index.html', 'style.css', 'js/**', 'icon-192.png', 'licenses/**'
+        filesMatching('index.html') { filter { l -> l.replaceAll('<link rel="stylesheet" href="https://fonts[^>]*>', '<link rel="stylesheet" href="fonts.css">').replaceAll('<link rel="preconnect"[^>]*>', '') } } }
+    from(rootProject.file('fonts')) { into 'fonts' }
+    from(rootProject.file('fonts.css'))
+    into web
+}
+def keyFile = rootProject.file('key.properties')
+def key = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { key.load(it) }
+
+android {
+    namespace 'com.atelierusine.app'
+    compileSdk 36
+    defaultConfig { applicationId 'com.atelierusine.app'; minSdk 26; targetSdk 36; versionCode 1; versionName '1.0' }
+    signingConfigs { if (keyFile.exists()) release { storeFile rootProject.file(key.storeFile); storePassword key.storePassword; keyAlias key.keyAlias; keyPassword key.keyPassword } }
+    buildTypes { release { minifyEnabled false; if (keyFile.exists()) signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets.main.assets.srcDirs = [web]
+}
+tasks.named('preBuild') { dependsOn copyWeb }

@@ -5,6 +5,7 @@ import json, re, sys
 d = json.load(open(sys.argv[1]))
 key = lambda s: re.sub(r'^(BP_ItemDescriptor|BP_EquipmentDescriptor|Desc_|Recipe_)|_C$', '', s)
 amt = lambda l: {key(x['item']): x['amount'] for x in l}
+FIX = {'Screw': 'Screws', 'Steel Screw': 'Steel Screws', 'Cast Screw': 'Cast Screws', 'Leached Iron ingot': 'Leached Iron Ingot'}  # noms de la version actuelle
 num = lambda v: int(v) if v == int(v) else v
 clean = lambda o: {k: num(v) for k, v in o.items()}
 
@@ -15,7 +16,7 @@ recipes = {}
 for r in mach:
     m = key(r['producedIn'][0])
     p = (r['minPower'] + r['maxPower']) / 2 if r['isVariablePower'] else d['buildings'][r['producedIn'][0]]['metadata']['powerConsumption']
-    recipes[key(r['className'])] = [r['name'].replace('Alternate: ', ''), m, num(r['time']), int(r['alternate'] and key(r['className']) not in MAM), num(p), clean(amt(r['ingredients'])), clean(amt(r['products']))]
+    recipes[key(r['className'])] = [FIX.get(r['name'].replace('Alternate: ', ''), r['name'].replace('Alternate: ', '')), m, num(r['time']), int(r['alternate'] and key(r['className']) not in MAM), num(p), clean(amt(r['ingredients'])), clean(amt(r['products']))]
 
 costs = {}
 for r in d['recipes'].values():
@@ -28,7 +29,7 @@ for i in d['items'].values():
     k = key(i['className'])
     if k in used:
         c = i['fluidColor']
-        items[k] = [i['name'], int(i['liquid']), 0 if i['liquid'] else i['sinkPoints'], num(i['energyValue']), 0 if i['liquid'] else i['stackSize']]
+        items[k] = [FIX.get(i['name'], i['name']), int(i['liquid']), 0 if i['liquid'] else i['sinkPoints'], num(i['energyValue']), 0 if i['liquid'] else i['stackSize']]
 missing = used - set(items)
 if missing: sys.exit(f'items manquants: {missing}')
 

@@ -45,7 +45,8 @@ const phaseGoals = p => { const x = plan(p), z = S.tpl.size, g = {}; if (!x) ret
 // ---- Centrales : par phase, avec ce que le joueur a sous la main ----
 const FUELS = [['Gen_Biofuel', 'Leaves'], ['Gen_Coal', 'Coal'], ['Gen_LiquidFuel', 'LiquidOil'], ['Gen_LiquidTurboFuel', 'LiquidOil'], ['Gen_NuclearFuelRod', 'OreUranium'], ['Gen_RocketFuel', 'LiquidOil'], ['Gen_IonizedFuel', 'LiquidOil']].filter(f => RATE[f[0]]);
 const powerNeed = p => { const x = plan(p); if (!x) return 500; const g = phaseGoals(p), z = S.tpl.size, s = (z ? x.full : x.base).sol; return Math.ceil(once('w' + p + z + S.set.mk + S.tpl.past + JSON.stringify(g), () => App.sizing({ ...s, recipes: Object.fromEntries(Object.entries(s.recipes).map(([k, v]) => [k, v * (z === 2 ? 2 : 1)])), raw: Object.fromEntries(Object.entries(s.raw).map(([k, v]) => [k, v * (z === 2 ? 2 : 1)])) }, g).t.use) * 1.1 / 50) * 50; };
-const baseLack = () => { let u = 0; for (const p of S.plans) if (p.saved) { const t = compute(p, S.set).tot; u += t.use - t.gen; } return u; };
+App.infraMW = () => Object.entries(S.me.inf).reduce((s, [m, n]) => { const r = Object.values(RATE).filter(r => r.gen && r.m === m); return s + (r.length ? n * Math.max(...r.map(x => x.out.Power)) : 0); }, 0);
+const baseLack = () => { let u = -App.infraMW(); for (const p of S.plans) if (p.saved) { const t = compute(p, S.set).tot; u += t.use - t.gen; } return u; };
 const W = () => { const w = S.tpl.w ||= {}; w.p ??= S.prog.phase; w.mode ||= 'mw'; w.mw ||= powerNeed(w.p); w.res ||= w.p ? 'Coal' : 'Leaves'; w.q ||= 240; return w; };
 const powerSolve = (g, w) => once('pw' + g + JSON.stringify([w.p, w.mode, w.mw, w.res, w.q, S.set.mk]), () => { const s = solve({ goals: { Power: w.mode === 'mw' ? w.mw : 1 }, max: w.mode !== 'mw', have: w.mode === 'mw' ? {} : { [w.res]: w.q }, gens: new Set([g]), ...setOf(w.p) }); if (!s.ok || !(s.t > 1e-6) && w.mode !== 'mw') return null; const mwv = w.mode === 'mw' ? w.mw : s.t, r = RATE[g], n = Math.ceil(mwv / r.out.Power - 1e-6), z = App.sizing(s, { Power: mwv }); return { mw: mwv, n, m: r.m, raw: s.raw, use: z.t.use, all: z.n }; });
 function powerUI() {
@@ -104,6 +105,7 @@ const MAIN = ['Research_Caterium_1', 'Research_Caterium_2', 'Research_Caterium_4
 const msIcon = m => m.rec[0] ? icon(Object.keys(RATE[m.rec[0]]?.netOut || {})[0] || 'Power') : m.bld.some(b => /Gen/.test(b)) ? icon('Power') : m.bld[0] && /^(Smelter|Foundry|Constructor|Assembler|Manufacturer|Oil|Packager|Blender|Hadron|Converter|Quantum|Miner|Water|Fracking)/.test(m.bld[0]) ? mach(m.bld[0]) : mach({ ConveyorBelt: 'Belt', TruckStatio: 'truck', Locomotive: 'train', DroneStatio: 'drone' }[m.bld[0]?.replace(/Mk\d$|n$/, '')] || 'Belt');
 const gives = m => [...m.rec.map(r => RATE[r] && esc(name(Object.keys(RATE[r].netOut)[0]))), ...m.bld.map(b => MACH[b] ? esc(mname(b)) : { ConveyorBeltMk: _`Convoyeur`, Pipeline: _`Tuyau` }[b.replace(/(MK|(?<=Mk))\d$/, '')])].filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 4).join(', ');
 App.msOf = p => Object.values(MS).filter(m => (m.rec.length || m.bld.length) && m.kind !== 'r' && PHASES[p].tiers.includes(m.tier) && m.kind === (m.tier ? 'm' : 't'));
+App.msIcon = m => msIcon(m); App.gearUp = () => gearUp();
 App.msBtn = (m, act) => { const on = S.prog.ms.includes(m.id), g = gives(m); return `<button class="ck${on ? ' on' : ''}" data-act="${act}" data-v="${m.id}" aria-pressed="${on}"><span class="pic">${msIcon(m)}</span><span><b>${esc(tr(m.en))}</b>${g ? `<small>${g}</small>` : ''}</span></button>`; };
 const gearUp = () => Object.assign(S.set, gearOf(new Set(S.prog.ms)));
 App.show.progress = () => {
@@ -124,6 +126,7 @@ App.show.progress = () => {
   draw('#progress', head(_`Ma progression`, _`Dis où tu en es : l’app adapte les recettes, l’équipement et la taille des usines.`) + `
   <div class="phs">${PHASES.map((_x, k) => `<button data-act="g-phase" data-v="${k}" class="${k === p ? 'on' : k < p ? 'past' : ''}"><b>${_`Phase ${k + 1}`}</b><small>${tierTxt(k)}</small></button>`).join('')}</div>
   <div class="duo"><div><h2>${_`Ce que j’ai débloqué`} ${inf('mam')}</h2>
+  <button class="li go" data-act="inv"><div><b>${_`Ce que je produis déjà, pièce par pièce`}</b><small>${_`Coche chaque pièce, sa quantité et tes bâtiments`}</small></div><em>›</em></button>
   ${sw('limit', G.limit, _`Limiter l’app à ce que j’ai débloqué`, _`Les calculs n’utilisent que les recettes cochées ici`)}
   ${PHASES[p].tiers.map(t => { const l = M.filter(m => m.kind === (t ? 'm' : 't') && m.tier === t); return !l.length ? '' : `<h3>${t ? _`Palier ${t}` : _`Démarrage du HUB`}</h3>${box(l)}`; }).join('')}
   ${p ? grp('old', _`Paliers précédents`, M.filter(m => m.kind !== 'r' && m.tier < PHASES[p].tiers[0])) : ''}${grp('mam', _`Recherches du M.A.M.`, M.filter(m => m.kind === 'r'))}
@@ -183,6 +186,7 @@ App.show.transport = () => {
 };
 Object.assign(A, { 'r-by': d => { S.tr.by = d.v; re(); }, 'r-item': () => App.pickItem(_`Que veux-tu transporter ?`, Object.keys(META), i => { S.tr.item = i; App.shut(); re(); }), 'r-map': () => { App.go('map'); A['m-measure'](); } });
 App.field = (i, v) => {
+  if (/^i[qb]-/.test(i.id)) { const k = i.id.slice(3), o = i.id[1] === 'q' ? S.me.qty : S.me.inf; if (v > 0) o[k] = Math.min(1e6, i.id[1] === 'q' ? v : Math.round(v)); else delete o[k]; local(); App.invSum(); return true; }
   if (!/^(x|pw)-/.test(i.id) || i.id === 'x-all') return false; if (!(v > 0)) { App.show[S.view](); return true; }
   if (i.id === 'pw-mw') S.tpl.w.mw = Math.min(1e6, v); if (i.id === 'pw-q') S.tpl.w.q = Math.min(1e5, v); if (i.id === 'x-h') S.prog.hours[S.prog.phase] = Math.min(500, v); if (i.id === 'x-rate') S.tr.rate = v; if (i.id === 'x-rt') S.tr.rt = v; if (i.id === 'x-m') S.tr.m = v; if (i.id === 'x-clk') S.map.clock = Math.min(250, v);
   re(); return true;
