@@ -1,4 +1,4 @@
-// Souris (ordinateur) : la case survolée réagit, ses voisines et ses connexions aussi, avec un petit clic mat. Rien au toucher.
+// Souris (ordinateur) : la case survolée réagit, et dans le plan les bâtiments qui y sont connectés, avec un petit clic mat. Rien au toucher.
 (() => {
   const { S } = App; let ctx, last = null, at = 0;
   // Un petit « clic » mat, façon bouton de cassette : une bouffée de bruit filtrée et un très court coup sourd. Aucune note tenue.

@@ -877,8 +877,8 @@ button.stb::after{content:"";position:absolute;inset:-8px -4px}
 
 /* ---- Survol à la souris ---- */
 @media(hover:hover) and (pointer:fine){
-.tile i,.qks button,.bt,.cta,.uc,.ck,.iv,.li,#nav button svg,#nav button .pic,.node{transition:scale .13s ease-out,translate .13s ease-out,box-shadow .13s,filter .13s}.tile:hover i{scale:1.14;translate:0 -3px;filter:brightness(1.06)}.tile:hover+.tile i,.tile:has(+.tile:hover) i{scale:1.06}
-.qks button:hover,.uc:hover,.li:hover,.ck:hover,.iv:hover{translate:0 -3px;filter:brightness(1.04);box-shadow:0 5px 12px #0002}.qks button:hover+button,.qks button:has(+button:hover){translate:0 -1px}
+.tile i,.qks button,.bt,.cta,.uc,.ck,.iv,.li,#nav button svg,#nav button .pic,.node{transition:scale .13s ease-out,translate .13s ease-out,box-shadow .13s,filter .13s}.tile:hover i{scale:1.14;translate:0 -3px;filter:brightness(1.06)}
+.qks button:hover,.uc:hover,.li:hover,.ck:hover,.iv:hover{translate:0 -3px;filter:brightness(1.04);box-shadow:0 5px 12px #0002}
 .bt:hover,.cta:hover{translate:0 -2px;filter:brightness(1.05)}
 #nav button:hover svg{scale:1.18}
 .node:hover{scale:1.045;z-index:4;filter:brightness(1.07)}.node.nb0{scale:1.02;filter:brightness(1.05);outline:4px solid #ffffffa0;outline-offset:2px}.node.sel.nb0{outline-color:#fff}.mov .node{transition:none}
@@ -1139,3 +1139,17 @@ body:has(#auto.mid:not([hidden])) #go{display:none}
 [data-theme=dark] .have .pk{background:var(--plate);padding:4px}[data-theme=dark] .have .pk .ic{filter:none}
 [data-theme=dark] .nw .op .on::after{background-color:var(--or);filter:none}
 [data-theme=dark] :is(.key .k1::before,.br .k1){background:#aeb3bd}
+
+/* survol : tout ce qui se clique réagit. Les petites cases grossissent comme les minerais, les larges se soulèvent, les longues lignes s'éclairent. */
+@media(hover:hover) and (pointer:fine){
+:is(#cats,#side,#glob,#helpb,.tabs,.cxn,.flt,.cxc,.seg,.st,.qk) button,:is(#plan,#stats,#acts) button,#go,#keep,#fold,#leg header button,:is(#mnorth,#mall,#min,#mout),.x,.inf,.pk,.chip,.hd>button.pic,.hb header button,.tip2,.cpn,.gb,.tip,.op button,:is(#insp .in,#insp .out),.fld button,.sw,.lg>button,.bx>header,button.wk,a.wk,.lk{transition:scale .13s ease-out,translate .13s ease-out,box-shadow .13s,filter .13s,background-color .13s}
+#cats button:hover{scale:1.13;translate:0 -2px;filter:brightness(1.18);z-index:2}#cats button.on:hover{filter:none}
+:is(#side,#glob,#helpb,.cxn,.qk) button:hover,:is(#plan,#stats) button:hover,button:is(#sndb,#themeb,#helpb,#burstb,#mnorth,#mall,#min,#mout):hover{scale:1.07;filter:brightness(1.14)}
+:is(.tabs,.flt,.cxc) button:hover,#go:hover,#keep:hover,.gb:hover,.op button:hover,.tip2:hover,.cpn:hover,.tip:hover{translate:0 -2px;filter:brightness(1.07)}
+.hb header button:hover,button.x:hover,button.inf:hover,.pk:hover,.hd>button.pic:hover,button.chip:hover,.st button:hover{scale:1.12;filter:brightness(1.12)}
+.seg button:not(.on):hover{background:color-mix(in srgb,var(--or) 28%,transparent)}.seg button.on:hover{filter:brightness(1.08)}
+:is(.bx>header,header):has(>.bx):hover,button.bx:hover,button.sw:hover,.lg>button:first-child:hover,#leg header>button:not(.x):hover,#fold:hover,#insp .fld button:hover{background-color:color-mix(in srgb,var(--or) 16%,transparent);border-radius:10px}
+button.wk:hover,a.wk:hover,button.lk:hover{filter:brightness(1.1);text-decoration-thickness:2.5px;text-underline-offset:3px;scale:1.03}
+#hello header button:hover,#plan button:hover,button[data-act=plans]:hover{scale:1.07;filter:brightness(1.12)}
+button:is([data-act=bx],[data-act=in],[data-act=out]):hover,.io>button:hover{background-color:color-mix(in srgb,var(--or) 16%,transparent)!important;border-radius:10px}
+}
