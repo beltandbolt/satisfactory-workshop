@@ -17,7 +17,7 @@ function back(s) {
   if (s.hi >= 0 && $('#hello').hidden) return go(() => App.helloAt(s.hi)); if (!$('#hello').hidden) return;
   if (s.v && s.v !== S.view && App.show[s.v]) go(() => App.go(s.v)); if (s.map) go(() => App.mapAt(s.map));
   if (s.p === E.P.id) go(() => { if (s.sel && E.C.N[s.sel]) App.pickNode(s.sel); else if (s.l && E.P.man) { const l = E.P.links.find(l => l.id === s.l); if (l) MAN.pick(l); } if (s.m && E.P.man) MAN.back(s.m); if (same && s.cam) { [E.V.x, E.V.y, E.V.s] = s.cam; E.view(); App.held = true; } });
-  if (s.op && s.p === E.P.id && (s.op.a !== 'man' || E.P.man) && $('#tour').hidden) go(() => { A[s.op.a](s.op.d, document.createElement('button')); op = s.op; was = App.sheetName(); for (const [id, v] of s.inp || []) { const i = document.getElementById(id); if (i && i.value !== v) { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } } });
+  if (s.op && s.p === E.P.id && (s.op.a !== 'man' || E.P.man) && $('#tour').hidden) go(() => { s.op.id === 'calc' ? App.setCalc({}) : A[s.op.a](s.op.d, document.createElement('button')); /* le calculateur garde ses réglages : rejouer le modèle qui l'a ouvert les effacerait */ op = s.op; was = App.sheetName(); for (const [id, v] of s.inp || []) { const i = document.getElementById(id); if (i && i.value !== v) { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } } });
   const put = () => { for (const q in s.sc || {}) { const e = $(q); if (e) e.scrollTop = s.sc[q]; } }; put(); setTimeout(put, 250); if (s.f) document.getElementById(s.f)?.focus({ preventScroll: true });
 }
 App.resume = () => {

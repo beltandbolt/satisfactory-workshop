@@ -100,7 +100,7 @@ function wake() {
 const melt = p => { if (!lot(p)) return fold(p); const to = {}; p.nodes.forEach(n => { if (n.g) to[n.id] = n.g; }); Object.assign(p, shrink(p)); return to; }; // replie tout
 const lay = p => lot(p) ? Object.assign(p, shrink(p, true)) : tidy(p); // range tout ; une usine géante se range en se redéployant
 // Au-delà, l'app prévient avant d'éclater : ce que l'appareil supporte sans ralentir.
-const MOST_ = 4e4, heavy = () => (navigator.deviceMemory || 8) < 4 || matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 600 ? 5000 : 12000;
+const MOST_ = 4e4, /* limite absolue : un débit de 1e9 figerait la page */ heavy = () => (navigator.deviceMemory || 8) < 4 || matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 600 ? 5000 : 12000;
 // Après chaque geste, les groupes éclatés sont redéployés : une machine de plus = un dessin de plus.
 const MAXX = LOT, form = p => [p.nodes.length, p.links.length, !!p.h, !!p.x, !!p.eq].join();
 function spread(p, was) { // was : { k, f } structure d'une usine géante avant le geste
@@ -108,7 +108,7 @@ function spread(p, was) { // was : { k, f } structure d'une usine géante avant 
   const mk = S.set.mk, m = drawn(p, mk);
   if (m > LOT && (shutUp(p) || p.nodes.some(n => n.g))) {
     if (was && was.f === form(p) && !shutUp(p)) return;
-    if (m > MOST_ || !was && m > heavy() && !spread.ok) { if (p.nodes.some(n => n.g || n.ps)) { fold(p); tidy(p); } p.x = false; p.nodes.forEach(n => { delete n.ps; delete n.x1; }); toast(_`${nf(m)} machines : une icône par étape est conservée.`, ['burst', _`Tout éclater`]); return; }
+    if (m > MOST_ || !was && m > heavy() && !spread.ok) { if (p.nodes.some(n => n.g || n.ps)) { fold(p); tidy(p); } p.x = false; p.nodes.forEach(n => { delete n.ps; delete n.x1; }); toast(_`${nf(m)} machines : une icône par étape est conservée.`, m > MOST_ ? undefined : ['burst', _`Tout éclater`]); return; }
     Object.assign(p, shrink(p)); expand(p, mk, !!was && was.k === sig(p, p)); fresh.clear(); return;
   }
   const had = new Set(p.nodes.map(n => n.id)), r = unfold(p, mk); if (!r) return; if (r === 'tidy') tidy(p); p.nodes.forEach(n => had.has(n.id) || fresh.add(n.id));
@@ -762,10 +762,11 @@ const A = {
   // v : '1' tout éclater, '0' tout regrouper, rien : l'inverse de ce qui est affiché
   burst: (d = {}, _b, then) => {
     if (P.man || !P.nodes.length) return; const on = d.v ? d.v === '1' : !burst_(), n = real(P); if (S.view !== 'build') go('build');
+    if (on && n > MOST_) { shut(); return toast(_`${nf(n)} machines : une icône par étape est conservée.`); } // aucun appareil ne tiendrait
     if (on && n > heavy() && !d.ok) return open(_`Tout éclater ?`, `<p>${_`${nf(n)} machines à dessiner. Sur cet appareil, chaque changement peut prendre plusieurs secondes.`}</p>`, `<button class="bt" data-act="shut">${_`Garder les groupes`}</button><button class="cta" data-act="burst" data-v="1" data-ok="1">${_`Tout éclater`}</button>`, 'burst');
     if (d.ok) shut(); $('#toast').classList.remove('on');
     BIG.wait(on ? n : 0, () => {
-      spread.ok = 1; act(() => { if (on) { P.x = true; P.nodes.forEach(n => delete n.x0); } else { fold(P); P.x = false; P.nodes.forEach(n => { delete n.x1; delete n.x0; delete n.ps; }); tidy(P); } }); spread.ok = 0;
+      spread.ok = 1; try { act(() => { if (on) { P.x = true; P.nodes.forEach(n => delete n.x0); } else { fold(P); P.x = false; P.nodes.forEach(n => { delete n.x1; delete n.x0; delete n.ps; }); tidy(P); } }); } finally { spread.ok = 0; }
       S.set.x = on; local(); fit(); toast(!on ? _`Une icône par étape, avec le nombre de machines` : P.nodes.length > LOT ? _`${nf(n)} machines dessinées. Approchez-vous pour les détails.` : _`Chaque machine est maintenant dessinée et branchée`); then?.();
     });
   },

@@ -137,7 +137,7 @@ App.show.progress = () => {
     <p class="nt">${_`Limite choisie : on prévoit une seule phase d’avance, et seulement les pièces que tu sais déjà fabriquer. Le reste devient une réserve sur tes filons.`}</p>
 `)}
     ${bx('use', '7', _`Combien produire de chaque pièce`, _`Touche une pièce pour bâtir sa ligne`, `<p class="nt">${_`Débit total de la phase, réserve comprise.`}</p>
-    <div class="mini tap">${Object.keys(x.full.use).map(i => [i, App.fit(p, i)]).filter(([i, q]) => !(i in RAW) && i !== 'Power' && q > .05 && !NATURE.includes(i)).sort((a, b) => closed(a[0]) - closed(b[0]) || b[1] - a[1]).map(([i, q]) => `<button data-act="t-line" data-i="${i}" data-q="${plain(q)}" class="${lkc('i:' + i)}"${lka('i:' + i)}>${icon(i)}<span><b>${nf(q)}${unit(i)}</b> ${esc(name(i))}</span></button>`).join('')}</div>`)}`;
+    <div class="mini tap">${Object.keys(x.full.use).map(i => [i, App.fit(p, i)]).filter(([i, q]) => !(i in RAW) && i !== 'Power' && q > .05 && !NATURE.includes(i)).sort((a, b) => closed(a[0]) - closed(b[0]) || b[1] - a[1]).map(([i, q]) => `<button data-act="t-line" data-i="${i}" data-q="${q}" class="${lkc('i:' + i)}"${lka('i:' + i)}>${icon(i)}<span><b>${nf(q)}${unit(i)}</b> ${esc(name(i))}</span></button>`).join('')}</div>`)}`;
   }
   const own = Object.keys(S.me.own), cur = M.filter(m => m.kind !== 'r' && PHASES[p].tiers.includes(m.tier)), nx = App.next?.(), aft = App.after?.(), fac = App.byDone?.() || {}, all_ = [...new Set([...own, ...Object.keys(fac)])], goal = App.goals();
   const tile = (k, v, b) => `<div><small>${k}</small><b>${v}</b>${b || ''}</div>`;

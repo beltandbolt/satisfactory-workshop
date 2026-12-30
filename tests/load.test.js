@@ -10,4 +10,6 @@ const pics = new Function(R('js/pics.js') + ';return GAMEPICS')(); for (const k 
   new Function('self', 'caches', 'clients', 'location', 'importScripts', 'GAMEPICS', 'fetch', 'setTimeout', sw)(self, caches, { claim() {} }, { origin: 'https://a.b' }, () => {}, pics, async () => ({ ok: true, status: 200, clone() {} }), () => {});
   const seen = u => { let n = 0; on.fetch({ request: { url: u, method: 'GET', mode: 'cors' }, respondWith: p => { n++; p.catch?.(() => {}); }, waitUntil() {} }); return n; };
   if (seen('https://satisfactory.wiki.gg/api.php?x')) bad.push('sw.js garde les réponses du wiki'); if (!seen('https://a.b/js/app.js')) bad.push('sw.js ignore les fichiers de l’app'); let p; on.activate({ waitUntil: x => p = x }); p.then(() => { if (gone.join() !== 'atelier-1') { console.log('sw.js supprime les copies d’une autre app :', gone); process.exit(1); } }); }
+// Un chiffre mis en forme (virgule, espace) ne se relit pas : jamais dans une donnée de bouton.
+for (const f of L) if (/data-[a-z]+="\$\{(plain|nf)\(/.test(R(f))) bad.push('nombre mis en forme dans une donnée de bouton : ' + f);
 if (bad.length) { console.log(bad.join('\n')); process.exit(1); } console.log('OK', L.length, 'fichiers');
