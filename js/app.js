@@ -81,7 +81,7 @@ const mkPlan = n => ({ id: uid(), gm: S.game, saved: false, ph: S.prog.phase, na
 const NEW = () => tr('Nouvelle usine');
 const pnm = n => ['Nouvelle usine', ...[EN, ES, PT, DE, RU, ZH].map(D => D['Nouvelle usine'])].includes(n) ? NEW() : n; // une usine jamais nommée suit la langue
 function openPlan(p, later) { if (P && P !== p) { rest(); asleep = null; } P = p; if (!p.man && !p.eq && !p.rt && p.links.length && drawn(p, S.set.mk) <= LOT) tidy(p); // plans d'avant les manifolds
-  S.cur = p.id; sel = MAN.selL = MAN.pend = null; undo = []; redo = []; rev++; local(); if (!later) { wake(); render(); fit(); } } // later : la vue qui s'ouvre juste après dessine elle-même
+  S.cur = p.id; MAN.clear(); sel = MAN.selL = null; undo = []; redo = []; rev++; local(); if (!later) { wake(); render(); fit(); } } // later : la vue qui s'ouvre juste après dessine elle-même
 // Une usine géante n'est gardée que par groupes dans l'historique et sur l'appareil (voir model.js).
 let snapC = null;
 const snap = () => { snapC = lot(P) ? shrink(P) : null; const { nodes, links } = snapC || P; return JSON.stringify([nodes, links, !!P.man, !!P.h, !!P.x, !!P.eq, snapC ? null : P.rt || []]); };
@@ -237,7 +237,7 @@ function burstB() { // bouton de la barre : tout éclater ou tout regrouper
 }
 function render(same) {
   const giant = !P.man && P.nodes.length > LOT, key = P.id + '|' + rev + '|' + S.set.mk; if (giant) fresh.clear(); const born = fresh.size; if (born) { const u = P.nodes.map(n => P.h ? n.x * 3 + n.y : n.y * 3 + n.x), lo = Math.min(...u); grow = born > 3 && lo >= 0 ? 1100 / Math.max(1, Math.max(...u)) : 0; }
-  if (!giant || !C || C.key !== key && !same) C = compute(P, S.set); C.key = key; if (sel && !C.N[sel]) sel = null;
+  if (!giant || !C || C.key !== key && !same) C = compute(P, S.set); C.key = key; if (sel && !C.N[sel]) sel = null; if (!P.man) MAN.clear();
   if (giant) BIG.draw(); else { BIG.off(); $('#nodes').innerHTML = P.nodes.map(nodeHtml).join(''); drawLinks(); if (!P.man && machines(P, S.set.mk) > LOT) BIG.warm(); } fresh.clear(); if (born > 3) { world.classList.remove('grow'); void world.offsetWidth; world.classList.add('grow'); }
   $('#pname').textContent = pnm(P.name); $('#gn').textContent = S.games.length > 1 ? gname() : ''; world.classList.toggle('xx', P.nodes.some(n => n.g)); auto();
   const net = C.tot.gen - C.tot.use, e = C.issues.length;

@@ -360,6 +360,8 @@ const bars = () => {
   const on = f && !h && !w?.p && E.sel === f.to && node(f.to) && f.J.every(j => node(j.a) && node(j.b)); if (f && !on) MAN.offer = null; o.hidden = !on; if (on) { const j = f.J[f.k], fl = fluid(j.i); o.innerHTML = `<p>${_`Relier ${who(node(j.a))} à ${who(node(j.b))}`}</p>${f.J.length > 1 ? `<div class="rp">${f.J.map((x, k) => `<button data-act="m-of" data-v="${k}" class="${k === f.k ? 'on' : ''}">${icon(x.i)}<span>${esc(name(x.i))}</span></button>`).join('')}</div>` : ''}<div class="seg">${mks('m-join', fl, lay(fl))}</div>`; }
   MAN.onView();
 }
+// Autre usine, ou retour en automatique : on ne tient plus rien.
+MAN.clear = () => { if (!MAN.hand && !MAN.pend && !MAN.offer) return; MAN.hand = MAN.pend = MAN.offer = MAN.at2 = null; wipe(); bars(); };
 let seat = 0; MAN.onView = () => { seat ||= requestAnimationFrame(setBars); }; // une fois par image, quand la fiche a fini de s'ouvrir ou de se fermer
 const setBars = () => {
   seat = 0;
