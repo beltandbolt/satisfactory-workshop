@@ -802,7 +802,7 @@ if (!S.plans.length) { const p = mkPlan(NEW()); p.h = land(); p.x = S.set.x; p.d
 const v0 = S.view; S.view = document.body.dataset.view = 'build';
 openPlan(S.plans.find(p => p.id === S.cur) || S.plans[0]); STORE.report();
 go(App.show[v0] && v0 !== 'transport' ? v0 : 'build'); App.hello();
-document.fonts?.ready.then(() => fit());
+document.fonts?.ready.then(() => App.held || fit()); // vue retrouvée après un rechargement : on n'y touche pas
 idb().then(d => { const r = d.transaction('p').objectStore('p').openCursor(); r.onsuccess = () => { const c = r.result; if (c) { if (c.key === 'map:bg') App.mapBg?.(c.value); else if (c.value) PICS[c.key] = c.value; c.continue(); } else if (Object.keys(PICS).length) refresh(); }; }).catch(() => {});
 // Copie dans le nuage quand la page est servie par claude.ai : chaque usine est un document privé.
 (async () => {

@@ -213,6 +213,7 @@ Object.assign(A, {
 const newPlan = () => { const e = S.plans.find(p => !p.nodes.length); if (e) App.openPlan(e); else A['p-new'](); };
 App.phOf = p => S.prog.cre ? phaseOf(goalOf(p)) : S.prog.phase;
 App.reset = () => { App.fixMam(); App.fixLim(); told = false; mark_ = null; edit = false; fitted = false; pick = ''; $('#base').innerHTML = ''; App.resetMap?.(); };
+App.helloAt = v => { if (v === undefined) return root.hidden ? -1 : step; step = Math.min(4, v); hello(); };
 App.hello = () => { if (!root.hidden) hello(); else if (!me.done) { step = me.step || 0; hello(); } else if (me.tour && !T) resume(); else if (me.tut !== 2 && !S.tutSeen) { S.tutSeen = 1; local(); tutSheet(true); } };
 
 // ---- Tutoriel : par parties, sur les vrais boutons ----

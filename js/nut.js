@@ -1,6 +1,5 @@
 // But « écrou d'or » : tous les filons de la planète au broyeur. La première partie est du calcul pur, sans DOM.
 // Une statue de l'écrou d'or coûte 1000 coupons (données du jeu, confirmées par les wikis).
-const NUTC = 1000;
 // Points du n-ième coupon (depuis la 1.0) : 500 pour les trois premiers, puis 250 × (⌈n/3⌉ − 1)² + 1000, plafonné au 2998e.
 const couponAt = n => n <= 3 ? 500 : 250 * Math.min(999, Math.ceil(n / 3) - 1) ** 2 + 1000;
 // Total exact des n premiers coupons, puis de k coupons après les `had` premiers.
@@ -87,9 +86,8 @@ const svg = (d, c = 'ic') => `<svg class="${c}" viewBox="0 0 24 24" fill="none" 
 const NUTICON = 'M9 1.800h6l3 5.200-3 5.200H9L6 7zM12 4.900a2.100 2.100 0 1 0 0 4.200 2.100 2.100 0 0 0 0-4.200zM12 12.200v3.300M8.500 15.500h7l1.500 3.700H7zM4 19.200h16v3H4z', COUPON = 'M3 6h18v3.700a2.300 2.300 0 0 0 0 4.600V18H3v-3.700a2.300 2.300 0 0 0 0-4.600zM14.500 6v2M14.500 11v2M14.500 16v2';
 const memo = new Map(), once = (k, f) => { if (!memo.has(k)) { if (memo.size > 60) memo.clear(); memo.set(k, f()); } return memo.get(k); };
 const hoursOf = () => PHASES.map((x, k) => S.prog.hours[k] || x.hours), key = p => p + JSON.stringify(hoursOf()) + App.msKey();
-const saved = () => S.plans.filter(p => p.saved && p.nodes.length), had = () => me.nut || 0, held = () => Math.min(had(), me.nutk || 0), goalN = () => me.nutn || 10;
+const saved = () => S.plans.filter(p => p.saved && p.nodes.length), had = () => me.nut || 0;
 // Points à gagner avant la n-ième statue, coupons en poche déduits
-const toStatue = n => couponSum(had(), Math.max(0, n * NUTC - held()));
 
 // ---- L'usine équilibrée ----
 // Recette de base partout, comme pour les autres buts : une recette de disque dur se choisit usine par usine.
@@ -102,7 +100,7 @@ const round = (i, q) => { const one = whole(i, 1e-3); return q / one > 10 ? Math
 // Une seule usine : au plus 260 machines, pour que l'app puisse encore les dessiner une par une
 const split = (i, t, m) => { const n = Math.ceil(t * m / 260 - 1e-6); return n < 2 ? t : Math.min(t, whole(i, t / n)); };
 const pct = x => x > 0 && x < .001 ? '< ' + nf(.1) + ' %' : nf(Math.round(x * 1000) / 10) + ' %', big = q => q >= 1e6 ? _`${nf(q / 1e6)} millions de` : nf(Math.round(q));
-const hrs = h => h < 1 ? _`${nf(Math.max(1, Math.round(h * 60)))} min` : h < 100 ? _`${nf(Math.round(h * 10) / 10)} h` : _`${nf(Math.round(h))} h`, yrs = h => h > 8760 ? ` <small class="yr">(${_`${nf(Math.round(h / 876) / 10)} ans`})</small>` : '';
+const hrs = h => h < 1 ? _`${nf(Math.max(1, Math.round(h * 60)))} min` : h < 100 ? _`${nf(Math.round(h * 10) / 10)} h` : _`${nf(Math.round(h))} h`;
 const N = App.nut = {
   icon: NUTICON, plan, ph, on: () => S.tpl.size === 3 && !!plan(ph()),
   // Tout ce que la planète doit sortir de cette pièce, arrondi à la machine, sans dépasser les filons
@@ -117,7 +115,7 @@ const N = App.nut = {
     const P = plan(p); if (!P) return ''; const t = raw ? round(i, P.net[i] || 0) : N.total(p, i), q = raw ? N.line(p, i) : N.rate(p, i), n = Math.ceil(t / q - 1e-6), u = raw || P.cost[i] || {}; let b = null; for (const r in u) if (P.cap[r]) { const x = u[r] * (raw ? 1 : q) / P.cap[r]; if (!b || x > b[1]) b = [r, x]; }
     return [n > 1 ? raw ? _`${n} usines comme celle-ci` : _`Usine ${Math.min(n, Math.floor(had / q + .01) + 1)} sur ${n}` : '', !(b && b[1] > 5e-4) ? '' : raw ? _`${esc(name(b[0]))} : ${pct(b[1])} de la planète` : _`${pct(b[1])} de la planète`].filter(Boolean).join(raw ? ' · ' : '<br>');
   },
-  proof: (i, need) => { const p = ph(), P = plan(p); if (!P) return ''; const q = N.total(p, i); return `${nf(q)}${unit(i)} ${_`: la planète entière, ${nf(q / need)} fois le besoin`}<small>${goalN() < 2 ? _`${big(P.points)} points/min : première statue après ${hrs(toStatue(1) / P.points / 60)}` : _`${big(P.points)} points/min : première statue après ${hrs(toStatue(1) / P.points / 60)}, vos ${goalN()} statues après ${hrs(toStatue(goalN()) / P.points / 60)}`}</small>`; },
+  proof: (i, need) => { const p = ph(), P = plan(p); if (!P) return ''; const q = N.total(p, i); return `${nf(q)}${unit(i)} ${_`: la planète entière, ${nf(q / need)} fois le besoin`}<small>${_`${big(P.points)} points/min au broyeur`}</small>`; },
 };
 // Une pièce finie : livrée, ou envoyée au broyeur parce qu'aucune autre usine n'en a besoin
 N.end = n => n.k === 'out' || n.k === 'sink' && !!n.main;
@@ -149,68 +147,40 @@ const cnt = n => (LANG === 'fr' ? n < 2 : n === 1) ? _`${nf(n)} coupon` : _`${nf
 // Ce qu'il faut faire tant que rien n'est broyé
 const zero = T => !opened() ? _`Le broyeur A.W.E.S.O.M.E. se débloque au palier 2, avec le jalon « ${esc(tr('Resource Sink Bonus Program'))} ».` : T.loose > 0 ? _`Vos usines livrent des pièces que personne n’attend. Reliées à un broyeur, elles rapporteraient ${nf(Math.round(T.loose))} points/min.` : _`Reliez un surplus de pièces à un broyeur A.W.E.S.O.M.E. : chaque pièce rapporte des points, et les points deviennent des coupons.`;
 N.coup = () => {
-  const T = tally(), r = T.done || T.all; return `<button class="cpn" data-act="coup">${svg(COUPON)}<span><small>${_`Coupons A.W.E.S.O.M.E.`}</small>${r ? `<b>${cnt(after(r, 10))}</b><span>${T.done ? _`en 10 h de production, à ${nf(Math.round(T.done))} points/min` : _`en 10 h, une fois vos projets bâtis (${nf(Math.round(T.all))} points/min)`}</span>${T.done && T.all > T.done * 1.001 ? `<span class="pl">${_`Avec vos projets : ${cnt(after(T.all, 10))}`}</span>` : ''}` : `<b>${cnt(0)}</b><span>${zero(T)}</span>`}</span><em>${_`Détail et graphique`} ›</em></button>`;
+  const T = tally(), r = T.done || T.all; return `<button class="cpn" data-act="coup">${svg(COUPON)}<span><small>${_`Coupons A.W.E.S.O.M.E.`}</small>${r ? `<b>${cnt(after(r, 10))}</b><span>${T.done ? _`en 10 h de production, à ${nf(Math.round(T.done))} points/min` : _`en 10 h, une fois vos projets bâtis (${nf(Math.round(T.all))} points/min)`}</span>${T.done && T.all > T.done * 1.001 ? `<span class="pl">${_`Avec vos projets : ${cnt(after(T.all, 10))}`}</span>` : ''}` : `<b>${cnt(0)}</b><span>${zero(T)}</span>`}</span><em>${_`Détail`} ›</em></button>`;
 };
 N.tile = () => { const T = tally(), r = T.done || T.all; return `<button data-act="coup" class="cpt"><small>${_`Coupons A.W.E.S.O.M.E.`}</small><b>${svg(COUPON)}${nf(r ? after(r, 10) : 0)}</b><small>${r ? T.done ? _`en 10 h de production` : _`en 10 h, projets bâtis` : opened() ? _`Aucun broyeur relié` : _`Broyeur : palier 2`}</small></button>`; };
 
-// Courbes : une couleur et un repère par entité, jamais selon le rang.
-const curves = T => { const P = me.goal === 'nut' && plan(ph()); return [['s1', _`Usines terminées`, T.done], ['s2', _`Avec vos projets`, T.all > T.done * 1.001 ? T.all : 0], ['s3', _`Planète entière`, P ? P.points : 0]].filter(c => c[2] > 0).map(([k, t, r]) => ({ k, t, r, at: n => couponSum(had(), n - had()) / r / 60, n: h => had() + couponsFor(had(), r * h * 60) })); };
-const MK = { s1: (x, y) => `<circle cx="${x}" cy="${y}" r="5"/>`, s2: (x, y) => `<path d="M${x - 5} ${y - 5}h10v10h-10z"/>`, s3: (x, y) => `<path d="M${x} ${y - 6.5}l6.500 6.500-6.500 6.500-6.500-6.500z"/>` };
-let span = null; const spanOf = () => span ?? (me.goal === 'nut' ? '' : '100'), spans = () => [['', _`${goalN()} statues`], ['10', '10 h'], ['100', '100 h'], ['1000', _`${nf(1000)} h`]];
-const nice = (max, n) => { const r = max / n, e = 10 ** Math.floor(Math.log10(r)), s = [1, 2, 2.5, 5, 10].map(k => k * e).find(k => k >= r); return Array.from({ length: Math.floor(max / s + 1e-9) + 1 }, (_x, k) => k * s); };
-const short = v => v >= 1e6 ? nf(v / 1e6) + ' M' : v >= 1e4 ? nf(v / 1e3) + ' k' : nf(v);
-// Rang de coupon de la k-ième statue
-const rank = k => had() - held() + k * NUTC;
-function draw() {
-  const el = $('#cgr'); if (!el) return; const C = curves(tally()), W = Math.max(280, el.clientWidth), H = innerHeight < 520 ? 200 : W < 520 ? 250 : 310, best = C.reduce((a, c) => c.r > a.r ? c : a), X = spanOf() ? +spanOf() : Math.max(best.at(rank(goalN())) * 1.03, .1);
-  const Y = Math.max(1, ...C.map(c => c.n(X))) * 1.1, y0 = had(), l = 46, r = 14, t = 26, b = 34, x = h => l + (W - l - r) * h / X, y = n => t + (H - t - b) * (1 - (n - y0) / (Y - y0 || 1)), f1 = v => Math.round(v * 10) / 10;
-  const paths = C.map(c => { const end = c.n(X), m = Math.min(220, end - y0), P = [[0, y0]]; for (let k = 1; k <= m; k++) { const n = y0 + Math.round((end - y0) * k / m); if (m < 40) P.push([c.at(n), n - 1]); P.push([c.at(n), n]); } if (end > y0) P.push([X, m < 40 ? end : end + (X - c.at(end)) / (c.at(end + 1) - c.at(end) || 1)]); else P.push([X, end]); return `<path class="ln ${c.k}" d="M${P.map(([h, n]) => f1(x(h)) + ' ' + f1(y(n))).join('L')}"/>`; }).join('');
-  // statues : une icône à chaque multiple du prix, éclaircies si elles se touchent
-  hits = []; let glyph = ''; const put = [], near = (px, py, d) => put.some(q => Math.abs(q[0] - px) < d && Math.abs(q[1] - py) < 26); for (const c of [...C].reverse()) { const last = Math.floor((c.n(X) - rank(0)) / NUTC); for (let k = Math.max(1, Math.ceil((y0 - rank(0) + 1) / NUTC)); k <= Math.min(last, spanOf() ? 500 : goalN()); k++) { const h = c.at(rank(k)), px = x(h), py = y(rank(k)); hits.push({ c, k, h, px, py }); if (near(px, py, 15)) { glyph += `<circle class="dt ${c.k}" cx="${f1(px)}" cy="${f1(py)}" r="2"/>`; continue; } const lab = !near(px, py, 24); put.push([px, py]); glyph += `<g class="st0 ${c.k}" transform="translate(${f1(px - 9)} ${f1(py - 20)}) scale(.75)"><path class="bg" d="M4 0h16v24H4z"/><path d="${NUTICON}"/></g>${lab ? `<text class="no" x="${f1(px)}" y="${f1(py - 23)}">${k}</text>` : ''}`; } }
-  const first = rank(1), ref = first < Y && first > y0 ? [`<path class="rf" d="M${l} ${f1(y(first))}H${W - r}"/>`, `<text class="rt" x="${W - r - 14}" y="${f1(y(first)) + (y(first) < 40 ? 15 : -6)}">${_`1re statue : ${nf(NUTC - held())} coupons`}</text>`] : ['', ''];
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" tabindex="0" role="img" aria-label="${_`Coupons obtenus selon les heures de production. Mêmes chiffres dans les tableaux ci-dessous.`}">${nice(Y, 4).filter(v => v >= y0).map(v => `<path class="gd" d="M${l} ${f1(y(v))}H${W - r}"/><text x="${l - 7}" y="${f1(y(v)) + 4}" text-anchor="end">${short(v)}</text>`).join('')}${nice(X, W < 520 ? 4 : 7).map(v => `<text x="${f1(x(v))}" y="${H - 14}" text-anchor="${x(v) > W - 30 ? 'end' : 'middle'}">${short(v)}</text>`).join('')}<text x="${l - 40}" y="13">${_`Coupons obtenus`}</text><text x="${W - r}" y="${H - 1}" text-anchor="end">${_`Heures de production`}</text>${ref[0]}${paths}${glyph}${ref[1]}${C.map(c => `<g class="mk ${c.k}">${MK[c.k](f1(x(X)) - 5, f1(y(c.n(X))))}</g>`).join('')}<path class="cx" d="" /></svg><div class="ctt" hidden></div>`;
-  // lecture au doigt, à la souris ou aux flèches
-  const s = el.firstElementChild, tip = el.lastElementChild, cx = s.querySelector('.cx'); let at = X / 2;
-  const show = (px, py) => {
-    const h0 = hits.filter(h => Math.abs(h.px - px) < 12 && (py == null || Math.abs(h.py - 10 - py) < 24)).sort((a, b) => Math.abs(a.px - px) - Math.abs(b.px - px))[0], h = at = h0 ? h0.h : Math.max(0, Math.min(X, (px - l) / (W - l - r) * X)), q = x(h); cx.setAttribute('d', `M${q} ${t}V${H - b}`);
-    tip.innerHTML = `<b>${h0 ? `${svg(NUTICON)}${_`Statue ${h0.k}`} · ` : ''}${_`après ${hrs(h)}`}</b>${C.map(c => `<span><i class="${c.k}"></i><b>${nf(h0 && h0.c === c ? rank(h0.k) : c.n(h))}</b> ${c.t}</span>`).join('')}`; tip.hidden = false; tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, q > W / 2 ? q - tip.offsetWidth - 12 : q + 12)) + 'px';
-  };
-  const hide = () => { tip.hidden = true; cx.setAttribute('d', ''); }, ev = e => { const q = s.getBoundingClientRect(); show(e.clientX - q.left, e.clientY - q.top); };
-  s.onpointermove = s.onpointerdown = ev; s.onpointerleave = e => { if (e.pointerType === 'mouse') hide(); }; s.onfocus = () => { if (s.matches(':focus-visible')) show(x(at)); }; s.onblur = hide;
-  s.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d) return; e.preventDefault(); show(Math.max(l, Math.min(W - r, x(at) + d * (e.shiftKey ? 40 : 10)))); };
-}
-let hits = [];
+// Ce que rapportent les usines terminées, puis avec les projets, puis la planète entière
+const curves = T => { const P = me.goal === 'nut' && plan(ph()); return [['s1', _`Usines terminées`, T.done], ['s2', _`Avec vos projets`, T.all > T.done * 1.001 ? T.all : 0], ['s3', _`Planète entière`, P ? P.points : 0]].filter(c => c[2] > 0).map(([k, t, r]) => ({ k, t, r, n: h => had() + couponsFor(had(), r * h * 60) })); };
 const num = (id, v, t, d) => `<label class="nfl"><span>${t}<small>${d}</small></span><input id="${id}" inputmode="numeric" value="${v}"></label>`;
 function sheet() {
-  const T = tally(), C = curves(T), n = goalN(), next = r => couponAt(had() + 1) / r / 60, big_ = n > 24 ? [...Array(10).keys()].map(k => k + 1).concat(Array.from({ length: 10 }, (_x, k) => Math.round(10 + (n - 10) * (k + 1) / 10))) : Array.from({ length: n }, (_x, k) => k + 1), L = [...new Set(big_)].filter(k => rank(k) > had());
+  const T = tally(), C = curves(T), next = r => couponAt(had() + 1) / r / 60;
   const tb = (head, rows) => `<div class="ctw"><table class="ctb"><thead><tr><th>${head}</th>${C.map(c => `<th><i class="${c.k}"></i>${c.t}</th>`).join('')}</tr></thead><tbody>${rows.map(([h, f, cls = '']) => `<tr class="${cls}"><th>${h}</th>${C.map(c => `<td>${f(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   App.open(_`Coupons A.W.E.S.O.M.E.`, `${T.L.length || C.length ? '' : `<p>${_`Aucune usine enregistrée : 0 coupon.`}</p>`}${T.all ? '' : `<div class="warn"><b>${cnt(0)}</b><p>${zero(T)}</p></div>`}
   ${T.loose > 0 && T.all ? `<p class="nt">${_`Surplus que personne n’attend : ${nf(Math.round(T.loose))} points/min de plus s’ils étaient broyés.`}</p>` : ''}${T.loose > 0 && opened() ? `<button class="bt wide" data-act="coup-link">${_`Relier ces surplus à un broyeur`}</button>` : ''}
-  ${C.length ? `<h3>${_`Les coupons coûtent de plus en plus cher`}</h3><div class="ctlr">${seg('coup-x', spans(), spanOf())}</div><div class="clg">${C.map(c => `<span><svg viewBox="0 0 26 14" class="mk ${c.k}" aria-hidden="true"><path class="ln ${c.k}" d="M0 7h26"/>${MK[c.k](13, 7)}</svg>${c.t} · ${nf(Math.round(c.r))} ${_`points/min`}</span>`).join('')}</div><div id="cgr"></div>` : ''}
-  <div class="nst"><span><b>${_`Statues de l’écrou d’or à collectionner`}</b><small>${_`${nf(NUTC)} coupons chacune`}</small></span><span class="st"><button data-act="nut-n" data-d="-1" aria-label="${_`Moins`}">−</button><input id="nutn" inputmode="numeric" value="${n}" aria-label="${_`Statues de l’écrou d’or à collectionner`}"><button data-act="nut-n" data-d="1" aria-label="${_`Plus`}">+</button></span></div>
-  ${num('nutc', had(), _`Coupons déjà obtenus`, _`Depuis le début de la partie. Ils fixent le prix du prochain : ${nf(couponAt(had() + 1))} points.`)}${had() ? num('nutk', held(), _`Dont encore en poche`, _`Pas encore dépensés à la boutique.`) : ''}
-  ${C.length ? tb(_`Nouveaux coupons`, [1, 10, 100, 1000].map(h => [_`Après ${nf(h)} h`, c => nf(c.n(h) - had())]).concat([[_`Prochain coupon`, c => next(c.r) * 3600 < 1 ? '< 1 s' : next(c.r) < 1 / 60 ? _`${nf(Math.ceil(next(c.r) * 3600))} s` : hrs(next(c.r))]])) + `<h3>${_`Statues, une par une`}</h3>` + tb(_`Heures de production`, L.map(k => [_`Statue ${k}`, c => hrs(c.at(rank(k))) + yrs(c.at(rank(k)))])) : ''}
+  ${num('nutc', had(), _`Coupons déjà obtenus`, _`Depuis le début de la partie. Ils fixent le prix du prochain : ${nf(couponAt(had() + 1))} points.`)}
+  ${C.length ? tb(_`Nouveaux coupons`, [1, 10, 100].map(h => [_`Après ${nf(h)} h`, c => nf(c.n(h) - had())]).concat([[_`Prochain coupon`, c => next(c.r) * 3600 < 1 ? '< 1 s' : next(c.r) < 1 / 60 ? _`${nf(Math.ceil(next(c.r) * 3600))} s` : hrs(next(c.r))]])) : ''}
   ${T.L.length ? `<h3>${_`Points par usine`}</h3>${T.L.map(e => `<button class="li" data-act="b-open" data-v="${e.p.id}"><span class="pic">${App.thumb(e.p)}</span><div><b>${esc(e.p.name)}</b><small>${App.ST()[e.st][0]}</small></div><em>${nf(Math.round(e.pts))} ${_`points/min`}</em></button>`).join('')}` : ''}
   <p class="nt">${_`Prix exact du n-ième coupon : 500 points pour les trois premiers, puis 250 × (⌈n ÷ 3⌉ − 1)² + 1 000, avec un plafond de ${nf(couponAt(2998))} points à partir du 2 998e. Les capsules d’ADN ont leur propre compteur et ne sont pas comptées ici.`}</p>`, '', 'coup');
-  $('#sheet').classList.add('wide'); if (C.length) draw();
+  $('#sheet').classList.add('wide');
 }
 Object.assign(A, {
-  coup: () => sheet(), 'coup-x': d => { span = d.v; sheet(); }, 'nut-n': d => { me.nutn = Math.max(1, Math.min(9999, goalN() + +d.d)); local(); sheet(); },
+  coup: () => sheet(), 
   'coup-link': () => { const T = tally(); let n = 0, man = 0; for (const { p } of T.L) { if (p.man) { if (p.nodes.some(x => x.k === 'out' && T.free[x.item])) man++; continue; } const tidyed = p.eq || neat(p), k = grind(p, i => T.free[i] || 0); if (k) { n += k; if (tidyed) tidy(p); App.keep(p); } } App.render(); sheet(); toast(_`Surplus reliés à un broyeur : ${n}.` + (man ? ' ' + _`Les usines manuelles se relient à la main.` : '')); },
 });
-document.addEventListener('change', e => { const k = { nutc: 'nut', nutk: 'nutk', nutn: 'nutn' }[e.target.id]; if (!k) return; const v = parseInt(e.target.value.replace(/\D/g, ''), 10) || 0; me[k] = k === 'nutn' ? Math.max(1, Math.min(9999, v)) : Math.min(99999, v); local(); if (App.sheetName() === 'coup') sheet(); });
-addEventListener('resize', () => { if (App.sheetName() === 'coup' && $('#cgr')) draw(); });
+document.addEventListener('change', e => { const k = { nutc: 'nut' }[e.target.id]; if (!k) return; const v = parseInt(e.target.value.replace(/\D/g, ''), 10) || 0; me[k] = Math.min(99999, v); local(); if (App.sheetName() === 'coup') sheet(); });
 
 // ---- Encadré du but ----
 N.box = () => {
-  if (me.goal !== 'nut') return ''; const p = ph(), P = plan(p); if (!P) return ''; const T = tally(), w = v => Math.min(100, v / P.points * 100), h = n => toStatue(n) / P.points / 60, n = goalN(), use = {};
+  if (me.goal !== 'nut') return ''; const p = ph(), P = plan(p); if (!P) return ''; const T = tally(), w = v => Math.min(100, v / P.points * 100), use = {};
   for (const e of T.L) for (const i in e.t.raw) if (P.cap[i] && P.raw[i]) use[i] = (use[i] || 0) + e.t.raw[i]; const R = Object.keys(P.raw), share = R.reduce((s, r) => s + Math.min(1, (use[r] || 0) / P.cap[r]), 0) / R.length, over = R.filter(r => use[r] > P.cap[r] * 1.01), idle = Object.keys(P.cap).filter(r => !P.raw[r]), rest = R.filter(r => P.raw[r] < P.cap[r] * .98);
   const t = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`, fold = (k, s, b) => `<details data-n="${k}" ${openD.has(k) ? 'open' : ''}><summary>${s}</summary>${b}</details>`;
   return `<section class="nutb"><header>${svg(NUTICON)}<div><h2>${_`Écrou d’or`}</h2><p>${S.prog.cre ? _`Toutes les pièces, ${filons(P)} filons, ${big(P.points)} points/min.` : _`Toutes les pièces de la phase ${p + 1}, ${filons(P)} filons, ${big(P.points)} points/min.`}</p></div></header>
   <div class="nbr" role="img" aria-label="${nf(w(T.all))} %"><i style="width:${w(T.all)}%"></i><u style="width:${w(T.done)}%"></u></div><div class="nky"><span class="b">${_`Construit : ${nf(Math.round(T.done))} points/min`}</span><span>${_`Prévu : ${nf(Math.round(T.all))} points/min`}</span></div>
-  <div class="kp">${t(pct(share), _`de la planète exploités`)}${t(hrs(h(1)), _`première statue, à plein régime`)}${n < 2 ? '' : t(hrs(h(n)) + yrs(h(n)), _`vos ${n} statues, à plein régime`)}</div>
-  <p>${T.done > 0 ? _`Au rythme construit, première statue après ${hrs(toStatue(1) / T.done / 60) + yrs(toStatue(1) / T.done / 60)}.` : _`Au rythme construit, première statue : jamais. FICSIT encourage un rythme supérieur à jamais.`}</p>${over.length ? `<p class="wr">${_`Prévu au-delà de la planète : ${over.map(r => `${esc(name(r))} ${pct(use[r] / P.cap[r])}`).join(', ')}. Elle n’en contient pas plus.`}</p>` : ''}
-  <button class="bt wide" data-act="coup">${_`Voir le graphique et choisir le nombre de statues`}</button>
+  <div class="kp">${t(pct(share), _`de la planète exploités`)}${t(mw(P.mw), _`de courant à prévoir`)}</div>
+  ${over.length ? `<p class="wr">${_`Prévu au-delà de la planète : ${over.map(r => `${esc(name(r))} ${pct(use[r] / P.cap[r])}`).join(', ')}. Elle n’en contient pas plus.`}</p>` : ''}
+  <button class="bt wide" data-act="coup">${_`Voir le détail des coupons`}</button>
   ${fold('raw', _`Part de chaque minerai`, `<div class="nrs">${R.sort((a, b) => P.raw[b] / P.cap[b] - P.raw[a] / P.cap[a]).map(r => { const x = Math.min(1, P.raw[r] / P.cap[r]); return `<div>${icon(r)}<span>${esc(name(r))}</span><span class="bar"><i style="width:${x * 100}%"></i></span><b>${pct(Math.round(x * 1000) / 1000)}</b></div>`; }).join('')}</div>${rest.length ? `<p class="nt">${_`Reste en partie dans le sol : ${rest.map(r => esc(name(r))).join(', ')}. Les pièces qui s’en servent attendent d’autres minerais, déjà épuisés.`}</p>` : ''}${idle.length ? `<p class="nt">${_`Pas encore utile à cette phase : ${idle.map(r => esc(name(r))).join(', ')}.`}</p>` : ''}`)}
   ${fold('all', _`Production de chaque pièce`, `<div class="ctw"><table class="ctb"><thead><tr><th>${_`Pièce`}</th><th>${_`Total/min`}</th><th>${_`Au broyeur/min`}</th></tr></thead><tbody>${Object.keys(P.all).sort((a, b) => ord(a) - ord(b)).map(i => `<tr><th>${icon(i)}${esc(name(i))}</th><td>${nf(P.all[i])}</td><td>${nf(P.net[i] || 0)}</td></tr>`).join('')}</tbody></table></div><p class="nt">${_`Mêmes proportions qu’une usine normale de la phase, agrandies jusqu’à épuisement des filons. Une pièce ne prend jamais plus de 3 fois sa part.`}</p>`)}
   <p class="nt">${_`Courant à prévoir : ${mw(P.mw)}, non compris dans ce plan.`}${p ? '' : ' ' + _`À la biomasse, cela fait ${nf(Math.ceil(P.mw / RATE.Gen_Biofuel.out.Power))} brûleurs à remplir à la main. Bon courage.`}</p></section>`;
