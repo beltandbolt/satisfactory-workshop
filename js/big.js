@@ -10,8 +10,9 @@ let key = '', rev = 0, nodes, lines, nets, chips, groups, hidden = null, cur = n
 const cellKey = (x, y) => (x + 2048) * 4096 + y + 2048, put = (m, k, v) => { const L = m.get(k); L ? L.push(v) : m.set(k, [v]); };
 function index() {
   const P = E.P, C = E.C, by = {}, c = v => v * CELL; nodes = new Map(); lines = new Map(); nets = []; chips = []; const G = {};
-  for (const n of P.nodes) { put(nodes, cellKey(Math.floor(n.x / CELLS), Math.floor(n.y / CELLS)), n); if (n.g) { const g = G[n.g] ||= { n, k: 0, x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }; g.k++; g.x0 = Math.min(g.x0, n.x); g.y0 = Math.min(g.y0, n.y); g.x1 = Math.max(g.x1, n.x + W); g.y1 = Math.max(g.y1, n.y + W); } }
-  groups = Object.values(G);
+  for (const n of P.nodes) { put(nodes, cellKey(Math.floor(n.x / CELLS), Math.floor(n.y / CELLS)), n); if (n.g) (G[n.g] ||= []).push(n); }
+  // une étiquette par groupe, et par colonne s'il est réparti sur plusieurs
+  groups = []; const ax = P.h ? 'x' : 'y'; for (const L of Object.values(G)) { let g = null; for (const n of L.sort((a, b) => a[ax] - b[ax])) { if (!g || n[ax] > g.end + 12) groups.push(g = { n, k: 0, x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }); g.end = n[ax] + W; g.k++; g.x0 = Math.min(g.x0, n.x); g.y0 = Math.min(g.y0, n.y); g.x1 = Math.max(g.x1, n.x + W); g.y1 = Math.max(g.y1, n.y + W); } }
   const line = (net, a, b, x, y, m) => { const s = { net, a, b, x, y, m, z: 0 }, S_ = CELL * CELLS, i1 = Math.floor(Math.max(a, x) / S_), j1 = Math.floor(Math.max(b, y) / S_); for (let i = Math.floor(Math.min(a, x) / S_); i <= i1; i++) for (let j = Math.floor(Math.min(b, y) / S_); j <= j1; j++) put(lines, cellKey(i, j), s); };
   const net = (l, q, w) => { const f = fluid(l.i), n = { k: nets.length, l, q, f, c: E.line(l.i), w: w ? f ? [15, 10, 4] : [17, 12, 4] : [13, 8, 3.5], mk: E.mkOf(l.i, q), dot: new Map() }; nets.push(n); return n; };
   if (!P.eq) for (const r of P.rt || []) (by[r.i] ||= []).push({ r, ls: [] }); const rest = [];
