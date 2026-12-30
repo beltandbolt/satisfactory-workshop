@@ -192,9 +192,9 @@ function altSheet() {
 // ---- Transport ----
 const clock = m => { const s = Math.round(m * 60); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ' ' + s % 60 + ' s' : ''}`; };
 function haulCards() {
-  const T = S.tr, fl = fluid(T.item), line = fl ? PIPES[S.set.pipe] : BELTS[S.set.belt], opened = S.prog.limit ? locks(App.myMs()).has : () => true;
+  const T = S.tr, fl = fluid(T.item), own = T.own && BELTS[T.own.belt] && PIPES[T.own.pipe] ? T.own : S.set, line = fl ? PIPES[own.pipe] : BELTS[own.belt], opened = S.prog.limit ? locks(App.myMs()).has : () => true;
   const names = { train: _`Train`, truck: _`Camion`, tractor: _`Tracteur`, drone: _`Drone` }, need = { train: 'Locomotive', truck: 'Truck', tractor: 'TruckStation', drone: 'DroneStation' };
-  const N = Math.ceil(T.rate / line - 1e-3), belt = `<article class="tc"><header>${mach('Belt')}<div><h2>${fl ? _`Tuyau` : _`Convoyeur`}</h2><p>${_`Aucun trajet à gérer`}</p></div></header><p class="n"><b>${N}</b> ${fl ? _`tuyau(x) Mk.${S.set.pipe + 1}` : _`convoyeur(s) Mk.${S.set.belt + 1}`}</p>${T.by === 'dist' ? `<p>${_`Environ ${nf(T.m * N)} m à construire.`}</p>` : ''}</article>`;
+  const N = Math.ceil(T.rate / line - 1e-3), belt = `<article class="tc"><header>${mach('Belt')}<div><h2>${fl ? _`Tuyau` : _`Convoyeur`}</h2><p>${_`Aucun trajet à gérer`}</p></div></header><p class="n"><b>${N}</b> ${fl ? _`tuyau(x) Mk.${own.pipe + 1}` : _`convoyeur(s) Mk.${own.belt + 1}`}</p>${own === S.set ? '' : `<p>${_`Calculé avec l’équipement d’origine de « ${esc(own.of || '')} ».`}</p>`}${T.by === 'dist' ? `<p>${_`Environ ${nf(T.m * N)} m à construire.`}</p>` : ''}</article>`;
   return ['train', 'truck', 'tractor', 'drone'].map(v => {
     const rt = T.by === 'time' ? T.rt : estimate(v, T.m), h = haul(v, { item: T.item, rate: T.rate, rt, line }), u = fl ? ' m³' : '';
     const top = `<article class="tc${opened('b:' + need[v]) ? '' : ' lkd'}"><header>${mach(v)}<div><h2>${names[v]}</h2><p>${_`Aller-retour : ${clock(rt)}`}${opened('b:' + need[v]) ? '' : ` · ${_`pas débloqué`}`}</p></div></header>`;
@@ -215,7 +215,7 @@ App.show.transport = () => {
   ${T.by === 'time' ? `<label class="fld" style="margin-top:12px">${_`Aller-retour complet, arrêts compris (minutes)`} ${inf('rt')}${stepper('x-rt', plain(T.rt), _`Minutes`)}</label><p class="nt">${_`Chronomètre un trajet dans le jeu : c’est le chiffre le plus juste.`}</p>` : `<label class="fld" style="margin-top:12px">${_`Distance à vol d’oiseau (mètres)`}${stepper('x-m', plain(T.m), _`Mètres`)}</label><button class="bt" data-act="r-map" style="width:100%;margin-top:8px">${_`Mesurer sur la carte`}</button><p class="nt">${_`Durées estimées avec des vitesses moyennes et des détours : train 90 km/h, camion 55, tracteur 42, drone 250. Mesure un vrai trajet pour affiner.`}</p>`}
   <h2>${_`Mon équipement`}</h2>${App.gear()}</div><div class="tcs">${haulCards()}</div></div>`);
 };
-Object.assign(A, { 'r-by': d => { S.tr.by = d.v; re(); }, 'r-item': () => App.pickItem(_`Que veux-tu transporter ?`, Object.keys(META), i => { S.tr.item = i; App.shut(); re(); }), 'r-map': () => { App.go('map'); A['m-measure'](); } });
+Object.assign(A, { 'r-by': d => { S.tr.by = d.v; re(); }, 'r-item': () => App.pickItem(_`Que veux-tu transporter ?`, Object.keys(META), i => { S.tr.own = null; S.tr.item = i; App.shut(); re(); }), 'r-map': () => { App.go('map'); A['m-measure'](); } });
 App.field = (i, v) => {
   if (/^i[qb]-/.test(i.id)) { const k = i.id.slice(3), o = i.id[1] === 'q' ? S.me.qty : S.me.inf; if (v > 0) o[k] = Math.min(1e6, i.id[1] === 'q' ? v : Math.round(v)); else delete o[k]; local(); App.invSum(); return true; }
   if (!/^(x|pw)-/.test(i.id) || i.id === 'x-all') return false; if (!(v > 0)) { App.show[S.view](); return true; }

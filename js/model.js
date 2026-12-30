@@ -19,13 +19,13 @@ const newRecipe = (r, a, x, y) => { const n = { id: uid(), k: 'r', r, n: 1, c: 1
 
 // ---- Un branchement, un convoyeur ----
 // Un broyeur ou un conteneur n'a qu'une entrée, une machine une entrée par pièce : aucune ne prend plus que le meilleur convoyeur (ou tuyau) du joueur.
-let lineGear = () => ({ belt: 5, pipe: 1 }); // app.js le remplace par l'équipement de la partie ouverte, qui suit les jalons cochés
-const lineCap = i => { const g = lineGear(); return fluid(i) ? PIPES[g.pipe] || PIPES[0] : BELTS[g.belt] || BELTS[0]; };
+let KIT = null, lineGear = () => ({ belt: 5, pipe: 1 }); // KIT : équipement de l'usine en cours de calcul, quand elle a le sien (gear.js) ; // app.js le remplace par l'équipement de la partie ouverte, qui suit les jalons cochés
+const lineCap = i => { const g = KIT || lineGear(); return fluid(i) ? PIPES[g.pipe] || PIPES[0] : BELTS[g.belt] || BELTS[0]; };
 const linesFor = (i, q) => Math.max(1, Math.ceil(q / lineCap(i) - 1e-3)), isEnd = n => n.k === 'out' || n.k === 'sink';
 const ENDS = new WeakMap(), POSED = new WeakSet(); // notés par compute : nombre de bâtiments d'une fin de ligne qui prend tout ; nœuds d'un plan manuel, où un bâtiment posé reste un bâtiment
 // Une machine trop rapide pour son convoyeur : plus de machines, moins vite, même débit. `lim` garde le réglage d'avant, rendu dès qu'un meilleur convoyeur suffit. dry : dit seulement s'il y a à faire.
 function fitLines(plan, dry) {
-  const g = lineGear(), k = g.belt + '/' + g.pipe; let ch = false;
+  const g = KIT || lineGear(), k = g.belt + '/' + g.pipe; let ch = false;
   for (const n of plan.nodes) {
     if (n.k !== 'r') continue; if (n.lim && n.lim[2] !== k) { if (dry) return true; const [m, c] = n.lim; delete n.lim; if (!n.g && Math.abs(m * c / 100 - amount(n)) < 1e-6 * amount(n)) { n.n = m; n.c = c; ch = true; } }
     let need = 1; for (const o of [needs(n), makes(n)]) for (const i in o) need = Math.max(need, linesFor(i, o[i])); if (need <= n.n || n.g && !dry) continue; if (dry) return true; const a = amount(n); n.lim = [n.n, n.c, k]; n.n = need; n.c = a / need * 100; ch = true;
@@ -138,7 +138,7 @@ const count = (n, mk) => {
 };
 // Un groupe éclaté trop gros pour un convoyeur se coupe en lignes indépendantes, pleines sauf la dernière. perLine : machines par ligne ; n : une de ses machines.
 const perLine = (n, size) => { if (isEnd(n)) return 1; let per = size; for (const o of [needs(n), makes(n)]) for (const i in o) per = Math.min(per, Math.max(1, Math.floor(lineCap(i) * 1.001 / o[i]))); return per; }, cuts = (n, size) => Math.ceil(size / perLine(n, size));
-const lanesKey = p => { if (p.eq || p.man) return ''; const G = {}; for (const n of p.nodes) if (n.g) (G[n.g] ||= [n, 0])[1]++; return Object.keys(G).map(g => [g, cuts(...G[g])]).filter(e => e[1] > 1).sort().join(); }; // coupes à respecter ; tidy note dans `ln` celles qu'il a dessinées
+let lanesKey = p => { if (p.eq || p.man) return ''; const G = {}; for (const n of p.nodes) if (n.g) (G[n.g] ||= [n, 0])[1]++; return Object.keys(G).map(g => [g, cuts(...G[g])]).filter(e => e[1] > 1).sort().join(); }; // coupes à respecter ; tidy note dans `ln` celles qu'il a dessinées
 const builtFirst = (n, mk) => isEnd(n) && n.ps.length !== count(n, mk) ? [...n.ps].sort((a, b) => !!b[2] - !!a[2]) : n.ps; // moins de broyeurs qu'avant : on garde ceux qui sont construits
 function unfold(plan, mk = 2) {
   fitLines(plan); if (plan.nodes.some(n => isEnd(n) && !n.g && !n.rate)) compute(plan, { mk });
@@ -190,14 +190,14 @@ function fold(plan, only) {
   return to;
 }
 const gauge = p => { if (!p.man && p.nodes.some(n => isEnd(n) && !n.g && !n.rate && !ENDS.has(n))) compute(p); return p; }; // combien de broyeurs ? il faut savoir ce qui arrive
-const machines = (plan, mk) => gauge(plan).nodes.reduce((s, n) => s + count(n, mk), 0);
+let machines = (plan, mk) => gauge(plan).nodes.reduce((s, n) => s + count(n, mk), 0);
 
 // ---- Usine géante : plus de LOT dessins une fois éclatée ----
 // En mémoire, chaque machine existe. Sur l'appareil et dans Annuler, on ne garde que les groupes : la disposition se recalcule, toujours la même.
 // Seul ce que la personne a changé est noté : `ps` (places et état des machines d'un groupe touché), `mv` (bâtiment seul déplacé), `fr` (posé à la main, hors rangement).
 const LOT = 300, HOME = new WeakMap(); // HOME : la place prévue de chaque machine
 const lot = p => !p.man && p.nodes.length > LOT && p.nodes.some(n => n.g);
-const drawn = (p, mk) => gauge(p).nodes.reduce((s, n) => s + (n.g ? 1 : p.x && !n.x0 || n.x1 ? Math.max(1, count(n, mk)) : 1), 0); // dessins, une fois éclaté ce qui doit l'être
+let drawn = (p, mk) => gauge(p).nodes.reduce((s, n) => s + (n.g ? 1 : p.x && !n.x0 || n.x1 ? Math.max(1, count(n, mk)) : 1), 0); // dessins, une fois éclaté ce qui doit l'être
 const away = n => { const h = HOME.get(n); return !!h && (h[0] !== n.x || h[1] !== n.y); }, tight = q => +q.toPrecision(12);
 function shrink(plan, clear) { // forme compacte, sans toucher au plan ; clear : oublie les déplacements
   const G = {}, to = {}, nodes = [];

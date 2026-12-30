@@ -1060,3 +1060,11 @@ button.wk{width:100%;text-decoration:underline}[data-theme=dark] :is(.cxt,.cxi,.
 i.ic.cxs.cxs{background-color:#0000!important;box-shadow:none!important;border:0;border-radius:0;padding:0}
 img[data-pic="c:Manta"]{border-radius:10px;object-fit:cover}
 .cxph{display:block;width:100%;max-width:720px;height:auto;border-radius:14px;margin:10px 0}
+/* Équipement propre à une usine */
+#gearbar{position:fixed;z-index:58;left:calc(50% + 44px);translate:-50% 0;bottom:calc(18px + var(--sb));width:min(680px,calc(100% - 130px));display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:13px 16px;border-radius:14px;background:var(--dk);color:#fff;line-height:1.3;box-shadow:0 6px 24px #0005}#gearbar>div{flex:1 1 260px}#gearbar b{font-size:18px}#gearbar p{margin:2px 0 0;color:#dfe3ea}#gearbar>span{display:flex;gap:8px;margin-left:auto}#gearbar button{min-height:44px;padding:0 14px;border-radius:10px;background:#ffffff1f;color:#fff;font-weight:700}#gearbar button.on{background:var(--or);color:#26282c}#gearbar button.x{position:absolute;right:8px;top:8px;padding:0;width:44px;font-size:22px;background:none}#gearbar>div{padding-right:44px}body:has(#gearbar) #toast{bottom:calc(170px + var(--sb))}
+@media(orientation:portrait),(max-width:640px){#gearbar{left:50%;width:calc(100% - 20px);bottom:calc(var(--nav) + 12px + var(--sb))}#gearbar>span{width:100%;flex-wrap:wrap}#gearbar>span button:not(.x){flex:1 1 auto}body:has(#gearbar) #toast{bottom:calc(var(--nav) + 210px + var(--sb))}}
+.gch{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:15px;line-height:1.35}.gch b{white-space:nowrap}
+.gsm{padding:12px 14px;margin:12px 0;border-radius:12px;background:var(--tint)}
+.grw{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 0;border-bottom:1px solid var(--ln)}.grw>.pic{width:92px;flex:none;border-radius:10px;overflow:hidden;background:#8db458}.grw>.pic svg{display:block;width:100%;height:auto}.grw>div:nth-child(2){flex:1 1 220px;line-height:1.3}.grw>div>b{display:block}.grw small{color:var(--mu)}.grw .seg{flex:0 1 240px}
+.gtg{padding:12px 14px;margin:12px 0;border-radius:12px;background:var(--soft)}.gtg .bt{margin-top:10px;background:var(--pa)}
+.gtc{display:block;margin-top:4px;font-size:14px;font-weight:600;line-height:1.25;color:var(--mu)}
