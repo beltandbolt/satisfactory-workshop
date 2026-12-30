@@ -2,7 +2,7 @@
 
 [English](README.md) · **Français**
 
-Un planificateur d'usines gratuit et non officiel pour Satisfactory, façon éditeur de village. Choisissez une pièce : l'usine entière est calculée, posée et reliée pour vous. Pensé d'abord pour la tablette en paysage ; marche aussi sur téléphone et ordinateur.
+Un planificateur d'usines gratuit et non officiel pour Satisfactory, façon éditeur de village. Choisissez une pièce : l'usine entière est calculée, posée et reliée pour vous. Marche sur ordinateur, tablette et téléphone, debout ou couché, en mode clair ou sombre.
 
 [![Ouvrir l'app](docs/ouvrir.svg)](https://beltandbolt.github.io/satisfactory-workshop/)
 
@@ -94,7 +94,7 @@ Pièces, bâtiments, créatures et lieux sont montrés avec de **vraies images d
 | Pièces et bâtiments (`img/`) | [satisfactory.wiki.gg](https://satisfactory.wiki.gg) |
 | Créatures, geyser, génératrice géothermique, groupeur prioritaire, statue de la noix d'or | Icônes du jeu, par [Tunefish92/SatisfactoryMapRenderer](https://github.com/Tunefish92/SatisfactoryMapRenderer) |
 | Scarabée, pilier de gaz, fleur à spores | Vues des vrais modèles 3D du jeu, même source |
-| Logo S rond | Icône de [satisfactorygame.com](https://www.satisfactorygame.com), dans une app qui se dit toujours non officielle |
+| Logo S rond et icône de l'app | Icône de [satisfactorygame.com](https://www.satisfactorygame.com), dans une app qui se dit toujours non officielle |
 | Manta | Capture officielle de la page Steam du jeu |
 | Codex (`img/cx/`) | Icônes du jeu, par SatisfactoryMapRenderer, [ErpForFactoryGames](https://github.com/erp-for-factory-games/ErpForFactoryGames) et [SatisFacts](https://github.com/PhysoxNB/SatisFacts) |
 | Carte et zones de départ | Carte du jeu et captures officielles, par [Albis0/ficsit_planner](https://github.com/Albis0/ficsit_planner) et [Michaelangel007/satisfactory_cheat_sheet](https://github.com/Michaelangel007/satisfactory_cheat_sheet) |
