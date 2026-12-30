@@ -441,7 +441,7 @@ select.lg2{appearance:none;-webkit-appearance:none;border:0;font:inherit;font-we
 #auto .bts{gap:6px}#auto .bts .bt{min-height:42px}
 }
 @media(orientation:portrait){
-body:has(#auto.mid:not([hidden])) :is(#go,#side button:nth-child(n+3):not(#manb)){display:none}body:has(#auto.mid:not([hidden])) #side{grid-auto-flow:column}
+body:has(#auto.mid:not([hidden])) :is(#go,#side button:nth-child(n+3):not(#burstb)){display:none}body:has(#auto.mid:not([hidden])) #side{grid-auto-flow:column}
 #keep{left:226px}
 #hint,#stats{max-width:calc(100vw - 98px)}
 #acts{flex-wrap:wrap;max-width:calc(100vw - 76px)}
@@ -1019,3 +1019,7 @@ button.stb::after{content:"";position:absolute;inset:-8px -4px}
 /* statue de l’écrou d’or : haute et fine, donc plus grande que les autres images */
 .hc .pic img[data-pic=GoldenNut]{width:62px;height:62px;max-width:none;margin:-8px}.nutb header img.ic{width:74px;height:74px;margin:-4px -10px}[data-theme=dark] :is(.nutb header,.hc .pic) img[data-pic=GoldenNut]{filter:drop-shadow(0 0 1.5px #dfe3e8)}
 .nst{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;list-style:none;margin:12px 0 0;padding:0}.nst li{padding:7px 4px 6px;border-radius:9px;background:var(--soft);text-align:center;line-height:1.15;border-bottom:4px solid var(--ln)}.nst b{display:block;font-size:17px}.nst small{color:var(--mu);font-size:12.5px}.nst .ok{border-color:#b8860b}.nst .on{background:var(--tint);border-color:var(--or)}
+/* menu du bouton « Tout éclater » : machines et convoyeurs */
+#modem{position:fixed;z-index:9;width:min(290px,calc(100vw - 16px));padding:4px 10px 10px;border-radius:14px;background:var(--pa);color:var(--tx);box-shadow:0 0 0 1px var(--ln),0 8px 26px #0006}#modem[hidden]{display:none}#modem h3{margin:9px 2px 6px;font-size:14px;color:var(--mu)}#modem p{margin:0 2px;font-size:14.5px;line-height:1.3}
+#modem button{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;padding:6px 11px;border-radius:11px;background:var(--soft);text-align:left;line-height:1.2}#modem button+button{margin-top:6px}#modem button.on{background:var(--tint);box-shadow:inset 0 0 0 2.5px var(--or)}#modem button:disabled{opacity:.5}#modem svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#modem b{display:block;font-size:16px}#modem small{font-size:13.5px;color:var(--mu)}
+body:not([data-view=build]) #modem{display:none}#burstb span::after{content:' ▾'}@media(hover:hover){#modem button:not(:disabled,.on):hover{box-shadow:inset 0 0 0 2px var(--or)}}
