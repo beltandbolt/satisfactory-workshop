@@ -34,7 +34,7 @@ No build step. Serve the folder (`python3 -m http.server`) and open the page. Ho
 - `js/app.js`, `js/pages.js`, `js/home.js`, `js/hover.js`: editor and calculator; templates and phases; welcome, tour and base; mouse effects
 
 ## Tests
-`node tests/solver.test.js`, and the same for `model`, `plan`, `lang` and `wiki`. `unfold` and `manifold` can be split: `node tests/unfold.test.js 0/4`.
+`for t in tests/*.test.js; do node $t; done` takes about half a minute: solver, every part from request to layout (`usines`), manual mode, random action sequences (`suite`), phases, languages, files and wiki. `node tests/ui.js 1 5` plays random sessions in a real browser (needs Playwright).
 
 To compare recipes with the wiki by hand, download [Template:DocsRecipes.json](https://satisfactory.wiki.gg/wiki/Template:DocsRecipes.json?action=raw) and run `node tests/wiki.test.js DocsRecipes.json`.
 

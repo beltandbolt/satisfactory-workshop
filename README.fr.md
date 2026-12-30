@@ -25,7 +25,7 @@ Aucune compilation. Servir le dossier (`python3 -m http.server`) et ouvrir la pa
 - `js/app.js` : terrain, inspecteur, calculateur ; `js/pages.js` : modèles, phases, transport ; `js/map.js` : carte ; `js/home.js` : accueil, visite guidée, propositions, Ma base
 
 ## Tests
-`node tests/solver.test.js`, `tests/model.test.js`, `tests/plan.test.js`, `tests/lang.test.js`, `tests/wiki.test.js`, ainsi que `tests/unfold.test.js` et `tests/manifold.test.js` (découpables : `0/4`, `1/4`…)
+`for t in tests/*.test.js; do node $t; done` prend une demi-minute environ : solveur, chaque pièce de la demande au plan (`usines`), mode manuel, suites d’actions au hasard (`suite`), phases, langues, fichiers et wiki. `node tests/ui.js 1 5` joue des sessions au hasard dans un vrai navigateur (demande Playwright).
 
 ## Crédits
 - Recettes et jalons : [greeny/SatisfactoryTools](https://github.com/greeny/SatisfactoryTools) (code MIT)
