@@ -33,14 +33,14 @@ App.recTip = (q, s, hand, alts) => {
     const rec = { ...q.pins, ...Object.fromEntries(L.map(r => [main(r), r])) }, p = App.best({ ...q, pins: rec }, hand).s; if (!p.ok) continue;
     const less = 1 - costOf(p) / costOf(s), more = p.t / s.t - 1;
     if (q.max ? !(more > .02 && Object.keys(p.raw).every(i => i === 'Water' || i in s.raw)) : !(less > .05)) continue;
-    advice = L; return `<button class="tip" data-act="r-tip">${q.max ? _`Avec des recettes alternatives : ${nf(more * 100)} % de production en plus.` : _`Avec des recettes alternatives : ${nf(less * 100)} % de ressources en moins.`} ${L.slice(0, 4).map(r => esc(RATE[r].name)).join(', ')}${L.length > 4 ? '…' : '.'} ${_`Toucher pour voir lesquelles.`}</button>`;
+    advice = L; return `<button class="tip" data-act="r-tip">${q.max ? _`Des recettes alternatives donneraient ${nf(Math.round(more * 100))} % de production en plus :` : _`Des recettes alternatives exigeraient ${nf(Math.round(less * 100))} % de ressources en moins :`} ${L.slice(0, 4).map(r => esc(RATE[r].name)).join(', ')}${L.length > 4 ? '…' : '.'} ${_`Toucher pour le détail.`}</button>`;
   }
   return '';
 };
 
 // Effet d'une recette sur l'usine affichée
 const tally = s => ({ c: costOf(s), n: Object.values(s.recipes).reduce((a, v) => a + Math.ceil(v - 1e-3), 0), w: Object.entries(s.recipes).reduce((a, [r, v]) => a + RATE[r].mw * v, 0), t: s.t });
-const sg = d => (d > 0 ? '+' : d < 0 ? '−' : '') + nf(Math.abs(d)), pc = (a, b) => sg(b > 1e-6 ? Math.round((a / b - 1) * 100) : 0) + ' %';
+const sg = d => (d > 0 ? '+' : d < 0 ? '−' : '') + nf(Math.abs(d)), pc = (a, b) => App.pcs(sg(b > 1e-6 ? Math.round((a / b - 1) * 100) : 0));
 function effect(i, r) {
   const { q, s, hand } = App.sol(), x = App.best({ ...q, pins: { ...q.pins, [i]: r } }, hand).s; if (!x.ok || !q.max && x.t < s.t * .999) return { no: _`Impossible seule dans cette usine.` };
   if (!(r in x.recipes)) return { no: _`Inutile ici : un sous-produit fournit déjà cette pièce.` };
