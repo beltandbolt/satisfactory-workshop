@@ -42,7 +42,9 @@ const POWER = () => [
   [_`Plutonium`, _`Brûle les déchets d’uranium recyclés`, 'GeneratorNuclear', { have: [['NuclearWaste', 100]], gen: 'Gen_PlutoniumFuelRod' }],
   [_`Ficsonium`, _`Élimine les derniers déchets`, 'GeneratorNuclear', { have: [['PlutoniumWaste', 10]], gen: 'Gen_FicsoniumFuelRod' }],
 ];
-const rateOf = (p, i) => { const x = plan(p), z = S.tpl.size, u = !x ? 0 : ((z ? x.full : x.base).use[i] || 0) * (z === 2 ? 2 : 1); return whole(i, Math.max(u, 1e-3)); };
+const usage_ = (p, i, full) => { const own = p === S.prog.phase && !S.tpl.past && plan(p, true), x = plan(p), q = y => (y && (full ? y.full : y.base)?.use[i]) || 0; return q(own) > .01 ? q(own) : q(x); };
+App.need = (p, i) => usage_(p, i, false);
+const rateOf = (p, i) => { const z = S.tpl.size, u = usage_(p, i, !!z) * (z === 2 ? 2 : 1); return whole(i, Math.max(u, 1e-3)); };
 const phaseGoals = p => { const x = plan(p), z = S.tpl.size, g = {}; if (!x) return g; for (const i in (z ? x.full : x.base).goals) g[i] = (z ? x.full : x.base).goals[i] * (z === 2 ? 2 : 1); return g; };
 // ---- Centrales : par phase, avec ce que le joueur a sous la main ----
 const FUELS = [['Gen_Biofuel', 'Leaves'], ['Gen_Coal', 'Coal'], ['Gen_LiquidFuel', 'LiquidOil'], ['Gen_LiquidTurboFuel', 'LiquidOil'], ['Gen_NuclearFuelRod', 'OreUranium'], ['Gen_RocketFuel', 'LiquidOil'], ['Gen_IonizedFuel', 'LiquidOil']].filter(f => RATE[f[0]]);
@@ -106,7 +108,9 @@ const phaseSheet = (p, goals) => App.preview({ title: _`Usine complète, phase $
 // ---- Phases ----
 const MAIN = ['Research_Caterium_1', 'Research_Caterium_2', 'Research_Caterium_4_1', 'Research_Caterium_5', 'Research_Quartz_1_1', 'Research_Quartz_1_2', 'Research_Quartz_2', 'Research_Mycelia_1'], LATE = ['Research_Alien_ActiveSAM', 'Research_Alien_SAMFluctuator'];
 const msIcon = m => m.rec[0] ? icon(Object.keys(RATE[m.rec[0]]?.netOut || {})[0] || 'Power') : m.bld.some(b => /Gen/.test(b)) ? icon('Power') : m.bld[0] && /^(Smelter|Foundry|Constructor|Assembler|Manufacturer|Oil|Packager|Blender|Hadron|Converter|Quantum|Miner|Water|Fracking)/.test(m.bld[0]) ? mach(m.bld[0]) : mach({ ConveyorBelt: 'Belt', TruckStatio: 'truck', Locomotive: 'train', DroneStatio: 'drone' }[m.bld[0]?.replace(/Mk\d$|n$/, '')] || 'Belt');
-const gives = m => [...m.rec.map(r => RATE[r] && esc(name(Object.keys(RATE[r].netOut)[0]))), ...m.bld.map(b => MACH[b] ? esc(mname(b)) : { ConveyorBeltMk: _`Convoyeur`, Pipeline: _`Tuyau` }[b.replace(/(MK|(?<=Mk))\d$/, '')])].filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 4).join(', ');
+// Tout ce qu'un jalon débloque et que l'app connaît : [image, nom]
+App.giveL = m => { const L = []; for (const b of m.bld) { const k = b.match(/Mk?(\d)$/i)?.[1]; if (/^ConveyorBelt/.test(b)) L.push([mach('Belt'), `${_`Convoyeur`} Mk.${k}`]); else if (/^Pipeline/.test(b)) L.push([mach('Belt'), `${_`Tuyau`} Mk.${/K2$/.test(b) ? 2 : 1}`]); else if (b === 'GeneratorGeoThermal') L.push([icon('Power'), tr('Geothermal Generator')]); else if (MACH[b]) L.push([mach(b), esc(mname(b))]); if (b === 'TruckStation') L.push([mach('truck'), _`Tracteur`]); } for (const r of m.rec) if (RATE[r] && !r.startsWith('Unpack')) { const i = Object.keys(RATE[r].netOut)[0]; L.push([icon(i), esc(name(i))]); } return L.filter((e, k) => L.findIndex(x => x[1] === e[1]) === k); };
+const gives = m => App.giveL(m).map(e => e[1]).join(', ');
 App.msOf = p => Object.values(MS).filter(m => (m.rec.length || m.bld.length) && m.kind !== 'r' && PHASES[p].tiers.includes(m.tier) && m.kind === (m.tier ? 'm' : 't'));
 App.msIcon = m => msIcon(m); App.gearUp = () => gearUp();
 App.msBtn = (m, act) => { const on = S.prog.ms.includes(m.id), g = gives(m); return `<button class="ck${on ? ' on' : ''}" data-act="${act}" data-v="${m.id}" aria-pressed="${on}"><span class="pic">${msIcon(m)}</span><span><b>${esc(tr(m.en))}</b>${g ? `<small>${g}</small>` : ''}</span></button>`; };
@@ -136,9 +140,10 @@ App.show.progress = () => {
   <div class="duo"><div>
   ${bx('open', '2', _`Ce que j’ai débloqué`, _`Coche tes jalons du HUB`, `${sw('limit', G.limit, _`Limiter l’app à ce que j’ai débloqué`, _`Les calculs n’utilisent que les recettes cochées ici`)}
   ${PHASES[p].tiers.map(t => { const l = M.filter(m => m.kind === (t ? 'm' : 't') && m.tier === t); return !l.length ? '' : `<h3>${t ? _`Palier ${t}` : _`Démarrage du HUB`}</h3>${box(l)}`; }).join('')}
-  <div class="flds">${p ? grp('old', _`Paliers précédents`, M.filter(m => m.kind !== 'r' && m.tier < PHASES[p].tiers[0])) : ''}${grp('mam', _`Recherches du M.A.M.`, M.filter(m => m.kind === 'r'))}</div>
+  <div class="flds">${p ? grp('old', _`Paliers précédents`, M.filter(m => m.kind !== 'r' && m.tier < PHASES[p].tiers[0])) : ''}</div>
+  <h3>${_`Recherches du M.A.M.`}</h3>${App.mamUI()}
   <button class="li go" data-act="alts"><div><b>${_`Recettes alternatives (disques durs)`}</b><small>${_`${S.set.alts.length} débloquées sur ${Object.values(RATE).filter(r => r.alt).length}`}</small></div><em>›</em></button>`, inf('mam'))}
-  ${bx('own', '3', _`Ce que je produis déjà`, _`Pour ne plus te le proposer`, `${own.length ? `<div class="mini">${own.map(i => `<span>${icon(i)}<span>${S.me.qty[i] ? `<b>${nf(S.me.qty[i])}${unit(i)}</b> ` : ''}${esc(name(i))}</span></span>`).join('')}</div>` : `<p class="nt">${_`Rien de coché pour l’instant.`}</p>`}<button class="bt wide" data-act="inv">${_`Cocher mes pièces et mes bâtiments`}</button>`)}
+  ${bx('own', '3', _`Ce que je produis déjà`, _`Pour ne plus te le proposer`, `${own.length ? `<div class="mini">${own.map(i => `<span>${icon(i)}<span>${S.me.qty[i] ? `<b>${nf(S.me.qty[i])}${unit(i)}</b> ` : ''}${esc(name(i))}</span></span>`).join('')}</div>` : `<p class="nt">${_`Rien de coché pour l’instant.`}</p>`}<button class="bt wide" data-act="inv">${_`Cocher les pièces que je produis`}</button>`)}
   ${bx('gear', '4', _`Mon équipement`, `${_`Convoyeur`} Mk.${S.set.belt + 1} · ${_`Tuyau`} Mk.${S.set.pipe + 1} · ${_`Foreuse`} Mk.${S.set.mk}`, `<p class="nt">${_`Réglé d’après tes paliers. Tu peux le changer.`}</p>${App.gear()}`)}
   </div><div>
   ${bx('plan', '5', p < 4 ? _`Prévoir la phase ${p + 1} et le début de la phase ${p + 2}` : _`Prévoir la phase ${p + 1}`, _`Règle le rythme, puis bâtis`, `<div class="ctl"><label>${_`Finir la phase en (heures de jeu)`} ${inf('hours')}${stepper('x-h', plain(hours), _`Heures`)}</label>${p < 4 ? `<div class="fld">${_`Réserve pour la phase suivante`} ${inf('margin')}${seg('g-mar', [[0, _`Aucune`], [25, '25 %'], [50, '50 %'], [100, '100 %']], G.margin)}</div>` : ''}</div>${x ? `<button class="cta" data-act="g-build" style="margin:12px 0 0">${_`Bâtir l’usine de la phase ${p + 1}`}</button>` : ''}`)}
