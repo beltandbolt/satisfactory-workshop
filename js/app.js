@@ -656,17 +656,17 @@ const share = () => { back = plans; open(_`Code de partage`, `<p style="margin-b
 const sysDark = matchMedia('(prefers-color-scheme: dark)');
 function theme() { const d = S.set.theme === 'dark' || S.set.theme === 'auto' && sysDark.matches; document.documentElement.dataset.theme = d ? 'dark' : 'light'; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d ? '#17191c' : '#25272b'; $('#themeb').setAttribute('aria-label', d ? _`Passer en mode clair` : _`Passer en mode sombre`); }
 sysDark.addEventListener?.('change', () => theme());
-let wkMsg = '';
+let wkMsg = '', wkNew = false, wkFail = false;
 function wikiBox() {
-  const s = WIKI.st, D = Object.keys(s.new || {}), day = t => new Date(t).toLocaleDateString(LANGS[LANG].loc);
-  return `<p>${wkMsg || (D.length ? _`Le wiki a changé ${D.length} recette(s) : ${D.slice(0, 6).map(r => esc(rname(r))).join(', ')}${D.length > 6 ? '…' : ''}` : s.at ? _`Identiques au wiki, vérifiées le ${day(s.at)}.` : _`L’app compare ses recettes à celles du wiki quand tu as Internet.`)}</p><div class="bts" style="margin:0">${D.length ? `<button class="bt on" data-act="wk-use">${_`Utiliser les nouvelles recettes`}</button>` : ''}<button class="bt" data-act="wk-go">${_`Vérifier maintenant`}</button></div>`;
+  const s = WIKI.st, D = Object.keys(s.new || {}), day = t => new Date(t).toLocaleString(LANGS[LANG].loc, { dateStyle: 'short', timeStyle: 'short' });
+  return `<p>${wkMsg || (D.length ? _`Le wiki a changé ${D.length} recette(s) : ${D.slice(0, 6).map(r => esc(rname(r))).join(', ')}${D.length > 6 ? '…' : ''}` : s.at ? `<span class="wok${wkNew ? ' new' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.500 4.500L19 7"/></svg><span>${_`Identiques au wiki, vérifiées le ${day(s.at)}.`}</span></span>` : _`L’app compare ses recettes à celles du wiki quand tu as Internet.`)}</p><div class="bts" style="margin:0">${D.length ? `<button class="bt on" data-act="wk-use">${_`Utiliser les nouvelles recettes`}</button>` : ''}<button class="bt" data-act="wk-go">${_`Vérifier maintenant`}</button></div>`;
 }
-const wikiGo = async loud => {
-  try { const D = await WIKI.check(); wkMsg = ''; if (D.length && !loud) toast(_`Le wiki a changé ${D.length} recette(s). Va dans Réglages pour les utiliser.`); }
-  catch { if (loud) wkMsg = _`Le wiki est inaccessible pour l’instant. Les recettes de l’application restent valables.`; }
-  if ($('#wk')) $('#wk').innerHTML = wikiBox();
+const wikiGo = async () => {
+  try { const D = await WIKI.check(); if (D.length) toast(_`Le wiki a changé ${D.length} recette(s). Va dans Réglages pour les utiliser.`); }
+  catch {}
+  if ($('#wk') && !$('#wk .wsp')) $('#wk').innerHTML = wikiBox();
 };
-setTimeout(() => navigator.onLine && wikiGo(false), 4000);
+setTimeout(() => navigator.onLine && wikiGo(), 4000);
 function settings() {
   const s = S.set, np = Object.keys(PICS).length;
   open(_`Réglages`, `<section class="gset"><h3>${_`Partie ouverte`}</h3><div class="op bases">${S.games.map(g => baseRow(g.id, g.id === S.game, 's-gm')).join('')}<button data-act="s-gm" data-v="+"><b>+ ${_`Nouvelle base`}</b><small>${_`Une autre partie, séparée de celle-ci`}</small></button></div><p class="nt">${_`Phase, déblocages, recettes, équipement, carte et usines changent avec la partie.`} <button class="lk" data-act="games">${_`Renommer ou supprimer`}</button></p><h3>${_`Équipement de « ${esc(gname())} »`}</h3>${gear()}
@@ -860,7 +860,8 @@ const A = {
   's-map': () => { S.me.map = S.me.map === 0 ? 1 : 0; local(); if (S.view === 'map') App.show.map(); settings(); },
   's-pics': d => { S.set.pics = d.v; REALPICS = d.v !== 'draw'; local(); App.redrawMap?.(); refresh(); },
   's-snd': d => { S.set.snd = +d.v; local(); App.tick?.(); settings(); },
-  'wk-go': () => { wkMsg = _`Vérification…`; $('#wk').innerHTML = wikiBox(); wikiGo(true); }, 'wk-use': () => { WIKI.apply(); local(); location.reload(); },
+  'wk-go': async () => { // la réponse arrive souvent en un clin d'œil : on laisse voir qu'une vérification a eu lieu
+    if (wkMsg && $('#wk .wsp')) return; wkMsg = `<span class="wsp"><i></i>${_`Vérification…`}</span>`; $('#wk').innerHTML = wikiBox(); $('#wk [data-act=wk-go]').disabled = true; const t = Date.now(); wkNew = true; await WIKI.check().then(() => wkFail = false, () => wkFail = true); await new Promise(ok => setTimeout(ok, Math.max(0, 800 - (Date.now() - t)))); wkMsg = wkFail ? _`Le wiki est inaccessible pour l’instant. Les recettes de l’application restent valables.` : ''; if ($('#wk')) { $('#wk').innerHTML = wikiBox(); $('#wk [data-act=wk-go]')?.focus({ preventScroll: true }); } wkNew = false; }, 'wk-use': () => { WIKI.apply(); local(); location.reload(); },
   lock: () => { S.set.lock = !S.set.lock; local(); render(); },
   done: () => act(() => { C.N[sel].done = !C.N[sel].done; }, false, lot(P)), pur: d => whole_(() => { C.N[sel].pur = d.v; }), del: () => { const id = sel; sel = null; act(() => P.man ? MAN.remove(id) : raze(id)); },
   dup: () => act(() => { const n = { ...C.N[sel], id: uid(), done: false }; delete n.g; delete n.x1; delete n.ps; delete n.mv; [n.x, n.y] = P.man ? MAN.near(n, n.x + sizeOf(n) + 2, n.y) : nearestFree(P, n.x + (P.h ? 6 : 4), n.y); if (lot(P)) n.fr = 1; P.nodes.push(n); fresh.add(n.id); sel = n.id; }), feed: () => { const id = sel; sel = null; finish(id); },
