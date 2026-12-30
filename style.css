@@ -670,3 +670,10 @@ select#langb,select.lg2{appearance:none;-webkit-appearance:none;border:0;font:in
 /* convoyeurs et tuyaux : une couleur chacun, modèle écrit sur la ligne */
 #belts .mkt{font:800 13px system-ui,sans-serif;fill:#fff;stroke:var(--ink);stroke-width:4px;paint-order:stroke;text-anchor:middle;dominant-baseline:central;letter-spacing:.02em}.far #belts .mkt{font-size:21px;stroke-width:5px}
 @media(orientation:landscape){.hb.s0 .hc:last-child:nth-child(odd){grid-column:1/-1}}
+
+
+/* vérification 1 */
+.ig.see0,.ck.see0{animation:neu 1.2s 3}
+.mini b,.mini span{hyphens:auto}
+.bl>.bts .bt{background:var(--pa);box-shadow:inset 0 0 0 1.5px var(--ln)}
+.bp .kp{grid-template-columns:auto auto minmax(max-content,1fr)}.bp .kp b{white-space:nowrap}
