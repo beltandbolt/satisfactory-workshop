@@ -18,7 +18,7 @@ for (const p of [1, 2, 3, 4]) {
     const t = Date.now(), s = M.mixSolve({ ...q, goals: { Power: P } }), what = `phase ${p + 1}, ${P / 1e3} GW`; slow = Math.max(slow, Date.now() - t); n++; assert(s.ok, what); assert(s.mix.length > 1, what + ' : une seule source');
     const mw = audit(s, k.cap, net, what); assert(mw >= P * s.t * .999, `${what} : ${mw}`); assert.equal(s.t > .999, P <= s.most * 1.0001, what); assert(Math.abs(s.mix.reduce((a, m) => a + m.mw, 0) - P * s.t) < P * s.t * 1e-3 + .1, what);
     if (p > 2) assert(!s.surplus.NuclearWaste && !s.surplus.PlutoniumWaste, what + ' : déchets dans le dosage conseillé');
-    if (P === 2e4 && s.t > .999) { const T = { nodes: [], links: [] }; M.build(T, s, { Power: P }); const c = M.compute(T, { mk: k.g.mk }); assert.equal(c.issues.length, 0, what + JSON.stringify(c.issues.slice(0, 3))); assert(c.tot.gen - c.tot.use > P * .97, `${what} : ${c.tot.gen - c.tot.use} une fois bâtie`); }
+    if (P < 1e6 && s.t > .999) { const T = { nodes: [], links: [] }; M.build(T, s, { Power: P }); const c = M.compute(T, { mk: k.g.mk }); assert.equal(c.issues.length, 0, what + JSON.stringify(c.issues.slice(0, 3))); assert(c.tot.gen - c.tot.use > P * .97, `${what} : ${c.tot.gen - c.tot.use} une fois bâtie`); }
   }
   // dosage imposé, puis ressources imposées
   const have = { Coal: 480, ...(p > 1 ? { LiquidOil: 600 } : {}) }, m = M.mixSolve({ ...q, goals: { Power: 1 }, max: true, have }); assert(m.ok && Object.keys(have).some(r => m.raw[r] > have[r] * .999) && Object.keys(have).every(r => (m.raw[r] || 0) <= have[r] * 1.001)); audit(m, k.cap, net, 'ressources données');
