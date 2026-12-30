@@ -16,22 +16,20 @@ const C = {
   SpaceRabbit: ['Lizard Doggo', OK, 'L', () => _`Inoffensif. S’apprivoise avec une baie pâle.`], NonFlyingBird: ['Flightless Birb', OK, 'B', () => _`Inoffensif. S’enfuit à l’approche.`],
   SpaceGiraffe: ['Space Giraffe-Tick-Penguin-Whale Thing', OK, 'G', () => _`Inoffensif. Aucune explication disponible.`], Beetle: ['Beetle', OK, 'B', () => _`Paisible. Le jeu ne lui donne pas de nom officiel.`],
 }, PEACE = ['SpaceRabbit', 'NonFlyingBird', 'SpaceGiraffe', 'Beetle'], H = { gas: ['#e4efc4', () => _`Pilier de gaz toxique`, () => _`Diffuse un gaz toxique en continu. Masque à gaz requis.`], spore: ['#f6e3a8', () => _`Fleur à spores toxiques`, () => _`Lâche un nuage toxique à l’approche. Masque à gaz requis.`] };
-// Couleur de fond des gisements : celle des minerais de la carte
-const ORE = { OreUranium: '#a9e8a0', OreIron: '#f3a593', OreCopper: '#ffc078', Stone: '#efe6cc', OreGold: '#ffe45e', RawQuartz: '#fbd3ea', '?': '#dfe3e9' };
 const DEP = Object.keys(DEPOSITS).map(k => 'd:' + k), MOB = Object.keys(SPAWNS).map(k => 'c:' + k), HAZ = Object.keys(HAZARDS).map(k => 'h:' + k), ALL = [...DEP, ...MOB, ...HAZ], key = f => f.slice(2), raw = f => ({ d: DEPOSITS, c: SPAWNS, h: HAZARDS })[f[0]][key(f)];
 // Rangés avec les objets à ramasser, sans être comptés avec eux ni servir au relief : [x, y, altitude du sol dessiné, vraie altitude]
 for (const f of ALL) { let L; Object.defineProperty(FINDS, f, { enumerable: false, get: () => L ||= raw(f).map(([x, y, z]) => [x, y, Terrain.make().height(x, y), z]) }); }
 const foe = f => f[0] === 'c' && !PEACE.includes(key(f)), picId = f => f === 'c:BigCrabHatcher' ? 'c:CrabHatcher' : f, real = f => f[0] !== 'd' && hasGame() && GAMEPICS.has(picId(f)) ? picOf(picId(f)) : '';
 const label = f => f[0] === 'd' ? f === 'd:?' ? _`Contenu variable` : name(key(f)) : f[0] === 'h' ? H[key(f)][1]() : C[key(f)][0] + (C[key(f)][4] ? ` (${C[key(f)][4]()})` : '');
-const tone = f => f[0] === 'd' ? ORE[key(f)] : f[0] === 'h' ? H[key(f)][0] : C[key(f)][1], note = f => f[0] === 'd' ? '' : (f[0] === 'h' ? H[key(f)][2] : C[key(f)][3])();
+const note = f => f[0] === 'd' ? '' : (f[0] === 'h' ? H[key(f)][2] : C[key(f)][3])();
 const WARN = '<svg viewBox="0 0 64 64"><path d="M32 8L58 54H6z" fill="none" stroke="#26282c" stroke-width="5" stroke-linejoin="round"/><path d="M32 24v14" stroke="#26282c" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="46" r="3.400" fill="#26282c"/></svg>';
 // Trois formes : carré à bord tireté pour un gisement fini, disque pour une créature (bord rouge si hostile, vert sinon), hexagone jaune et noir pour un danger fixe
 const EDGE_ = f => f[0] === 'd' ? '#fff' : f[0] === 'h' ? '#f2b705' : foe(f) ? '#c3342a' : '#2b8a4b';
-const pic = f => `<i class="wl ${f[0]}" style="--t:${tone(f)};--e:${EDGE_(f)}">${f === 'd:?' ? '<b>?</b>' : f[0] === 'd' ? icon(key(f)) : real(f) ? `<img class="ic" src="${real(f)}" alt="" decoding="async">` : f[0] === 'h' ? WARN : `<b>${C[key(f)][2]}</b>`}</i>`;
+const pic = f => `<i class="wl ${f[0]}" style="--e:${EDGE_(f)}">${f === 'd:?' ? '<b>?</b>' : f[0] === 'd' ? icon(key(f)) : real(f) ? `<img class="ic" src="${real(f)}" alt="" decoding="async">` : f[0] === 'h' ? WARN : `<b>${C[key(f)][2]}</b>`}</i>`;
 function sprite(f, spr, done, big = 1) {
   const id = f + (big > 1 ? '@2' : ''); if (spr[id]) return spr[id]; const c = document.createElement('canvas'), g = c.getContext('2d'), z = 96, k = key(f); c.width = c.height = z * big; g.scale(big, big); g.lineJoin = 'round';
   const shape = r => { g.beginPath(); if (f[0] === 'd') g.roundRect(48 - r, 48 - r, 2 * r, 2 * r, 13); else if (f[0] === 'c') g.arc(48, 48, r, 0, 7); else { for (let q = 0; q < 6; q++) g.lineTo(48 + r * 1.06 * Math.cos(q * Math.PI / 3), 48 + r * 1.06 * Math.sin(q * Math.PI / 3)); g.closePath(); } };
-  shape(44); g.fillStyle = '#26282c'; g.fill(); shape(40); g.fillStyle = f[0] === 'd' ? '#26282c' : EDGE_(f); g.fill(); shape(f[0] === 'd' ? 38 : 33); g.fillStyle = tone(f); g.fill(); if (f[0] === 'd') { shape(38); g.setLineDash([15, 10]); g.lineWidth = 6; g.strokeStyle = '#26282c'; g.stroke(); }
+  shape(44); g.fillStyle = '#26282c'; g.fill(); shape(40); g.fillStyle = f[0] === 'd' ? '#26282c' : EDGE_(f); g.fill(); shape(f[0] === 'd' ? 38 : 33); g.fillStyle = '#fff'; g.fill(); if (f[0] === 'd') { shape(38); g.setLineDash([15, 10]); g.lineWidth = 6; g.strokeStyle = '#26282c'; g.stroke(); }
   const t = s => { g.fillStyle = '#26282c'; g.font = '800 48px "Saira Semi Condensed",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 48, 52); }, src = f[0] === 'd' ? k !== '?' && (picOf(k) || 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">${itemSvg(k)}</svg>`)) : real(f);
   if (src) { const im = new Image(), q = f[0] === 'd' ? 54 : 60; im.onload = () => { g.drawImage(im, 48 - q / 2, 48 - q / 2, q, q); done(); }; im.onerror = () => { if (f[0] !== 'd') t(f[0] === 'c' ? C[k][2] : '!'); done(); }; im.src = src; } else t(f[0] === 'h' ? '!' : k === '?' ? '?' : C[k][2]);
   return spr[id] = c;
