@@ -2224,4 +2224,5 @@ const ES = {
 "Mettre à jour":"Actualizar",
 "Mises à jour":"Actualizaciones",
 "Mise à jour…":"Actualizando…",
+"Vert : je suis à jour. Orange : le jeu ou moi-même avons changé, et ce panneau dit quoi faire. Je vérifie à chaque ouverture ; le bouton sert aux personnes méfiantes.":"Verde: estoy al día. Naranja: el juego o yo hemos cambiado, y este panel indica qué hacer. Compruebo en cada apertura; el botón es para personas desconfiadas.",
 };

@@ -2224,4 +2224,5 @@ const RU = {
 "Mettre à jour":"Обновить",
 "Mises à jour":"Обновления",
 "Mise à jour…":"Обновление…",
+"Vert : je suis à jour. Orange : le jeu ou moi-même avons changé, et ce panneau dit quoi faire. Je vérifie à chaque ouverture ; le bouton sert aux personnes méfiantes.":"Зелёный: у меня всё актуально. Оранжевый: изменилась игра или я, и эта панель подскажет, что делать. Я проверяю при каждом открытии; кнопка — для недоверчивых.",
 };

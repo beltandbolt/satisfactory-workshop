@@ -2224,4 +2224,5 @@ const DE = {
 "Mettre à jour":"Aktualisieren",
 "Mises à jour":"Aktualisierungen",
 "Mise à jour…":"Aktualisierung…",
+"Vert : je suis à jour. Orange : le jeu ou moi-même avons changé, et ce panneau dit quoi faire. Je vérifie à chaque ouverture ; le bouton sert aux personnes méfiantes.":"Grün: Ich bin aktuell. Orange: Das Spiel oder ich haben uns geändert, und dieses Feld sagt, was zu tun ist. Ich prüfe bei jedem Öffnen; die Taste ist für Misstrauische.",
 };

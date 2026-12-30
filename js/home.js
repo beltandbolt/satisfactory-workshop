@@ -287,6 +287,7 @@ const steps = () => [
   { c: 5, s: '#glob [data-act=settings]', tap: true, wait: 500, n: _`Réglages`, t: _`Touchez pour ouvrir.` },
   { c: 5, s: '#sheet .gear', n: _`Équipement`, t: _`Déclarez votre meilleur convoyeur, tuyau et foreuse. Le nombre de lignes requis en dépend.`, pre: () => { if (App.sheetName() !== 'settings') A.settings(); } },
   { c: 5, s: '#sheet .bks', n: _`Sauvegarde complète`, t: _`Toutes vos parties dans un seul fichier. FICSIT décline toute responsabilité en cas d’oubli.`, pre: () => { if (App.sheetName() !== 'settings') A.settings(); } },
+  { c: 5, s: '#sheet .upd', n: _`Mises à jour`, t: _`Vert : je suis à jour. Orange : le jeu ou moi-même avons changé, et ce panneau dit quoi faire. Je vérifie à chaque ouverture ; le bouton sert aux personnes méfiantes.`, pre: () => { if (App.sheetName() !== 'settings') A.settings(); } },
   { c: 5, s: '#sheet [data-act=h-visit]', n: _`Formation terminée`, t: _`Résultat : acceptable. La tasse « Employé de la planète » demeure toutefois hors de portée. Cette formation reste accessible ici. Au travail.`, post: () => { me.tut = 2; shut(); local(); } },
 ];
 // only : une seule partie, qui se termine à sa dernière étape. Sinon, tout s'enchaîne à partir de la partie c.

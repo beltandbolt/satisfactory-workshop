@@ -1980,6 +1980,7 @@ const EN = {
 "Mettre à jour":"Update",
 "Mises à jour":"Updates",
 "Mise à jour…":"Updating…",
+"Vert : je suis à jour. Orange : le jeu ou moi-même avons changé, et ce panneau dit quoi faire. Je vérifie à chaque ouverture ; le bouton sert aux personnes méfiantes.":"Green: I am up to date. Orange: the game or I have changed, and this panel says what to do. I check every time you open me; the button is for the suspicious.",
 };
 // Noms des jalons : les données du jeu sont en anglais, voici leur version française.
 const FR = {
