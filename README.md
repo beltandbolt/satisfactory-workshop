@@ -4,6 +4,10 @@
 
 A free, unofficial factory planner for Satisfactory that feels like a village editor. Pick a part, and the whole factory is worked out, placed and connected for you. Made for tablets in landscape first; works on phones and computers.
 
+[![Open the app](docs/open.svg)](https://poubelleaquebec.github.io/factory-workshop/)
+
+Free, no account, nothing to install. Opens in any browser, then works offline. On a phone or tablet, use "Add to Home screen" to keep it like an app.
+
 **1. Say what you want.** A part and a rate, a power plant, or a complete phase: the machines, ores and power are worked out as you type.
 
 ![The "New factory" window: 20 computers per minute](docs/calculator.webp)
