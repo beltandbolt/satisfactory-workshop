@@ -76,7 +76,7 @@ No build step. Serve the folder (`python3 -m http.server`) and open the page. Ho
 ## Tests
 `for t in tests/*.test.js; do node $t; done` takes about a minute: solver, every part from request to layout, belts and ends, manual mode, very large factories, random action sequences, power, Golden Nut, codex, languages and files. `node tests/ui.js 1 5` plays random sessions in a real browser (needs Playwright).
 
-To compare recipes with the wiki by hand, download [Template:DocsRecipes.json](https://satisfactory.wiki.gg/wiki/Template:DocsRecipes.json?action=raw) and run `node tests/wiki.test.js DocsRecipes.json`.
+To compare every recipe with the game's own data file, run `node tests/docs.test.js <game folder>/CommunityResources/Docs/en-US.json`: all 276 match Satisfactory 1.2. To compare recipes with the wiki by hand, download [Template:DocsRecipes.json](https://satisfactory.wiki.gg/wiki/Template:DocsRecipes.json?action=raw) and run `node tests/wiki.test.js DocsRecipes.json`.
 
 ## Android (Play Store)
 `android/` wraps the page in an app that works offline, in portrait and landscape. It keeps the original drawings instead of the game pictures.

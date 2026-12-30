@@ -76,7 +76,7 @@ Aucune compilation. Servir le dossier (`python3 -m http.server`) et ouvrir la pa
 ## Tests
 `for t in tests/*.test.js; do node $t; done` prend environ une minute : solveur, chaque pièce de la demande au plan, convoyeurs et bouts de ligne, mode manuel, très grandes usines, suites d'actions au hasard, courant, noix d'or, codex, langues et fichiers. `node tests/ui.js 1 5` joue des sessions au hasard dans un vrai navigateur (demande Playwright).
 
-Pour comparer les recettes au wiki à la main, télécharger [Template:DocsRecipes.json](https://satisfactory.wiki.gg/wiki/Template:DocsRecipes.json?action=raw) et lancer `node tests/wiki.test.js DocsRecipes.json`.
+Pour comparer toutes les recettes au fichier de données du jeu, lancer `node tests/docs.test.js <dossier du jeu>/CommunityResources/Docs/en-US.json` : les 276 sont identiques à Satisfactory 1.2. Pour comparer les recettes au wiki à la main, télécharger [Template:DocsRecipes.json](https://satisfactory.wiki.gg/wiki/Template:DocsRecipes.json?action=raw) et lancer `node tests/wiki.test.js DocsRecipes.json`.
 
 ## Android (Play Store)
 `android/` emballe la page dans une app hors ligne, en portrait et en paysage. Elle garde les dessins originaux à la place des images du jeu.
