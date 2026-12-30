@@ -1,5 +1,7 @@
 // English interface. Keys are the French sentences used in the code; {} marks a value, {0} {1} reorder them.
 const EN = {
+"Aucune pièce réalisable : les jalons requis sont verrouillés. Cochez-les dans Progression.":"No part can be made: the required milestones are locked. Tick them in Progress.",
+": le besoin, plus une avance pour la phase suivante":": the requirement, plus a head start on the next phase",
 "Caterium":"Caterium",
 "Quartz":"Quartz",
 "Recherches : {} sur {}":"Research: {} of {}",
@@ -588,6 +590,22 @@ const EN = {
 };
 // Noms des jalons : les données du jeu sont en anglais, voici leur version française.
 const FR = {
+"Cette usine a besoin des pièces suivantes. Pour chacune, choisis d’où elle vient.":"Cette usine a besoin des pièces suivantes. Pour chacune, choisissez sa provenance.",
+"Rien à construire pour l’instant. Pose un bâtiment ou pars d’un modèle.":"Rien à construire pour l’instant. Posez un bâtiment ou partez d’un modèle.",
+"Zone de départ. Collines herbeuses : prévois des fondations, le sol est inégal.":"Zone de départ. Collines herbeuses : prévoyez des fondations, le sol est inégal.",
+"Gaz toxique partout : apporte un masque à gaz. De l’uranium se cache derrière la grande cascade.":"Gaz toxique partout : apportez un masque à gaz. De l’uranium se cache derrière la grande cascade.",
+"Grande plaine ouverte avec des arches de pierre. Zone de départ conseillée pour débuter. Une grotte à deux entrées cache de l’uranium.":"Grande plaine ouverte avec des arches de pierre. Zone de départ conseillée aux débutants. Une grotte à deux entrées cache de l’uranium.",
+"Choisis une pièce, l’usine se bâtit toute seule":"Choisissez une pièce : l’usine se bâtit d’elle-même",
+"Pour ne plus te le proposer":"Elles ne seront plus proposées",
+"Ce code est incomplet ou abîmé. Recopie-le en entier.":"Ce code est incomplet ou abîmé. Recopiez-le en entier.",
+"Code sélectionné : copie-le à la main":"Code sélectionné : copiez-le à la main",
+"Plus de {} machines : éclate plutôt un bâtiment à la fois, en gardant le doigt dessus.":"Plus de {} machines : éclatez plutôt un bâtiment à la fois, en maintenant le doigt dessus.",
+"Le wiki est inaccessible. Dans le lien Claude, les sites externes sont bloqués : cette vérification marche dans l’app installée.":"Le wiki est inaccessible. Depuis le lien Claude, les sites externes sont bloqués : cette vérification fonctionne dans la version installée.",
+"Standard : les recettes de base. Mes alternatives : ajoute celles que tu as trouvées dans les disques durs. Toutes : pour voir le maximum possible.":"Standard : les recettes de base. Mes alternatives : s’y ajoutent celles trouvées dans les disques durs. Toutes : affiche le maximum possible.",
+"Marquée sur le nœud dans le jeu. Un nœud pur donne deux fois plus qu’un normal, un impur deux fois moins.":"Indiquée sur le nœud dans le jeu. Un nœud pur donne deux fois plus qu’un normal, un impur deux fois moins.",
+"D’après le wiki officiel. Je n’ai pas trouvé de source fiable pour l’emplacement exact de chaque apparition, donc rien n’est inventé sur la carte.":"D’après le wiki officiel. Faute de source fiable sur l’emplacement exact de chaque apparition, rien n’est inventé sur la carte.",
+"Plus de {} machines : je garde le plan épuré pour rester lisible.":"Plus de {} machines : le plan épuré est conservé pour rester lisible.",
+"Toucher encore pour supprimer pour de bon":"Toucher de nouveau pour supprimer définitivement",
 // Ton formel, façon ADA : le code garde la phrase d'origine comme clé, voici ce qui s'affiche en français.
 "Bulle rouge : il manque une pièce. Touche-la pour choisir comment la produire.":"Bulle rouge : il manque une pièce. Touchez-la pour choisir comment la produire.",
 "Bulle jaune : un sous-produit est coincé. Touche-la pour lui trouver un usage.":"Bulle jaune : un sous-produit est bloqué. Touchez-la pour lui trouver un usage.",
@@ -597,7 +615,6 @@ const FR = {
 "Les pièces qu’il faut livrer ou payer pendant cette phase. Une usine que tu planifies ici coche sa pièce toute seule.":"Les pièces à livrer ou à payer pendant cette phase. Une usine planifiée ici coche sa pièce d’elle-même.",
 "Ce que tes usines livrent, moins ce que tes autres usines vont chercher ailleurs. En rouge : il en manque.":"Ce que vos usines livrent, moins ce que vos autres usines vont chercher ailleurs. En rouge : il en manque.",
 "Filons les plus proches de ta base que tu n’as pas marqués exploités, à vol d’oiseau. Les distances au sol sont plus longues.":"Filons les plus proches de votre base qui ne sont pas marqués exploités, à vol d’oiseau. Les distances au sol sont plus longues.",
-"Standard : les recettes de base. Mes alternatives : ajoute celles que tu as trouvées dans les disques durs. Toutes : pour voir le maximum possible.":"Standard : les recettes de base. Mes alternatives : ajoute celles trouvées dans les disques durs. Toutes : affiche le maximum possible.",
 "Tu peux changer d’avis à tout moment avec le bouton Affichage, ou en gardant le doigt sur un bâtiment.":"Ce choix se modifie à tout moment avec le bouton Affichage, ou en maintenant le doigt sur un bâtiment.",
 "Sert à dire combien de convoyeurs, de tuyaux ou de foreuses il te faut. Choisis le meilleur que tu as débloqué.":"Sert à calculer le nombre de convoyeurs, de tuyaux ou de foreuses. Choisissez le meilleur modèle débloqué.",
 "Le temps de jeu que tu te donnes pour finir la phase. Moins d’heures = une usine plus grosse.":"Le temps de jeu alloué pour finir la phase. Moins d’heures = une usine plus grosse.",
@@ -659,7 +676,6 @@ const FR = {
 "Dis où tu en es : l’app adapte les recettes, l’équipement et la taille des usines.":"Déclarez votre avancement : les recettes, l’équipement et la taille des usines s’y adaptent.",
 "Choisis ta phase et ton but":"Choisissez votre phase et votre but",
 "Coche tes jalons du HUB":"Cochez vos jalons du HUB",
-"Pour ne plus te le proposer":"Pour ne plus se les faire proposer",
 "Réglé d’après tes paliers. Tu peux le changer.":"Réglé d’après vos paliers. Modifiable.",
 "Règle le rythme, puis bâtis":"Réglez le rythme, puis bâtissez",
 "Paliers précédents et recherches courantes cochés. Ajuste au besoin.":"Paliers précédents et recherches courantes cochés. Ajustez au besoin.",
@@ -683,7 +699,6 @@ const FR = {
 "Calcule tes ratios":"Calcul de ratios",
 "Aucune suggestion, comme tu l’as demandé. Change de but dans Progression.":"Aucune suggestion, conformément à votre demande. Le but se modifie dans Progression.",
 "Le maximum que tu peux en tirer":"Le maximum qu’il est possible d’en tirer",
-"Choisis une pièce, l’usine se bâtit toute seule":"Choisissez une pièce, l’usine se bâtit toute seule",
 "Phase {}, dans l’ordre conseillé. Ce que tu as déjà est retiré.":"Phase {}, dans l’ordre conseillé. Ce qui est déjà produit est retiré.",
 "Tu en fais {}, il en faut {}":"Production : {}, besoin : {}",
 "Demande aussi : {}":"Exige aussi : {}",

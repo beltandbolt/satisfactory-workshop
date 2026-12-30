@@ -1,5 +1,7 @@
 // Português. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const PT = {
+"Aucune pièce réalisable : les jalons requis sont verrouillés. Cochez-les dans Progression.":"Nenhuma peça é possível: os marcos necessários estão bloqueados. Marque-os em Progresso.",
+": le besoin, plus une avance pour la phase suivante":": o necessário, mais um adiantamento para a próxima fase",
 "Caterium":"Catério",
 "Quartz":"Quartzo",
 "Recherches : {} sur {}":"Pesquisas: {} de {}",

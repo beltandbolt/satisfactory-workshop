@@ -1,5 +1,7 @@
 // Русский. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const RU = {
+"Aucune pièce réalisable : les jalons requis sont verrouillés. Cochez-les dans Progression.":"Нет доступных деталей: нужные этапы закрыты. Отметьте их в «Прогрессе».",
+": le besoin, plus une avance pour la phase suivante":": потребность плюс задел на следующую фазу",
 "Caterium":"Катерий",
 "Quartz":"Кварц",
 "Recherches : {} sur {}":"Исследования: {} из {}",

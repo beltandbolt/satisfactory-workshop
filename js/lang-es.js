@@ -1,5 +1,7 @@
 // Español. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const ES = {
+"Aucune pièce réalisable : les jalons requis sont verrouillés. Cochez-les dans Progression.":"Ninguna pieza es posible: los hitos necesarios están bloqueados. Se marcan en Progreso.",
+": le besoin, plus une avance pour la phase suivante":": lo necesario, más un adelanto para la fase siguiente",
 "Caterium":"Caterio",
 "Quartz":"Cuarzo",
 "Recherches : {} sur {}":"Investigaciones: {} de {}",

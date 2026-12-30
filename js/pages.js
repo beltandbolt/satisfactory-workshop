@@ -154,12 +154,12 @@ $('#progress').addEventListener('toggle', e => { const k = e.target.dataset?.g; 
 const group = k => Object.values(MS).filter(m => k === 'mam' ? m.kind === 'r' : m.kind !== 'r' && m.tier < PHASES[S.prog.phase].tiers[0]).map(m => m.id);
 Object.assign(A, {
   'g-phase': d => {
-    const G = S.prog, p = +d.v, T = PHASES[p].tiers, had = new Set(G.ms); if (p === G.phase && G.limit) return;
+    const G = S.prog, p = +d.v, T = PHASES[p].tiers, had = new Set([...G.ms, ...(G.mem || [])]); if (p === G.phase && G.limit) return; // mem : coches mises de côté par un changement de phase
     G.ms = Object.values(MS).filter(m => m.kind === 'r' ? had.has(m.id) || p >= 2 && MAIN.includes(m.id) || p >= 4 && LATE.includes(m.id) : m.kind === 't' || m.tier < T[0] || T.includes(m.tier) && had.has(m.id)).map(m => m.id);
-    G.phase = p; G.limit = true; S.tpl.tab = 'p' + p; gearUp(); App.dock(); re(); toast(p >= 2 ? _`Paliers précédents et recherches courantes cochés. Ajuste au besoin.` : p ? _`Paliers précédents cochés. Ajuste ceux de la phase ${p + 1}.` : _`Coche ce que tu as débloqué.`);
+    G.mem = [...had].filter(i => !G.ms.includes(i)); G.phase = p; G.limit = true; S.tpl.tab = 'p' + p; gearUp(); App.dock(); re(); toast(p >= 2 ? _`Paliers précédents et recherches courantes cochés. Ajuste au besoin.` : p ? _`Paliers précédents cochés. Ajuste ceux de la phase ${p + 1}.` : _`Coche ce que tu as débloqué.`);
   },
-  'g-ms': d => { const a = S.prog.ms, k = a.indexOf(d.v); k < 0 ? a.push(d.v) : a.splice(k, 1); gearUp(); App.dock(); re(); },
-  'g-all': d => { const g = group(d.v), s = new Set(S.prog.ms); g.forEach(i => +d.on ? s.add(i) : s.delete(i)); S.prog.ms = [...s]; gearUp(); App.dock(); re(); },
+  'g-ms': d => { const a = S.prog.ms, k = a.indexOf(d.v); k < 0 ? a.push(d.v) : a.splice(k, 1); App.prune(); gearUp(); App.dock(); re(); },
+  'g-all': d => { const g = group(d.v), s = new Set(S.prog.ms); g.forEach(i => +d.on ? s.add(i) : s.delete(i)); S.prog.ms = [...s]; App.prune(); gearUp(); App.dock(); re(); },
   'g-mar': d => { S.prog.margin = +d.v; re(); }, 'g-build': () => { const x = plan(S.prog.phase, true); if (x) phaseSheet(S.prog.phase, x.full.goals); },
   alts: () => { const from = $('#sheet').dataset.t === 'calc'; altSheet(from); }, 'a-tog': (d, b) => { const a = S.set.alts, k = a.indexOf(d.v); k < 0 ? a.push(d.v) : a.splice(k, 1); b.classList.toggle('on'); local(); if (S.view === 'progress') App.show.progress(); },
   'a-all': () => { S.set.alts = Object.values(RATE).filter(r => r.alt).map(r => r.id); re2(); }, 'a-none': () => { S.set.alts = []; re2(); },

@@ -1,5 +1,7 @@
 // 简体中文. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const ZH = {
+"Aucune pièce réalisable : les jalons requis sont verrouillés. Cochez-les dans Progression.":"没有可制造的零件：所需里程碑尚未解锁。请在“进度”中勾选。",
+": le besoin, plus une avance pour la phase suivante":"：所需量，另为下一阶段预留",
 "Caterium":"钦金",
 "Quartz":"石英",
 "Recherches : {} sur {}":"研究：{} / {}",
