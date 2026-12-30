@@ -4,7 +4,7 @@
 
 Un planificateur d'usines gratuit et non officiel pour Satisfactory, façon éditeur de village. Choisissez une pièce : l'usine entière est calculée, posée et reliée pour vous. Pensé d'abord pour la tablette en paysage ; marche aussi sur téléphone et ordinateur.
 
-[![Ouvrir l'app](docs/ouvrir.svg)](https://poubelleaquebec.github.io/factory-workshop/)
+[![Ouvrir l'app](docs/ouvrir.svg)](https://poubelleaquebec.github.io/satisfactory-workshop/)
 
 Gratuit, sans compte, rien à installer. S'ouvre dans n'importe quel navigateur, puis marche hors ligne. Sur téléphone ou tablette, « Ajouter à l'écran d'accueil » la garde comme une app.
 
