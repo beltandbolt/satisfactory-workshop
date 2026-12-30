@@ -45,10 +45,11 @@ function nm(id) {
   if (id[0] === 'b') return LANG !== 'en' && MACH[mk(k)] ? mname(mk(k)) : own || tr(C.B[k][0]); if (id[0] === 's') return own || tr(C.S[k][0]); if (id[0] === 'r') return own || enOf(id); return EXTRA[k]?.[0] || App.wild.label(id);
 }
 const catN = c => { for (const [, , , L] of GROUPS()) for (const [k, l] of L) if (k === c) return l; return ''; }, grpOf = c => GROUPS().find(g => g[3].some(x => x[0] === c))?.[0];
-// Image : celle de l'app, sinon celle du dossier img/cx, sinon une case neutre avec les initiales. Rien n'est chargé avant d'être visible.
+// Image : celle de l'app, sinon une case d'une planche de img/cx, sinon une case neutre avec les initiales. Une planche n'est chargée que si elle sert.
 const NOPIC = new Set(['Wall_Window_8x4_03_Steel', 'c:FlyingCrab', 'c:Manta']);
-const cxImg = (f, t) => `<img class="ic" src="img/cx/${f}.webp" alt="" loading="lazy" decoding="async" data-cx="${esc(t)}">`, blank = t => `<i class="cxz" aria-hidden="true">${esc([...t.replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/)].slice(0, 2).map(w => [...w][0]).join('').toUpperCase())}</i>`, lazy = h => h.replace('decoding="async"', 'loading="lazy" decoding="async"');
-document.addEventListener('error', e => { const t = e.target; if (t.dataset?.cx) t.outerHTML = blank(t.dataset.cx); }, true);
+const AT = new Map(CXPICS.split(' ').map((k, i) => [k, i])), SHEETS = {};
+const sheetOf = n => SHEETS[n] ||= (() => { const im = new Image(), o = { ok: true }; im.onerror = () => { o.ok = false; document.querySelectorAll(`.cxs[data-s="${n}"]`).forEach(e => { e.outerHTML = blank(e.dataset.cx); }); }; im.src = `img/cx/${n}.webp`; return o; })();
+const cxImg = (f, t) => { const i = AT.get(f), n = i / 80 | 0; return i === undefined || !sheetOf(n).ok ? blank(t) : `<i class="ic cxs" aria-hidden="true" data-s="${n}" data-cx="${esc(t)}" style="background-image:url(img/cx/${n}.webp);background-position:${i % 10 / 9 * 100}% ${(i % 80 / 10 | 0) / 7 * 100}%"></i>`; }, blank = t => `<i class="cxz" aria-hidden="true">${esc([...t.replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/)].slice(0, 2).map(w => [...w][0]).join('').toUpperCase())}</i>`, lazy = h => h.replace('decoding="async"', 'loading="lazy" decoding="async"');
 const giver = k => { const G = index().G[k] || [], g = G.find(r => r[0] === 'b') || G[0]; return g ? g[0] === 'b' ? toB(g.slice(2)) : Object.keys((RECIPES[g.slice(2)] || C.X[g.slice(2)])[RECIPES[g.slice(2)] ? 6 : 5])[0] : ''; };
 function pic(id, v) { // v : image d'une variante de matériau
   const k = id.slice(2), t = nm(id); if (id[1] !== ':') return id in META || id === 'Geyser' ? lazy(icon(id)) : hasGame() ? cxImg(id, t) : blank(t);

@@ -1,6 +1,6 @@
 // node tests/codex.test.js : chaque référence du codex mène quelque part, rien n'est en double, les recettes sont celles de js/data.js et chaque image existe.
 const fs = require('fs'), path = require('path'), P = f => path.join(__dirname, '..', f), R = f => fs.readFileSync(P(f), 'utf8'), bad = [], no = (c, ...m) => { if (!c) bad.push(m.join(' ')); };
-const core = new Function(['js/data.js', 'js/items.js', 'js/pics.js', 'js/progress.js', 'js/deposits.js', 'js/codex-data.js'].map(R).join('\n').replace(/^if ?\(typeof module.*$/gm, '').replace('MILES.find(m => m[0] === \'2-5\')', 'var RATE = {}, fluid = () => 0; MILES.find(m => m[0] === \'2-5\')') + ';return{ITEMS,META,MACH,RECIPES,MILES,COSTS,GAMEPICS,SPAWNS,PHASES,CODEX}')();
+const core = new Function(['js/data.js', 'js/items.js', 'js/pics.js', 'js/progress.js', 'js/deposits.js', 'js/codex-data.js', 'js/codex-pics.js'].map(R).join('\n').replace(/^if ?\(typeof module.*$/gm, '').replace('MILES.find(m => m[0] === \'2-5\')', 'var RATE = {}, fluid = () => 0; MILES.find(m => m[0] === \'2-5\')') + ';return{ITEMS,META,MACH,RECIPES,MILES,COSTS,GAMEPICS,SPAWNS,PHASES,CODEX,CXPICS}')();
 const { ITEMS, META, MACH, RECIPES, MILES, COSTS, GAMEPICS, SPAWNS, CODEX: C } = core, src = R('js/codex.js'), same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 const ALIAS = new Function('return ' + src.match(/ALIAS = (\{[^}]+\})/)[1])(), NOPIC = new Function('return ' + src.match(/NOPIC = (new Set\(\[[^\]]*\]\))/)[1])();
 const item = i => i in ITEMS || i in C.I, vars = Object.values(C.B).flatMap(b => (b[4] || []).map(v => v[0])), bld = new Set([...Object.keys(C.B), ...vars]), rec = r => r in RECIPES || r in C.X;
@@ -25,7 +25,8 @@ for (const k in SPAWNS) no(Object.values(C.Z[k] || {}).reduce((a, b) => a + b, 0
 // Noms : jamais une clé qui n'existe pas
 for (const l in C.N) for (const k in C.N[l]) { const [t, i] = [k[0], k.slice(2)]; no(t === 'i' ? i in C.I : t === 'b' ? i in C.B : t === 's' ? i in C.S : rec(i), 'nom sans fiche', l, k); }
 // Images
-const want = [...Object.keys(C.I), ...[...bld].filter(b => !GAMEPICS.has('m:' + (ALIAS[b] || b)))].filter(k => !NOPIC.has(k)), have = new Set(fs.readdirSync(P('img/cx')).map(f => f.replace('.webp', '')));
+const want = [...Object.keys(C.I), ...[...bld].filter(b => !GAMEPICS.has('m:' + (ALIAS[b] || b)))].filter(k => !NOPIC.has(k)), have = new Set(core.CXPICS.split(' ')), PICS = core.CXPICS.split(' ');
+no(have.size === PICS.length, 'image en double'); no(fs.readdirSync(P('img/cx')).length === Math.ceil(have.size / 80), 'nombre de planches');
 for (const k of want) no(have.has(k), 'image absente', k); const used = new Set([...want, ...bld]); for (const f of have) no(used.has(f), 'image inutile', f);
 no(!/img\/cx|CODEXPICS/.test(R('sw.js')), 'les images du codex ne vont pas dans la copie hors ligne d’office');
 if (bad.length) { console.log(bad.slice(0, 40).join('\n'), '\n' + bad.length, 'erreurs'); process.exit(1); }
