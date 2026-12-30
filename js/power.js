@@ -3,7 +3,6 @@
    Ces trois recettes sont cachées des listes (non énumérables) : aucun calcul ordinaire ne peut croire à du courant gratuit et illimité. */
 const GEO = ['Gen_Geo0', 'Gen_Geo1', 'Gen_Geo2'];
 MACH.GeneratorGeoThermal = ['Génératrice géothermique', 'Geothermal Generator']; COSTS.GeneratorGeoThermal = { Motor: 10, ModularFrame: 25, HighSpeedConnector: 25, CopperSheet: 50, Wire: 250 };
-if (typeof SIGNS !== 'undefined') SIGNS.push('m:GeneratorGeoThermal'); // dessin de l'app : aucune image du jeu n'est fournie pour elle
 if (typeof DRAW !== 'undefined') DRAW.GeneratorGeoThermal = () => box(48, 92, 42, 42, 10, GR) + cyl(48, 84, 26, 11, 22, OR, tint(OR, .25)) + EL(48, 60, 15, 7, INK) + L('M40 54q-7-9 0-17t0-17M52 54q-7-9 0-17t0-17M63 56q-6-8 0-15t0-15', '#dfe9ee', 5) + stack(74, 66, 24);
 GEO.forEach((id, k) => Object.defineProperty(RATE, id, { value: { id, name: 'Geyser', m: 'GeneratorGeoThermal', alt: false, mw: 0, in: { Geyser: 1 }, out: { Power: 100 * 2 ** k }, netIn: {}, netOut: { Power: 100 * 2 ** k }, loop: {}, gen: true, geo: k } }));
 const geysers = used => { const n = [0, 0, 0]; NODES.forEach((e, i) => { if (e[0] === 'Geyser' && !used?.has(i)) n[e[1]]++; }); return n; };
