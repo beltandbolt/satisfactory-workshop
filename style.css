@@ -686,3 +686,4 @@ select#langb,select.lg2{appearance:none;-webkit-appearance:none;border:0;font:in
 [data-theme=dark] :is(#base,.uc>svg,.wpc>svg){background-color:#3d4f33}[data-theme=dark] .lawn{fill:#47593b}[data-theme=dark] .rd{stroke:#6a6f78}[data-theme=dark] .rd2{stroke:#8d939e}[data-theme=dark] .slab{fill:#c4c4bd}[data-theme=dark] .plot:hover .slab{fill:#d6d6cf}[data-theme=dark] .plus text{fill:#eceef4}
 .bases{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .bases+.fld{margin-top:12px}.gset{padding:2px 14px 14px;margin:0 -4px 6px;border-radius:16px;background:var(--soft)}.gset .op button,.gset .seg{background:var(--pa)}.gset .seg .on{background:var(--dk)}.gset .op .on{background:var(--tint)}.gset .lk{display:inline;padding:8px 4px;text-decoration:underline;font:inherit;font-weight:700;color:var(--tx)}
+#mzoom button,#legb{box-shadow:0 0 0 1.5px #ffffff30}

@@ -85,9 +85,8 @@ function keepIn() {
   const e = zone >= 0 ? 60 : 26, m = mid(a), q = V.plane(s[0], s[1], p[2] * cam().ex), g = V.plane(...m, p[2] * cam().ex); if (s[0] > a[0] + e && s[0] < a[2] - e && s[1] > a[1] + e && s[1] < a[3] - e || !q || !g) return;
   glide({ x: cam().x + q[0] - g[0], y: cam().y + q[1] - g[1] }, 380);
 }
-let box = null; // étendue des terres, en mètres
 const whole = () => {
-  if (!box) { box = [1e9, 1e9, -1e9, -1e9]; V.R.land.forEach((v, k) => { if (v < .5) return; const x = TER.X0 + k % TER.NX * TER.CELL, y = TER.Y0 + (k / TER.NX | 0) * TER.CELL; box = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)]; }); }
+  const box = [EDGE[0] - 40, EDGE[1] - 40, EDGE[2] + 40, EDGE[3] + 40]; // le carré de la carte, bord compris
   const a = area(true), w = a[2] - a[0] - 16, h = a[3] - a[1] - 16, k = V.scale(1), F = Math.PI / 180, m = mid(a);
   return three() && cam().tilt < 1.45 ? lookAt(520, 60, { yaw: 0, tilt: (land() ? 58 : 66) * F, d: Math.max(k * 7700 / w, k * 6000 / h) }, m) : lookAt((box[0] + box[2]) / 2, (box[1] + box[3]) / 2, { yaw: 0, tilt: Math.PI / 2, d: Math.max(k * (box[2] - box[0]) / w, k * (box[3] - box[1]) / h) }, m);
 };
@@ -97,9 +96,17 @@ function paint() { if (!raf && V && S.view === 'map') raf = requestAnimationFram
 const three = () => V.gl && !!M.three, setMode = () => { const c = cam(); c.lock = V.gl && !M.three; c.ex = c.lock ? 0 : M.ex || 2; if (!c.lock && c.tilt > 1.45) c.tilt = 58 * Math.PI / 180; };
 const ico = () => M.ico || (touch ? 105 : 80), rad = d => Math.max(5, Math.min(21, (touch ? 7 : 4.5) + V.scale(d) * 70) * ico() / 100); // plus gros au doigt
 const bname = b => local2(b.en, b.fr);
+// Bord carré du monde : l'océan s'arrête là, comme sur la carte du jeu. Au-delà, un fond sombre et uni.
+const EDGE = [-3247, -3750, 4253, 3750];
+function frame(w, h) {
+  const [a, b, c, d] = EDGE, z = TER.SEA, n = 40, L = []; for (const [x0, y0, x1, y1] of [[a, b, c, b], [c, b, c, d], [c, d, a, d], [a, d, a, b]]) for (let k = 0; k < n; k++) { const p = V.project(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, z); L.push(p); }
+  const all = L.every(Boolean), trace = () => { cx.beginPath(); let on = false; for (const p of all ? [...L, L[0]] : [...L, L[0]]) { if (!p) { on = false; continue; } on ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); on = true; } };
+  if (all) { cx.beginPath(); cx.rect(-2, -2, w + 4, h + 4); L.forEach((p, k) => k ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])); cx.closePath(); cx.fillStyle = '#1d212c'; cx.fill('evenodd'); }
+  trace(); cx.lineJoin = 'round'; cx.strokeStyle = '#0009'; cx.lineWidth = 6; cx.stroke(); cx.strokeStyle = '#e9edf4'; cx.lineWidth = 2.5; cx.stroke();
+}
 function render() {
   if (!cv.width) return; const w = cv.width / dpr, h = cv.height / dpr, c = cam(), sel = new Set(M.sel), used = new Set(M.used), mine = new Set(cur >= 0 ? group(cur) : []), L = [];
-  V.draw({ sel: zone, hov, borders: M.zones !== false, dark: document.documentElement.dataset.theme === 'dark' }); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h);
+  V.draw({ sel: zone, hov, borders: M.zones !== false, dark: document.documentElement.dataset.theme === 'dark' }); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h); frame(w, h);
   const add = (t, i, x, y, z, u) => { let a = 1; const p = P2(x, y, z); if (!p || p[0] < -20 || p[1] < -20 || p[0] > w + 20 || p[1] > h + 20) return; if (c.tilt < 0 && z * c.ex > V.R.height(x, y) * c.ex + 30) a *= .4; L.push({ t, i, x, y, z, u, a, p, k: V.R.kind(t, i), r: rad(p[2]) }); };
   const isF = (f, i) => fsel && fsel[0] === f && fsel[1] === i; for (const f of new Set(fsel ? [...M.finds, fsel[0]] : M.finds)) (FINDS[f] || []).forEach(([x, y, z], i) => { const u = gotF(f, i); if (isF(f, i) || M.finds.includes(f) && !(u && M.free)) add(f, i, x, y, z, u); });
   NODES.forEach((n, i) => { const u = used.has(i); if (shown(n) && !(u && M.free) || sel.has(i) || mine.has(i)) add('n', i, n[2], n[3], n[4], u); });
