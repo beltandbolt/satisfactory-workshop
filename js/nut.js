@@ -116,6 +116,8 @@ function nutPlan({ cap, ext, g, D, L, alts, deps, pow }) {
 if (typeof App !== 'undefined') {
 const { S, $, A, esc, nf, plain, name, mname, unit, mw, local, toast, seg } = App, me = S.me;
 const svg = (d, c = 'ic') => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
+// La statue de la boutique A.W.E.S.O.M.E. : sa vraie image si elle est là, sinon le dessin
+const nutPic = () => PICS.GoldenNut || hasGame() && GAMEPICS.has('GoldenNut') ? icon('GoldenNut') : svg(NUTICON);
 const NUTICON = 'M9 1.800h6l3 5.200-3 5.200H9L6 7zM12 4.900a2.100 2.100 0 1 0 0 4.200 2.100 2.100 0 0 0 0-4.200zM12 12.200v3.300M8.500 15.500h7l1.500 3.700H7zM4 19.200h16v3H4z', COUPON = 'M3 6h18v3.700a2.300 2.300 0 0 0 0 4.600V18H3v-3.700a2.300 2.300 0 0 0 0-4.600zM14.500 6v2M14.500 11v2M14.500 16v2';
 const memo = new Map(), once = (k, f) => { if (!memo.has(k)) { if (memo.size > 60) memo.clear(); memo.set(k, f()); } return memo.get(k); };
 const hoursOf = () => PHASES.map((x, k) => S.prog.hours[k] || x.hours), key = p => p + JSON.stringify(hoursOf()) + App.msKey();
@@ -141,7 +143,7 @@ const N = App.nut = {
   mix: mixOf,
   // Prochaine centrale, avant l'usine `e` qui en aurait besoin : { q, had } en MW, ou null
   power: (e, lack) => { const p = ph(), P = plan(p); if (!mixOf(p)) return null; const got = powered(), one = P.mw / plants(p), ask = e ? Math.max(0, P.of[e.i]?.mw || 0) * e.q : 0; const more = got < P.mw * .995; if (more ? lack < 1 && ask <= -lack : lack < 1 || !App.canPower(lack)) return null; return { q: Math.ceil(more ? Math.min(Math.max(one, 0), P.mw - got) : lack), had: got, n: more ? plants(p) : 0, one }; }, // le plan bâti, il manque parfois un appoint : proposé seulement si la carte a encore de quoi
-  icon: NUTICON, plan, ph, on: () => S.tpl.size === 3 && !!plan(ph()),
+  icon: NUTICON, pic: nutPic, plan, ph, on: () => S.tpl.size === 3 && !!plan(ph()),
   // Tout ce que la planète doit sortir de cette pièce, arrondi à la machine, sans dépasser les filons
   total: (p, i) => round(i, plan(p)?.all[i] || 0),
   rate: (p, i) => split(i, N.total(p, i), plan(p).of[i]?.m || 0),
@@ -218,7 +220,7 @@ N.box = () => {
   if (me.goal !== 'nut') return ''; const p = ph(), P = plan(p); if (!P) return ''; const T = tally(), w = v => Math.min(100, v / P.points * 100), use = {};
   for (const e of T.L) for (const i in e.t.raw) if (P.cap[i] && P.raw[i]) use[i] = (use[i] || 0) + e.t.raw[i]; const R = Object.keys(P.raw), share = R.reduce((s, r) => s + Math.min(1, (use[r] || 0) / P.cap[r]), 0) / R.length, over = R.filter(r => use[r] > P.cap[r] * 1.01), idle = Object.keys(P.cap).filter(r => !P.raw[r]), rest = R.filter(r => P.raw[r] < P.cap[r] * .98);
   const t = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`, fold = (k, s, b) => `<details data-n="${k}" ${openD.has(k) ? 'open' : ''}><summary>${s}</summary>${b}</details>`;
-  return `<section class="nutb"><header>${svg(NUTICON)}<div><h2>${_`Écrou d’or`}</h2><p>${S.prog.cre ? _`Toutes les pièces, ${filons(P)} filons, ${big(P.points)} points/min.` : _`Toutes les pièces de la phase ${p + 1}, ${filons(P)} filons, ${big(P.points)} points/min.`}</p></div></header>
+  return `<section class="nutb"><header>${nutPic()}<div><h2>${_`Noix d’or`}</h2><p>${S.prog.cre ? _`Toutes les pièces, ${filons(P)} filons, ${big(P.points)} points/min.` : _`Toutes les pièces de la phase ${p + 1}, ${filons(P)} filons, ${big(P.points)} points/min.`}</p></div></header>
   <div class="nbr" role="img" aria-label="${App.pcs(nf(w(T.all)))}"><i style="width:${w(T.all)}%"></i><u style="width:${w(T.done)}%"></u></div><div class="nky"><span class="b">${_`Construit : ${nf(Math.round(T.done))} points/min`}</span><span>${_`Prévu : ${nf(Math.round(T.all))} points/min`}</span></div>
   <div class="kp">${t(pct(share), _`de la planète exploités`)}${t(mw(P.mw), P.own ? _`de courant, déjà compté` : _`de courant à prévoir`)}</div>
   ${over.length ? `<p class="wr">${_`Prévu au-delà de la planète : ${over.map(r => `${esc(name(r))} ${pct(use[r] / P.cap[r])}`).join(', ')}. Elle n’en contient pas plus.`}</p>` : ''}
