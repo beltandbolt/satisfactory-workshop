@@ -1107,12 +1107,12 @@ body:has(#auto.mid:not([hidden])) #go{display:none}
 @media(orientation:portrait) and (max-width:600px){.ph h1:has(.smk){font-size:25px}.ph h1 .smk{width:25px;height:25px;margin:-3px 6px 0 0}}
 @media(orientation:portrait){.ph h1:has(.smk){display:flex;align-items:center}.ph h1 .smk{flex:none}}
 
-/* menus : le reflet des écrans du jeu, deux gris coupés net en diagonale. Fixé à l'écran, il traverse d'un trait le menu et la colonne des pièces. */
+/* menus : le reflet des écrans du jeu, trois gris qui se suivent en diagonale. Fixé à l'écran, il traverse d'un trait le menu et la colonne des pièces. */
 @media(orientation:landscape){
-#nav,#dock{background-image:linear-gradient(158deg,#ffffff0d 0,#ffffff30 48%,#00000014 48.150%,#0000003d 100%);background-size:calc(var(--nav) + var(--dock) + var(--il)) 100vh;background-attachment:fixed;background-repeat:no-repeat}
+#nav,#dock{background-image:linear-gradient(158deg,#ffffff14 0,#ffffff24 38%,#ffffff12 38.150%,#ffffff0d 60%,#0000000a 60.150%,#00000026 100%);background-size:calc(var(--nav) + var(--dock) + var(--il)) 100vh;background-attachment:fixed;background-repeat:no-repeat}
 }
 @media(orientation:portrait){
-#nav{background-image:linear-gradient(112deg,#ffffff0d 0,#ffffff26 54%,#0000 54.300%,#0000002e 100%)}#dock{background-image:linear-gradient(112deg,#ffffff0a 0,#ffffff1f 54%,#0000 54.300%,#00000026 100%)}
+#nav{background-image:linear-gradient(112deg,#ffffff14 0,#ffffff21 40%,#ffffff12 40.300%,#ffffff0d 66%,#0000000a 66.300%,#00000024 100%)}#dock{background-image:linear-gradient(112deg,#ffffff12 0,#ffffff1c 40%,#ffffff0f 40.300%,#ffffff0a 66%,#0000 66.300%,#0000001f 100%)}
 }
 #cats button:not(.on),#dkh input,#nav button.on{box-shadow:inset 0 0 0 1px #ffffff24}#cats button:not(.on),#dkh input{background-color:#2a2e3bcc}
 
