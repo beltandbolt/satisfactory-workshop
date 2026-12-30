@@ -77,7 +77,7 @@ const Terrain = (() => {
     const kind = sort(src), seen = new Set(), P = [], V = []; src.forEach((p, i) => { if (kind[i]) return; const k = Math.round(p[0] / 4) + ',' + Math.round(p[1] / 4); if (seen.has(k)) return; seen.add(k); P.push([p[0] + hash(i, 1) * .01, p[1] + hash(i, 2) * .01]); V.push(p[2]); });
     // terre ferme : à portée d'un point connu, avec une côte découpée par du bruit
     const land = new Float32Array(N), far = new Float32Array(N).fill(1e9);
-    for (const p of src) { const ci = (p[0] - X0) / CELL, cj = (p[1] - Y0) / CELL, r = 26; for (let j = Math.max(0, Math.ceil(cj - r)); j <= Math.min(NY - 1, cj + r); j++) for (let i = Math.max(0, Math.ceil(ci - r)); i <= Math.min(NX - 1, ci + r); i++) { const d = Math.hypot(i - ci, j - cj) * CELL, k = j * NX + i; if (d < far[k]) far[k] = d; } }
+    for (const p of src) { const ci = (p[0] - X0) / CELL, cj = (p[1] - Y0) / CELL, r = 26; for (let j = Math.max(0, Math.ceil(cj - r)); j <= Math.min(NY - 1, cj + r); j++) for (let i = Math.max(0, Math.ceil(ci - r)); i <= Math.min(NX - 1, ci + r); i++) { const u = i - ci, v = j - cj, d = Math.sqrt(u * u + v * v) * CELL, k = j * NX + i; if (d < far[k]) far[k] = d; } }
     for (let k = 0; k < N; k++) land[k] = far[k] < 330 ? 1 : 0; blur(land, 4);
     // points de rivage tout autour pour que la triangulation descende vers la mer
     const Q = P.slice(), W = V.slice(); for (let j = 0; j < NY; j += 9) for (let i = 0; i < NX; i += 9) { const k = j * NX + i; if (land[k] < .12) { Q.push([X0 + i * CELL + hash(i, j), Y0 + j * CELL + hash(j, i)]); W.push(SEA); } }
@@ -100,8 +100,9 @@ const Terrain = (() => {
       B[k] = w; E[k] = (Math.sqrt(e) - Math.sqrt(best[w])) / 2;
     }
     // vraie distance à la frontière la plus proche (balayage en deux passes), en mètres
-    for (let k = 0; k < N; k++) { const i = k % NX, b = B[k]; E[k] = b !== 255 && [i ? k - 1 : k, i < NX - 1 ? k + 1 : k, k - NX, k + NX].some(q => q >= 0 && q < N && B[q] !== 255 && B[q] !== b) ? CELL / 2 : 1e4; }
-    for (const [from, to, d] of [[0, N, 1], [N - 1, -1, -1]]) for (let k = from; k !== to; k += d) { const i = k % NX; for (const [q, w] of [[i ? k - 1 : k, 1], [i < NX - 1 ? k + 1 : k, 1], [k - d * NX, 1], [i ? k - d * NX - 1 : k, 1.414], [i < NX - 1 ? k - d * NX + 1 : k, 1.414]]) if (q >= 0 && q < N && E[q] + w * CELL < E[k]) E[k] = E[q] + w * CELL; }
+    const hit = (q, b) => q >= 0 && q < N && B[q] !== 255 && B[q] !== b;
+    for (let k = 0; k < N; k++) { const i = k % NX, b = B[k]; E[k] = b !== 255 && (hit(i ? k - 1 : k, b) || hit(i < NX - 1 ? k + 1 : k, b) || hit(k - NX, b) || hit(k + NX, b)) ? CELL / 2 : 1e4; }
+    for (const [from, to, d] of [[0, N, 1], [N - 1, -1, -1]]) for (let k = from; k !== to; k += d) { const i = k % NX, o = k - d * NX; let e = E[k]; if (i && E[k - 1] + CELL < e) e = E[k - 1] + CELL; if (i < NX - 1 && E[k + 1] + CELL < e) e = E[k + 1] + CELL; if (o >= 0 && o < N) { if (E[o] + CELL < e) e = E[o] + CELL; if (i && E[o - 1] + 1.414 * CELL < e) e = E[o - 1] + 1.414 * CELL; if (i < NX - 1 && E[o + 1] + 1.414 * CELL < e) e = E[o + 1] + 1.414 * CELL; } E[k] = e; }
     // lumière : pente et creux
     const A = blur(H.slice(), 5, 2), shade = new Float32Array(N); for (let k = 0; k < N; k++) shade[k] = Math.max(-1, Math.min(1, (H[k] - A[k]) / 26));
     const height = (x, y) => at(H, x, y), K = {}; src.forEach((p, i) => { const d = p[2] - height(p[0], p[1]); K[p[3] + p[4]] = kind[i] < 0 && d < -4 ? -1 : d > 12 ? 1 : 0; });

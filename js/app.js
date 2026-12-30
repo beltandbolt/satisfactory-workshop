@@ -3,7 +3,7 @@ const App = {};
 {
 const $ = s => document.querySelector(s), CELL = 48, SZ = CELL * W;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const nf = q => { const a = Math.abs(q), d = a >= 100 ? 0 : a >= 10 ? 1 : 2; return (+q).toLocaleString(LANGS[LANG].loc, { maximumFractionDigits: Math.abs(q - Math.round(q)) < .005 ? 0 : d }); };
+const NF = {}, nf = q => { const a = Math.abs(q), d = Math.abs(q - Math.round(q)) < .005 || a >= 100 ? 0 : a >= 10 ? 1 : 2; return (NF[LANG + d] ||= new Intl.NumberFormat(LANGS[LANG].loc, { maximumFractionDigits: d })).format(+q); }; // un format gardé par langue : le refaire à chaque nombre coûtait cher
 const mw = q => Math.abs(q) >= 1e4 ? nf(q / 1000) + ' GW' : nf(q) + ' MW';
 const num = v => { const n = parseFloat(String(v).replace(/[\s\u00a0]/g, '').replace(',', '.')); return isFinite(n) ? n : NaN; };
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -77,8 +77,8 @@ let tM; STORE.on({ state: () => ({ S, D: DEF }), cloud: () => cloud, merged: () 
 const mkPlan = n => ({ id: uid(), gm: S.game, saved: false, ph: S.prog.phase, name: n, nodes: [], links: [], t: Date.now() });
 const NEW = () => tr('Nouvelle usine');
 const pnm = n => ['Nouvelle usine', ...[EN, ES, PT, DE, RU, ZH].map(D => D['Nouvelle usine'])].includes(n) ? NEW() : n; // une usine jamais nommée suit la langue
-function openPlan(p) { P = p; if (!p.man && !p.eq && !p.rt && p.links.length) tidy(p); // plans d'avant les manifolds
-  S.cur = p.id; sel = null; undo = []; redo = []; local(); render(); fit(); }
+function openPlan(p, later) { P = p; if (!p.man && !p.eq && !p.rt && p.links.length) tidy(p); // plans d'avant les manifolds
+  S.cur = p.id; sel = null; undo = []; redo = []; local(); if (!later) { render(); fit(); } } // later : la vue qui s'ouvre juste après dessine elle-même
 const snap = () => JSON.stringify([P.nodes, P.links, !!P.man, !!P.h, !!P.x, !!P.eq, P.rt || []]);
 const restore = s => { [P.nodes, P.links, P.man, P.h, P.x, P.eq, P.rt] = JSON.parse(s); };
 // Après chaque geste, les groupes éclatés sont redéployés : une machine de plus = un dessin de plus.
@@ -576,8 +576,10 @@ async function addPics(files) {
   one = null; refresh(); toast(ok ? _`Images en place : ${ok}` + (no.length ? '. ' + _`Non reconnues : ${no.slice(0, 2).join(', ')}` : '') : _`Aucun nom reconnu : ${no.slice(0, 3).join(', ')}`);
 }
 const refresh = () => { labels(); dock(); render(); App.show?.[S.view]?.(); if (sheet.dataset.t === 'settings') settings(); if (!$('#hello').hidden) App.hello(); };
+// Dessins de l'app, cités par <use>. Avec les images du jeu, l'éclair suffit : 2 500 éléments de moins à l'ouverture.
+const defs = () => { const e = $('#defs'), k = hasGame() ? 'jeu' : 'tout'; if (e.dataset.k !== k) { e.dataset.k = k; e.innerHTML = symbols(); } };
 function labels() {
-  LANG = LANGS[S.set.lang] ? S.set.lang : 'fr'; document.documentElement.lang = LANG;
+  defs(); LANG = LANGS[S.set.lang] ? S.set.lang : 'fr'; document.documentElement.lang = LANG;
   document.querySelectorAll('[data-t]:not(.tile)').forEach(e => { if (e !== sheet) e.textContent = tr(e.dataset.t); }); document.querySelectorAll('[data-ta]').forEach(e => e.setAttribute('aria-label', tr(e.dataset.ta)));
   App.sndIcon?.(); $('#langb select').innerHTML = langOpts(); $('#langb b').textContent = LANG.toUpperCase(); $('#langb span').textContent = LANGS[LANG].label; $('#langb select').setAttribute('aria-label', _`Changer de langue`); $('#q-dock').placeholder = _`Chercher`;
 }
@@ -796,11 +798,13 @@ Object.assign(App, { used, closed, shutR, lkc, lka, lit, lacks, opens, openTxt, 
 // ---- Démarrage (appelé par start.js une fois toutes les vues chargées) ----
 App.start = () => {
 theme(); S.plans.forEach(p => { p.gm ||= S.game; if (p.saved === undefined) p.saved = !p.demo && p.nodes.length > 0; }); // usines d'avant le bouton Enregistrer
-$('#defs').innerHTML = symbols(); labels(); dock();
+labels(); dock();
 if (!S.plans.length) { const p = mkPlan(NEW()); p.h = land(); p.x = S.set.x; p.demo = true; p.t = 0; S.plans.push(p); }
-const v0 = S.view; S.view = document.body.dataset.view = 'build';
-openPlan(S.plans.find(p => p.id === S.cur) || S.plans[0]); STORE.report();
-go(App.show[v0] && v0 !== 'transport' ? v0 : 'build'); App.hello();
+const v0 = App.show[S.view] && S.view !== 'transport' ? S.view : 'build'; S.view = document.body.dataset.view = 'build';
+// Largeur de la barre d'outils, qui change avec la langue : le nom de l'usine s'arrête avant elle.
+{ const e = $('#side'); new ResizeObserver(() => $('#build').style.setProperty('--sw', e.offsetWidth + 'px')).observe(e); $('#build').style.setProperty('--sw', e.offsetWidth + 'px'); }
+openPlan(S.plans.find(p => p.id === S.cur) || S.plans[0], v0 === 'build'); STORE.report();
+go(v0); App.hello();
 document.fonts?.ready.then(() => fit());
 idb().then(d => { const r = d.transaction('p').objectStore('p').openCursor(); r.onsuccess = () => { const c = r.result; if (c) { if (c.key === 'map:bg') App.mapBg?.(c.value); else if (c.value) PICS[c.key] = c.value; c.continue(); } else if (Object.keys(PICS).length) refresh(); }; }).catch(() => {});
 // Copie dans le nuage quand la page est servie par claude.ai : chaque usine est un document privé.
