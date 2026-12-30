@@ -1281,3 +1281,7 @@ body:has(#tour:not([hidden])) #toast{display:none}
 #langb,button.stb{transition:scale .13s ease-out,filter .13s}button.stb:hover{filter:brightness(1.08);scale:1.05}#langb:hover,#gearbar button:not(.x):hover{filter:brightness(1.14);scale:1.05}
 :is(.rch,.mini button:not(.lkd),.nb2 button,#hint button,#tour .say>div button:not(.cta),summary,.rco:not(.on),.rw button:not(.on),.stp button:not(.on),.own button:not(:disabled),.iv button,.mo):hover{background-color:color-mix(in srgb,var(--or) 16%,var(--pa))!important}
 }
+/* pièces qui défilent : quelle que soit la pièce, la case et le panneau gardent exactement la même taille */
+.qks{grid-template-columns:repeat(5,minmax(0,1fr))}.qks .rl small,.qks .rl em{display:block!important;width:100%;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;text-align:center;flex:none}.qks .rl>span,.qks .rl b{flex:none}.qks .rl b{overflow:hidden}.qks .rl b.lg{line-height:1.1;font-size:12px;height:calc(14px*2.25)}.qks .rl b{font-size:14px;line-height:1.1;height:calc(14px*2.25)}.nxl span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(orientation:portrait) and (max-width:600px){.qks{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(orientation:landscape) and (max-height:520px),(orientation:portrait) and (max-height:700px){.qks .rl em{display:none!important}}
