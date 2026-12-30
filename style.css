@@ -14,7 +14,7 @@
 :root{color-scheme:light;--tx:#26282c;--gt:#dff2d8;--g1:#8db458;--g2:#84ab50;--ink:#26282c;--pa:#fff;--red:#c02f25;--redb:#c02f25;--sel:var(--dk);--ok:#26733d;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);--nav:58px;--dock:86px;--il:env(safe-area-inset-left,0px);--ir:env(safe-area-inset-right,0px);--lk:#b4bac2;--lkt:#33373e;--lki:brightness(.5) saturate(.35);--or:#fa9549;--dk:#2f3341;--dk2:#494f64;--soft:#eceef3;--ln:#dadde6;--mu:#575d70;--tint:#ffecdb}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y} /* on défile, mais la page elle-même ne se zoome pas : seuls la carte et le plan le font, avec leurs propres gestes */
 body{font:500 16px/1.4 "Saira Semi Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;color:var(--tx);background:#86ad52;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 button,input,textarea{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid #2b7fd0;outline-offset:2px}

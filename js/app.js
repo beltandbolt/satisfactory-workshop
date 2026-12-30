@@ -733,6 +733,7 @@ const raze = id => { const f = together(P.nodes.find(n => n.id === id)), out = n
 const inTrash = (x, y) => { const r = $('#trash').getBoundingClientRect(); return y > r.top && x > r.left && x < r.right; };
 // Le navigateur ne doit rien interpréter lui-même (appui long, élan), sinon il avale parfois le toucher suivant.
 field.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false }); // iPhone ignore l'interdiction de zoomer la page
 field.addEventListener('pointerdown', e => {
   if (e.button > 0) return; if (document.activeElement?.matches('input')) document.activeElement.blur(); field.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
   if (pts.size === 2) { clearTimeout(hold); if (G?.t === 'man') MAN.cancel(); if (G?.t === 'node') { document.body.classList.remove('lifting'); $('#cell').hidden = $('#trash').hidden = true; render(); } G = { t: 'pinch' }; calm(); return; }
