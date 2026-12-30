@@ -137,12 +137,13 @@ const TIPS = (L, _) => {
   // Cracheurs
   const sm = 'c:SpitterForestSmall c:SpitterForestRedSmall c:SpitterDesertSmall c:SpitterAquaticSmall', al = 'c:SpitterForestAlpha c:SpitterForestRedAlpha c:SpitterDesertAlpha', aq = 'c:SpitterAquaticAlpha', SP = `${sm} ${al} ${aq}`;
   put(sm, { att: [[_`Boule de feu`, _`À distance. Une brève préparation précède le tir : c’est le moment de bouger.`]] });
-  put(al, { att: [[_`Boule de feu explosive`, _`À distance. Elle éclate à l’impact et blesse tout autour.`]] });
-  put(aq, { att: [[_`Rafale`, _`Quatre tirs rapprochés, chacun assez faible.`], [_`Tir chargé`, _`Un seul tir, précis et nettement plus fort.`]] });
+  put('c:SpitterForestAlpha c:SpitterForestRedAlpha', { att: [[_`Rafale`, _`Quatre boules de feu d’affilée.`]] }); put('c:SpitterDesertAlpha', { att: [[_`Boule de feu à fragments`, _`Une grosse boule, qui se divise en plusieurs petites pendant le vol.`]] });
+  put(al, { att: [[_`Boule de feu explosive`, _`Elle éclate à l’impact, blesse tout autour et vous projette au loin.`]] });
+  put(aq, { att: [[_`Rafale`, _`Quatre tirs rapprochés, chacun assez faible.`], [_`Tir chargé`, _`Un seul tir, de loin, précis et nettement plus fort.`]] });
   put(SP, { att: [[_`Souffle de feu`, _`De près, une onde brûlante qui vous repousse. Reculez au moment du tir, puis revenez.`]] });
   put('c:SpitterForestRedSmall', { dif: [_`Le cracheur des forêts, en rouge, pour se fondre dans les forêts rouges. Même animal, autre uniforme.`] });
   put('c:SpitterDesertSmall c:SpitterAquaticSmall', { dif: [_`Moins résistant que le cracheur des forêts.`] });
-  put(al, { dif: [_`Plus gros et plus résistant que le petit. Ses tirs explosent.`] }); put(aq, { dif: [_`Plus gros et plus résistant que le petit. Ses deux tirs lui sont propres.`] });
+  put(al, { dif: [_`Plus gros et plus résistant que le petit. Ses tirs explosent.`] }); put(aq, { dif: [_`Plus gros et plus résistant que le petit. Le tir chargé lui est propre.`] });
   put('c:SpitterForestRedAlpha', { dif: [_`Le cracheur des forêts, en rouge, pour se fondre dans les forêts rouges. Même animal, autre uniforme.`] });
   put('c:SpitterDesertAlpha ' + aq, { dif: [_`Moins résistant que l’alpha des forêts.`] });
   put(SP, { tac: [_`Un rocher, un mur ou un simple conteneur arrête ses tirs.`, _`Une balle ou un coup bien placé détruit sa boule de feu en vol.`, _`Ses tirs blessent aussi les autres cracheurs. Placez-les dans la ligne de tir et laissez-les régler cela entre eux.`, _`Entre deux tirs, approchez-vous : ${L('StunSpear')} fait le reste.`, stun()] });
@@ -155,8 +156,9 @@ const TIPS = (L, _) => {
   put(ST, { tac: [_`${L('Rebar_Spreadshot')} : très efficace de près.`, _`Insensible au gaz : ${L('NobeliskGas')} ne lui fait rien.`, stun(), car()], good: [_`Le jeu offre un mode arachnophobie, et un réglage de partie qui supprime tous les dardeurs. Aucun jugement ne sera consigné.`] });
   // Crabes
   const HA = 'c:CrabHatcher c:BigCrabHatcher';
-  put(HA, { att: [[_`Nuée`, _`Immobile, il libère des crabes volants à votre approche. Il recommence jusqu’à sa destruction.`]], tac: [_`Détruisez-le de loin, avant qu’il ne réagisse : ${L('RebarGunProjectile')} ou ${L('Rifle')}.`, _`Accroupi, l’approche passe souvent inaperçue.`, _`${L('NobeliskGas')} : le nuage élimine les crabes dès leur sortie.`, _`Le Turbo Bass de ${L('BoomBox')} élimine les crabes volants proches. La musique a donc une utilité.`] });
-  put('c:BigCrabHatcher', { dif: [_`Même principe, en plus gros et plus résistant. Les conseils ne changent pas.`] });
+  put('c:CrabHatcher', { att: [[_`Nuée`, _`Immobile, il libère trois crabes volants dès qu’on l’approche ou qu’on lui tire dessus. D’autres suivent jusqu’à sa destruction.`]] }); put('c:BigCrabHatcher', { att: [[_`Nuée`, _`Immobile, il libère des crabes volants à votre approche. Il recommence jusqu’à sa destruction.`]] });
+  put(HA, { tac: [_`Détruisez-le de loin, et vite, car le premier tir le réveille : ${L('RebarGunProjectile')} ou ${L('Rifle')}.`, _`Accroupi, vous pouvez l’approcher sans le réveiller.`, _`${L('NobeliskGas')} : le nuage élimine les crabes dès leur sortie.`, _`Le Turbo Bass de ${L('BoomBox')} élimine les crabes volants proches. La musique a donc une utilité.`] });
+  put('c:BigCrabHatcher', { dif: [_`Même principe, en bien plus résistant. Les conseils ne changent pas.`] });
   put('c:FlyingCrab', { att: [[_`Explosion`, _`Fonce sur sa cible et explose à son contact.`]], tac: [_`Un seul coup suffit, de n’importe quelle arme.`, _`${L('CartridgeSmartProjectile')} : elles le suivent d’elles-mêmes.`, _`Il en viendra d’autres tant que l’éclosoir existe. Commencez par l’éclosoir.`] });
   put(`${H} ${K} ${SP} ${ST}`, { good: [quiet(), back()] }); put(HA, { good: [back()] });
   // Paisibles
@@ -164,7 +166,7 @@ const TIPS = (L, _) => {
   put('c:SpaceGiraffe', { calm: [_`Aucune attaque. Il se déplace, et c’est déjà beaucoup.`], end: [_`Aucun butin. L’abattre ne rapporte qu’une mention à votre dossier.`], good: [_`On peut lui sauter dessus : son dos fait trampoline. Utilité nulle. Information consignée malgré tout.`] });
   put('c:NonFlyingBird', { calm: [_`Aucune attaque. Il s’enfuit, sans jamais décoller. Son nom l’annonçait.`] });
   put('c:Beetle', { calm: [_`Aucune attaque. Aucune inquiétude à avoir, d’un côté comme de l’autre.`] });
-  put('c:Manta', { calm: [_`Aucune attaque. Elle se contente de passer, ce qui la distingue du reste de la faune.`] });
+  put('c:Manta', { calm: [_`Aucune attaque. Elle se contente de passer, ce qui la distingue du reste de la faune.`], good: [_`Un pionnier peut se tenir sur son dos et voyager ainsi. Restez près du centre : les ailes s’inclinent, et vous font tomber.`, _`Elle traverse les bâtiments. Pas vous : ils vous poussent dans le vide. Les véhicules, eux, passent à travers son dos.`, _`Recharger une sauvegarde la ramène à son point de départ, sans vous. FICSIT ne rembourse pas le trajet.`] });
   // Dangers fixes
   put('h:gas', { att: [[_`Gaz toxique`, _`Diffusé en permanence. Il blesse tant que vous restez dedans.`]], tac: [_`${L('NobeliskExplosive')} ou ${L('Rebar_Explosive')} : le pilier explose et ne produit plus de gaz.`, _`Plusieurs piliers alimentent parfois un même nuage. Il disparaît avec le dernier.`, _`Pour passer sans rien détruire : ${L('Gasmask')} et ${L('Filter')}.`] });
   put('h:spore', { att: [[_`Nuage de spores`, _`S’ouvre à votre approche, puis libère un gaz toxique.`]], tac: [_`${L('NobeliskExplosive')} ou ${L('Rebar_Explosive')} : elle est détruite, et son gaz avec elle.`, _`Pour passer sans rien détruire : ${L('Gasmask')} et ${L('Filter')}.`] });
