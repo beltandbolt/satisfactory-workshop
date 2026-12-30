@@ -583,7 +583,6 @@ const ZH = {
 "Voir sur le wiki":"在维基查看",
 "Recettes":"配方",
 "Le wiki a changé {} recette(s) : {}{}":"维基更改了 {} 个配方：{}{}",
-"Identiques au wiki, vérifiées le {}.":"与维基一致，核对于 {}。",
 "L’app compare ses recettes à celles du wiki quand tu as Internet.":"联网时，配方会与维基进行比对。",
 "Utiliser les nouvelles recettes":"使用新配方",
 "Vérifier maintenant":"立即检查",
@@ -2203,4 +2202,8 @@ const ZH = {
 "Toutes vos parties dans un seul fichier. FICSIT décline toute responsabilité en cas d’oubli.":"全部存档尽在一个文件中。若您忘记备份，FICSIT 概不负责。",
 "Annuler (fenêtre)":"取消",
 "1 {} à 100 % : {}":"1 台{} 100%：{}",
+"Le wiki compte {} recette(s) que je ne connais pas encore":"维基中有 {} 个我尚不认识的配方",
+"Elles ne sont ni proposées ni calculées. Les autres recettes ne changent pas.":"这些配方不会被推荐，也不会参与计算。其他配方不变。",
+"Le wiki compte {} recette(s) que je ne connais pas encore. La liste est dans Réglages.":"维基中有 {} 个我尚不认识的配方。列表在设置中。",
+"Mes recettes sont identiques à celles du wiki, vérifiées le {}.":"我的配方与维基一致，检查时间：{}。",
 };

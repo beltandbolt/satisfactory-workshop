@@ -583,7 +583,6 @@ const RU = {
 "Voir sur le wiki":"Открыть в вики",
 "Recettes":"Рецепты",
 "Le wiki a changé {} recette(s) : {}{}":"В вики изменились рецепты ({}): {}{}",
-"Identiques au wiki, vérifiées le {}.":"Совпадают с вики, проверено {}.",
 "L’app compare ses recettes à celles du wiki quand tu as Internet.":"Рецепты сверяются с вики при наличии интернета.",
 "Utiliser les nouvelles recettes":"Использовать новые рецепты",
 "Vérifier maintenant":"Проверить сейчас",
@@ -2203,4 +2202,8 @@ const RU = {
 "Toutes vos parties dans un seul fichier. FICSIT décline toute responsabilité en cas d’oubli.":"Все ваши игры в одном файле. FICSIT не несёт ответственности за вашу забывчивость.",
 "Annuler (fenêtre)":"Отмена",
 "1 {} à 100 % : {}":"1 {} при 100 %: {}",
+"Le wiki compte {} recette(s) que je ne connais pas encore":"В вики есть рецепты, которых я пока не знаю: {}",
+"Elles ne sont ni proposées ni calculées. Les autres recettes ne changent pas.":"Они не предлагаются и не рассчитываются. Остальные рецепты не меняются.",
+"Le wiki compte {} recette(s) que je ne connais pas encore. La liste est dans Réglages.":"В вики есть рецепты, которых я пока не знаю: {}. Список в настройках.",
+"Mes recettes sont identiques à celles du wiki, vérifiées le {}.":"Мои рецепты совпадают с вики, проверено {}.",
 };

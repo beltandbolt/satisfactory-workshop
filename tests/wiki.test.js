@@ -6,6 +6,9 @@ const W = { Recipe_Plastic_C: [{ stable: true, producedIn: ['x'], duration: 6, i
 assert.deepEqual(WIKI.diff(W).D.Plastic, [6, { LiquidOil: 4 }, { Plastic: 2, HeavyOilResidue: 1 }]);
 W.Recipe_Plastic_C[0].ingredients[0].amount = -1; assert.equal(WIKI.diff(W).n, 0);
 if (process.argv[2]) { const { D, n } = WIKI.diff(JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))); console.log(n, 'recettes comparées sur', Object.keys(RECIPES).length, 'différences :', D); }
+// Recettes inconnues : annoncées, sauf celles des fêtes, des feux d'artifice, des réacteurs, de la version expérimentale ou faites à la main
+{ const e = { stable: true, producedIn: ['Desc_ConstructorMk1_C'], seasons: [] }, x = (n, o = {}) => [{ ...e, name: n, ...o }]; assert.deepEqual(WIKI.more({ Recipe_IronPlate_C: x('Iron Plate'), Recipe_Neuf_C: x('Pièce neuve'), Recipe_Snow_C: x('Neige', { seasons: ['ficsmas'] }), Recipe_Fireworks_01_C: x('Feu'), TempRecipe_NuclearWaste_C: x('Déchet'), Recipe_Reac_C: x('Autre déchet', { producedIn: ['Desc_GeneratorNuclear_C'] }), Recipe_Exp_C: x('Essai', { stable: false }), Recipe_Main_C: x('Main', { producedIn: [] }), Recipe_Mal_C: 'cassé' }), ['Pièce neuve']); }
+if (process.argv[2]) assert.deepEqual(WIKI.more(JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))), [], 'recettes à ajouter');
 // Corrections gardées sur l'appareil : appliquées si elles tiennent debout, ignorées sinon
 let kept = ''; globalThis.localStorage = { getItem: () => kept, setItem: (_k, v) => kept = v }; const plastic = o => { kept = JSON.stringify({ use: o }); return start().RECIPES.Plastic; };
 assert.equal(plastic({ Plastic: [12, { LiquidOil: 4 }, { Plastic: 2, HeavyOilResidue: 1 }] })[2], 12); for (const x of [null, 5, [], [6, null, null], [6, { Rien: 1 }, { Plastic: 2 }], [-1, { LiquidOil: 1 }, { Plastic: 1 }]]) assert.equal(plastic({ Plastic: x })[2], RECIPES.Plastic[2]); for (kept of ['', '5', 'null', '{']) start();

@@ -659,10 +659,10 @@ sysDark.addEventListener?.('change', () => theme());
 let wkMsg = '', wkNew = false, wkFail = false;
 function wikiBox() {
   const s = WIKI.st, D = Object.keys(s.new || {}), day = t => new Date(t).toLocaleString(LANGS[LANG].loc, { dateStyle: 'short', timeStyle: 'short' });
-  return `<p>${wkMsg || (D.length ? _`Le wiki a changé ${D.length} recette(s) : ${D.slice(0, 6).map(r => esc(rname(r))).join(', ')}${D.length > 6 ? '…' : ''}` : s.at ? `<span class="wok${wkNew ? ' new' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.500 4.500L19 7"/></svg><span>${_`Identiques au wiki, vérifiées le ${day(s.at)}.`}</span></span>` : _`L’app compare ses recettes à celles du wiki quand tu as Internet.`)}</p><div class="bts" style="margin:0">${D.length ? `<button class="bt on" data-act="wk-use">${_`Utiliser les nouvelles recettes`}</button>` : ''}<button class="bt" data-act="wk-go">${_`Vérifier maintenant`}</button></div>`;
+  return `<p>${wkMsg || (D.length ? _`Le wiki a changé ${D.length} recette(s) : ${D.slice(0, 6).map(r => esc(rname(r))).join(', ')}${D.length > 6 ? '…' : ''}` : s.at ? `<span class="wok${wkNew ? ' new' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.500 4.500L19 7"/></svg><span>${_`Mes recettes sont identiques à celles du wiki, vérifiées le ${day(s.at)}.`}</span></span>` : _`L’app compare ses recettes à celles du wiki quand tu as Internet.`)}</p>${!wkMsg && s.more?.length ? `<div class="warn wmo"><b>${_`Le wiki compte ${s.more.length} recette(s) que je ne connais pas encore`}</b><p>${esc(s.more.slice(0, 6).join(', '))}${s.more.length > 6 ? '…' : ''}</p><p>${_`Elles ne sont ni proposées ni calculées. Les autres recettes ne changent pas.`}</p></div>` : ''}<div class="bts" style="margin:0">${D.length ? `<button class="bt on" data-act="wk-use">${_`Utiliser les nouvelles recettes`}</button>` : ''}<button class="bt" data-act="wk-go">${_`Vérifier maintenant`}</button></div>`;
 }
 const wikiGo = async () => {
-  try { const D = await WIKI.check(); if (D.length) toast(_`Le wiki a changé ${D.length} recette(s). Va dans Réglages pour les utiliser.`); }
+  try { const D = await WIKI.check(); if (D.length) toast(_`Le wiki a changé ${D.length} recette(s). Va dans Réglages pour les utiliser.`); else if (WIKI.fresh()) toast(_`Le wiki compte ${WIKI.st.more.length} recette(s) que je ne connais pas encore. La liste est dans Réglages.`); }
   catch {}
   if ($('#wk') && !$('#wk .wsp')) $('#wk').innerHTML = wikiBox();
 };

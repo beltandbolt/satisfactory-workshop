@@ -583,7 +583,6 @@ const DE = {
 "Voir sur le wiki":"Im Wiki ansehen",
 "Recettes":"Rezepte",
 "Le wiki a changé {} recette(s) : {}{}":"Das Wiki hat {} Rezept(e) geändert: {}{}",
-"Identiques au wiki, vérifiées le {}.":"Wie im Wiki, geprüft am {}.",
 "L’app compare ses recettes à celles du wiki quand tu as Internet.":"Die Rezepte werden mit dem Wiki verglichen, sobald eine Internetverbindung besteht.",
 "Utiliser les nouvelles recettes":"Neue Rezepte verwenden",
 "Vérifier maintenant":"Jetzt prüfen",
@@ -2203,4 +2202,8 @@ const DE = {
 "Toutes vos parties dans un seul fichier. FICSIT décline toute responsabilité en cas d’oubli.":"Alle Ihre Spielstände in einer einzigen Datei. FICSIT übernimmt keine Haftung, falls Sie es vergessen.",
 "Annuler (fenêtre)":"Abbrechen",
 "1 {} à 100 % : {}":"1 {} bei 100 %: {}",
+"Le wiki compte {} recette(s) que je ne connais pas encore":"Das Wiki führt {} Rezept(e), die ich noch nicht kenne",
+"Elles ne sont ni proposées ni calculées. Les autres recettes ne changent pas.":"Sie werden weder angeboten noch berechnet. Die übrigen Rezepte ändern sich nicht.",
+"Le wiki compte {} recette(s) que je ne connais pas encore. La liste est dans Réglages.":"Das Wiki führt {} Rezept(e), die ich noch nicht kenne. Die Liste steht in den Einstellungen.",
+"Mes recettes sont identiques à celles du wiki, vérifiées le {}.":"Meine Rezepte stimmen mit dem Wiki überein, geprüft am {}.",
 };

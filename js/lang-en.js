@@ -328,7 +328,6 @@ const EN = {
 "Voir sur le wiki":"View on the wiki",
 "Recettes":"Recipes",
 "Le wiki a changé {} recette(s) : {}{}":"{} recipe(s) changed on the wiki: {}{}",
-"Identiques au wiki, vérifiées le {}.":"Identical to the wiki, checked on {}.",
 "L’app compare ses recettes à celles du wiki quand tu as Internet.":"Recipes are compared with the wiki when an Internet connection is available.",
 "Utiliser les nouvelles recettes":"Use the new recipes",
 "Vérifier maintenant":"Check now",
@@ -1959,6 +1958,10 @@ const EN = {
 "Toutes vos parties dans un seul fichier. FICSIT décline toute responsabilité en cas d’oubli.":"All your games in a single file. FICSIT accepts no liability if you forget.",
 "Annuler (fenêtre)":"Cancel",
 "1 {} à 100 % : {}":"1 {} at 100%: {}",
+"Le wiki compte {} recette(s) que je ne connais pas encore":"The wiki lists {} recipe(s) I do not know yet",
+"Elles ne sont ni proposées ni calculées. Les autres recettes ne changent pas.":"They are neither offered nor calculated. The other recipes do not change.",
+"Le wiki compte {} recette(s) que je ne connais pas encore. La liste est dans Réglages.":"The wiki lists {} recipe(s) I do not know yet. The list is in Settings.",
+"Mes recettes sont identiques à celles du wiki, vérifiées le {}.":"My recipes match the wiki, checked on {}.",
 };
 // Noms des jalons : les données du jeu sont en anglais, voici leur version française.
 const FR = {
