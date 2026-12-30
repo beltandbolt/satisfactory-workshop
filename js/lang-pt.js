@@ -2200,5 +2200,6 @@ const PT = {
 "Vos {} parties et vos réglages seront remplacés par ceux de la sauvegarde.":"As suas {} partidas e as suas configurações serão substituídas pelas do backup.",
 "J’en garde d’abord une copie de côté, à retrouver dans les Réglages.":"Antes, guardo uma cópia à parte, que você encontra em Configurações.",
 "Tout remplacer":"Substituir tudo",
-"Toutes vos parties dans un seul fichier. FICSIT décline toute responsabilité en cas d’oubli.":"Todas as suas partidas em um único arquivo. A FICSIT não se responsabiliza por esquecimentos."
+"Toutes vos parties dans un seul fichier. FICSIT décline toute responsabilité en cas d’oubli.":"Todas as suas partidas em um único arquivo. A FICSIT não se responsabiliza por esquecimentos.",
+"Annuler (fenêtre)":"Cancelar",
 };

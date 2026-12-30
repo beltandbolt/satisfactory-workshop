@@ -2200,5 +2200,6 @@ const ZH = {
 "Vos {} parties et vos réglages seront remplacés par ceux de la sauvegarde.":"您的 {} 个存档和设置将被备份中的内容替换。",
 "J’en garde d’abord une copie de côté, à retrouver dans les Réglages.":"我会先另存一份副本，您可以在设置中找到。",
 "Tout remplacer":"全部替换",
-"Toutes vos parties dans un seul fichier. FICSIT décline toute responsabilité en cas d’oubli.":"全部存档尽在一个文件中。若您忘记备份，FICSIT 概不负责。"
+"Toutes vos parties dans un seul fichier. FICSIT décline toute responsabilité en cas d’oubli.":"全部存档尽在一个文件中。若您忘记备份，FICSIT 概不负责。",
+"Annuler (fenêtre)":"取消",
 };

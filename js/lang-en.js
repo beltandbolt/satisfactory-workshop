@@ -1956,10 +1956,12 @@ const EN = {
 "Vos {} parties et vos réglages seront remplacés par ceux de la sauvegarde.":"Your {} games and your settings will be replaced by those in the backup.",
 "J’en garde d’abord une copie de côté, à retrouver dans les Réglages.":"I first keep a copy aside, which you will find in Settings.",
 "Tout remplacer":"Replace everything",
-"Toutes vos parties dans un seul fichier. FICSIT décline toute responsabilité en cas d’oubli.":"All your games in a single file. FICSIT accepts no liability if you forget."
+"Toutes vos parties dans un seul fichier. FICSIT décline toute responsabilité en cas d’oubli.":"All your games in a single file. FICSIT accepts no liability if you forget.",
+"Annuler (fenêtre)":"Cancel",
 };
 // Noms des jalons : les données du jeu sont en anglais, voici leur version française.
 const FR = {
+"Annuler (fenêtre)":"Annuler",
 "Caterium Electronics":"Électronique au caterium",
 "Sulfur":"Soufre",
 "Cette usine a besoin des pièces suivantes. Pour chacune, choisis d’où elle vient.":"Cette usine a besoin des pièces suivantes. Pour chacune, choisissez sa provenance.",

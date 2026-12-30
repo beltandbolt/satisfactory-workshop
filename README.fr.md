@@ -33,6 +33,8 @@ Un planificateur d'usines gratuit et non officiel pour Satisfactory, façon édi
 - **Suit votre progression** : cochez phase, jalons et recherches. Les propositions viennent dans un ordre logique, et ce qui est verrouillé reste foncé. Un mode créatif débloque tout.
 - **Cinq buts**, de finir la phase en cours jusqu'à la noix d'or : un plan équilibré qui fait toutes les pièces et exploite la planète entière, préparé étape par étape dès la phase 1.
 - **Ma base** : toutes vos usines sur un plan, leur état, leurs coupons A.W.E.S.O.M.E. et la part de la planète exploitée. Plusieurs parties, chacune avec ses déblocages et son équipement.
+- **Les anciennes usines restent vraies** : quand un meilleur convoyeur, tuyau ou une meilleure foreuse se débloque, une usine terminée garde l'équipement avec lequel elle est bâtie, et son calcul aussi, jusqu'à ce que vous choisissiez de la moderniser.
+- **Sauvegarde complète** : toutes vos parties dans un seul fichier lisible, à restaurer ou à transférer sur un autre appareil.
 
 **Le monde**
 - **Carte** : filons, petits gisements, points d'apparition des créatures, dangers, objets et carcasses, sur la carte du jeu ou une carte dessinée, avec une vue 3D au choix. Chaque biome a sa fiche.
@@ -59,6 +61,7 @@ Aucune compilation. Servir le dossier (`python3 -m http.server`) et ouvrir la pa
 | `js/icons.js`, `js/pics.js` | Dessins originaux en SVG, liste des images du jeu |
 | `js/i18n.js`, `js/lang-*.js` | Langues. Le français du code sert de clé ; pour en ajouter une, traduire un de ces fichiers et l'inscrire dans `LANGS` |
 | `js/app.js`, `js/pages.js`, `js/home.js` | Éditeur et calculateur ; modèles et progression ; accueil, tutoriel et Ma base |
+| `js/gear.js`, `js/backup.js` | Équipement de chaque usine, sauvegarde complète et restauration |
 | `js/store.js`, `js/resume.js` | Stockage sûr, et écran retrouvé après un rechargement |
 
 ## Tests

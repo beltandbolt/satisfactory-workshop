@@ -33,6 +33,8 @@ A free, unofficial factory planner for Satisfactory that feels like a village ed
 - **Follows your progress**: tick your phase, milestones and research. Suggestions come in a logical order, and what is still locked stays dark. A creative mode unlocks everything.
 - **Five goals**, from finishing the current phase to the Golden Nut: a balanced plan that makes every part and uses the entire planet, prepared stage by stage from phase 1.
 - **My base**: all your factories on one plan, their status, their AWESOME coupons and the share of the planet they use. Several saved games, each with its own unlocks and equipment.
+- **Old factories stay true**: when you unlock a better belt, pipe or miner, a finished factory keeps the equipment it was built with, and is calculated that way, until you choose to modernise it.
+- **Full backup**: every game in one readable file, to restore or move to another device.
 
 **The world**
 - **Map**: resource nodes, small deposits, creature spawn points, hazards, collectibles and crash sites, on the in-game map or a drawn one, with an optional 3D view. Every biome has its own card.
@@ -59,6 +61,7 @@ No build step. Serve the folder (`python3 -m http.server`) and open the page. Ho
 | `js/icons.js`, `js/pics.js` | Original SVG drawings, list of the game pictures |
 | `js/i18n.js`, `js/lang-*.js` | Languages. The French text in the code is the key; to add a language, translate one of these files and register it in `LANGS` |
 | `js/app.js`, `js/pages.js`, `js/home.js` | Editor and calculator; templates and progress; welcome, tutorial and My base |
+| `js/gear.js`, `js/backup.js` | Equipment of each factory, full backup and restore |
 | `js/store.js`, `js/resume.js` | Safe storage, and the screen found again after a reload |
 
 ## Tests

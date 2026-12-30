@@ -80,7 +80,7 @@ function take(t) { const r = BACKUP.read(t, DEF); if (r.err) return ask(r.err); 
 const gLab = (g, k) => g.name || _`Partie ${k + 1}`, nPl = g => g.data.plans.filter(p => p.nodes.length).length, facs = n => n === 1 ? _`1 usine` : _`${n} usines`;
 function view_() {
   const n = got.games.length; open(_`Restaurer une sauvegarde`, `<p>${got.at ? _`Sauvegarde du ${day(got.at)}.` : ''} ${n === 1 ? _`Elle contient une partie.` : _`Elle contient ${n} parties.`}</p><div class="bkl">${got.games.map((g, k) => `<div><b>${esc(gLab(g, k))}</b><small>${g.data.prog?.cre ? _`Créatif` : _`Phase ${(g.data.prog?.phase || 0) + 1}`} · ${facs(nPl(g))}</small></div>`).join('')}</div>${got.bad ? `<p class="bkb">${_`Éléments illisibles, laissés de côté : ${got.bad}.`}</p>` : ''}
-  ${App.opts('bk-mode', [['add', _`Ajouter à mes parties`, _`Vos parties actuelles ne changent pas`], ['all', _`Remplacer toutes mes parties`, _`Vos parties et vos réglages actuels sont retirés`]], mode)}`, `<button class="bt" data-act="shut">${_`Annuler`}</button><button class="cta" data-act="bk-go">${mode === 'add' ? _`Ajouter` : _`Remplacer…`}</button>`, 'bk-look');
+  ${App.opts('bk-mode', [['add', _`Ajouter à mes parties`, _`Vos parties actuelles ne changent pas`], ['all', _`Remplacer toutes mes parties`, _`Vos parties et vos réglages actuels sont retirés`]], mode)}`, `<button class="bt" data-act="shut">${_`Annuler (fenêtre)`}</button><button class="cta" data-act="bk-go">${mode === 'add' ? _`Ajouter` : _`Remplacer…`}</button>`, 'bk-look');
 }
 const KEYG = id => App.KEY + '-' + id, note = (L, t) => App.cloudPut && L.forEach(id => App.cloudPut({ id, gone: true, t }));
 // Écrit plusieurs textes ou aucun.
@@ -98,7 +98,7 @@ function swap() {
 }
 Object.assign(A, {
   'bk-save': save, 'bk-copy': () => copy(all()), 'bk-in': () => ask(), 'bk-read': () => take($('#bk-in').value), 'bk-back': () => { const t = get(BEFORE); if (t) { take(t); if (got) { mode = 'all'; view_(); } } },
-  'bk-mode': d => { mode = d.v; if (got) view_(); }, 'bk-go': () => { if (!got) return shut(); if (mode === 'add') return add(); const n = S.games.length; open(_`Tout remplacer ?`, `<p>${n === 1 ? _`Votre partie et vos réglages seront remplacés par ceux de la sauvegarde.` : _`Vos ${n} parties et vos réglages seront remplacés par ceux de la sauvegarde.`} ${_`J’en garde d’abord une copie de côté, à retrouver dans les Réglages.`}</p>`, `<button class="bt" data-act="shut">${_`Annuler`}</button><button class="cta bad" data-act="bk-all">${_`Tout remplacer`}</button>`, 'bk-all'); }, 'bk-all': () => { if (got) swap(); },
+  'bk-mode': d => { mode = d.v; if (got) view_(); }, 'bk-go': () => { if (!got) return shut(); if (mode === 'add') return add(); const n = S.games.length; open(_`Tout remplacer ?`, `<p>${n === 1 ? _`Votre partie et vos réglages seront remplacés par ceux de la sauvegarde.` : _`Vos ${n} parties et vos réglages seront remplacés par ceux de la sauvegarde.`} ${_`J’en garde d’abord une copie de côté, à retrouver dans les Réglages.`}</p>`, `<button class="bt" data-act="shut">${_`Annuler (fenêtre)`}</button><button class="cta bad" data-act="bk-all">${_`Tout remplacer`}</button>`, 'bk-all'); }, 'bk-all': () => { if (got) swap(); },
 });
 document.addEventListener('change', async e => { if (e.target.id !== 'bk-f' || !e.target.files[0]) return; const f = e.target.files[0]; if (f.size > BACKUP.MAX) return ask('big'); try { take(await f.text()); } catch { ask('json'); } });
 }

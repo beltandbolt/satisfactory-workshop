@@ -2200,5 +2200,6 @@ const ES = {
 "Vos {} parties et vos réglages seront remplacés par ceux de la sauvegarde.":"Sus {} partidas y sus ajustes se reemplazarán por los de la copia.",
 "J’en garde d’abord une copie de côté, à retrouver dans les Réglages.":"Antes guardo una copia aparte, que encontrará en Ajustes.",
 "Tout remplacer":"Reemplazar todo",
-"Toutes vos parties dans un seul fichier. FICSIT décline toute responsabilité en cas d’oubli.":"Todas sus partidas en un solo archivo. FICSIT declina toda responsabilidad en caso de olvido."
+"Toutes vos parties dans un seul fichier. FICSIT décline toute responsabilité en cas d’oubli.":"Todas sus partidas en un solo archivo. FICSIT declina toda responsabilidad en caso de olvido.",
+"Annuler (fenêtre)":"Cancelar",
 };

@@ -2200,5 +2200,6 @@ const RU = {
 "Vos {} parties et vos réglages seront remplacés par ceux de la sauvegarde.":"Ваши игры ({}) и настройки будут заменены данными из копии.",
 "J’en garde d’abord une copie de côté, à retrouver dans les Réglages.":"Сначала я отложу копию, вы найдёте её в Настройках.",
 "Tout remplacer":"Заменить всё",
-"Toutes vos parties dans un seul fichier. FICSIT décline toute responsabilité en cas d’oubli.":"Все ваши игры в одном файле. FICSIT не несёт ответственности за вашу забывчивость."
+"Toutes vos parties dans un seul fichier. FICSIT décline toute responsabilité en cas d’oubli.":"Все ваши игры в одном файле. FICSIT не несёт ответственности за вашу забывчивость.",
+"Annuler (fenêtre)":"Отмена",
 };
