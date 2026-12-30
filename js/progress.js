@@ -31,8 +31,8 @@ const usage = (sol, goals) => { const u = { ...goals }; for (const id in sol.rec
 /* Plan d'une phase. hours : durée visée ; margin : part de la phase SUIVANTE à prévoir dès maintenant.
    La marge ne porte que sur ce qu'on sait déjà fabriquer : c'est la limite du « pérenne ».
    → base (phase seule), full (avec marge), next (phase suivante entière) */
-function phasePlan(p, { hours = PHASES[p].hours, nextHours, margin = .25, paid, alts } = {}) {
-  const one = (q, h, pd) => { const goals = {}; addTo(goals, totals(q, pd), 1 / (h * 60)); const L = locks(upTo(Math.max(...PHASES[q].tiers))); const sol = solve({ goals, alts, locked: L.locked, noRaw: L.noRaw }); return { goals, L, sol, use: sol.ok ? usage(sol, goals) : {} }; };
+function phasePlan(p, { hours = PHASES[p].hours, nextHours, margin = .25, paid, alts, past } = {}) {
+  const one = (q, h, pd) => { const goals = {}; addTo(goals, totals(q, pd), 1 / (h * 60)); if (past && q === p) for (let k = 0; k < p; k++) addTo(goals, totals(k), 1 / (past[k] * 60)); const L = locks(upTo(Math.max(...PHASES[q].tiers))); const sol = solve({ goals, alts, locked: L.locked, noRaw: L.noRaw }); return { goals, L, sol, use: sol.ok ? usage(sol, goals) : {} }; };
   const base = one(p, hours, paid); if (!base.sol.ok) return null;
   const out = { base, full: base, next: null, extra: {}, extraRaw: {} };
   if (p + 1 < PHASES.length) {

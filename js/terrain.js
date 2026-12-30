@@ -99,6 +99,9 @@ const Terrain = (() => {
       let w = 0; for (let q = 1; q < best.length; q++) if (best[q] < best[w]) w = q; let e = 1e18; for (let q = 0; q < best.length; q++) if (q !== w && best[q] < e) e = best[q];
       B[k] = w; E[k] = (Math.sqrt(e) - Math.sqrt(best[w])) / 2;
     }
+    // vraie distance à la frontière la plus proche (balayage en deux passes), en mètres
+    for (let k = 0; k < N; k++) { const i = k % NX, b = B[k]; E[k] = b !== 255 && [i ? k - 1 : k, i < NX - 1 ? k + 1 : k, k - NX, k + NX].some(q => q >= 0 && q < N && B[q] !== 255 && B[q] !== b) ? CELL / 2 : 1e4; }
+    for (const [from, to, d] of [[0, N, 1], [N - 1, -1, -1]]) for (let k = from; k !== to; k += d) { const i = k % NX; for (const [q, w] of [[i ? k - 1 : k, 1], [i < NX - 1 ? k + 1 : k, 1], [k - d * NX, 1], [i ? k - d * NX - 1 : k, 1.414], [i < NX - 1 ? k - d * NX + 1 : k, 1.414]]) if (q >= 0 && q < N && E[q] + w * CELL < E[k]) E[k] = E[q] + w * CELL; }
     // lumière : pente et creux
     const A = blur(H.slice(), 5, 2), shade = new Float32Array(N); for (let k = 0; k < N; k++) shade[k] = Math.max(-1, Math.min(1, (H[k] - A[k]) / 26));
     const height = (x, y) => at(H, x, y), K = {}; src.forEach((p, i) => { const d = p[2] - height(p[0], p[1]); K[p[3] + p[4]] = kind[i] < 0 && d < -4 ? -1 : d > 12 ? 1 : 0; });

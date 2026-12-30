@@ -14,8 +14,9 @@ Aucune compilation. Servir le dossier (`python3 -m http.server`) et ouvrir la pa
 - `js/model.js` : flux, liens automatiques, ratios, disposition en arbre
 - `js/progress.js` : phases, paliers débloqués, prévision de la phase suivante
 - `js/transport.js` : trains, camions, tracteurs et drones selon la durée du trajet
-- `js/world.js`, `map.webp` : filons et relief (générés par `tools/build-map.py`)
-- `js/app.js` : terrain, inspecteur, calculateur ; `js/pages.js` : modèles, phases, transport ; `js/map.js` : carte
+- `js/world.js` : filons et objets (généré par `tools/build-map.py`)
+- `js/terrain.js` : relief reconstruit depuis l'altitude des points, et biomes ; `js/view3d.js` : vue 3D (WebGL2)
+- `js/app.js` : terrain, inspecteur, calculateur ; `js/pages.js` : modèles, phases, transport ; `js/map.js` : carte ; `js/home.js` : accueil, visite guidée, propositions, Ma base
 
 ## Tests
 `node tests/solver.test.js`, `tests/model.test.js`, `tests/plan.test.js` et `tests/lang.test.js`

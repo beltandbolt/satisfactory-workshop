@@ -1,6 +1,6 @@
 // node tests/lang.test.js : chaque phrase de l'interface existe en anglais, avec les mêmes valeurs.
 const fs = require('fs'), path = require('path'), R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), K = new Set();
-for (const f of ['app', 'pages', 'map']) {
+for (const f of ['app', 'pages', 'map', 'home']) {
   const s = R(`js/${f}.js`);
   const scan = i => { let k = ''; while (s[i] !== '`') { if (s[i] === '$' && s[i + 1] === '{') { i += 2; let d = 1; while (d) { if (s[i] === '`') { i = scan(i + 1)[1]; continue; } if (s[i] === '{') d++; if (s[i] === '}') d--; i++; } k += '{}'; } else k += s[i++]; } return [k, i + 1]; };
   for (const m of s.matchAll(/(?<![\w$])_`/g)) K.add(scan(m.index + 2)[0]);

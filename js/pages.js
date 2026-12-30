@@ -4,7 +4,7 @@ const { opts, inf, S, $, A, esc, nf, plain, name, mname, unit, mw, low, local, s
 const every = craft.filter(i => i !== 'DissolvedSilica' && i !== 'PortableMiner'); // jamais produits par une recette standard en usine
 const memo = new Map(), once = (k, f) => { if (!memo.has(k)) { if (memo.size > 400) memo.clear(); memo.set(k, f()); } return memo.get(k); };
 const myAlts = () => S.set.alts.length ? mine() : null;
-const plan = (p, own) => { const o = { hours: S.prog.hours[p] || PHASES[p].hours, nextHours: S.prog.hours[p + 1], margin: S.prog.margin / 100, paid: own && p === S.prog.phase ? new Set(S.prog.ms) : undefined, alts: myAlts() }; return once('p' + p + JSON.stringify([o.hours, o.nextHours, o.margin, own ? S.prog.ms : 0, S.set.alts]), () => phasePlan(p, o)); };
+const plan = (p, own) => { const o = { hours: S.prog.hours[p] || PHASES[p].hours, nextHours: S.prog.hours[p + 1], margin: S.prog.margin / 100, paid: own && p === S.prog.phase ? new Set(S.prog.ms) : undefined, alts: myAlts(), past: !own && p && S.tpl.past ? PHASES.map((x, k) => S.prog.hours[k] || x.hours) : null }; return once('p' + p + JSON.stringify([o.past, o.hours, o.nextHours, o.margin, own ? S.prog.ms : 0, S.set.alts]), () => phasePlan(p, o)); };
 const tierTxt = p => { const t = PHASES[p].tiers; return t.length > 1 ? _`Paliers ${t[0]}-${t.at(-1)}` : _`Palier ${t[0]}`; };
 const head = (t, d) => `<header class="ph"><h1>${t}</h1><p>${d}</p></header>`;
 const sw = (act, on, t, d) => `<button class="sw${on ? ' on' : ''}" data-act="${act}"><span>${t}${d ? `<small>${d}</small>` : ''}</span></button>`;
@@ -19,6 +19,7 @@ const LINES = [
   ['AluminumPlate', 'AluminumCasing', 'Battery', 'ModularFrameLightweight', 'ComputerSuper', 'AluminumPlateReinforced', 'CoolingSystem', 'ModularFrameFused', 'MotorLightweight', 'ElectromagneticControlRod', 'NuclearFuelRod', 'CopperDust', 'PressureConversionCube', 'SpaceElevatorPart_6', 'SpaceElevatorPart_7', 'SpaceElevatorPart_8', 'SpaceElevatorPart_9'],
   ['SAMIngot', 'SAMFluctuator', 'FicsiteIngot', 'FicsiteMesh', 'Diamond', 'TimeCrystal', 'DarkMatter', 'QuantumOscillator', 'TemporalProcessor', 'SingularityCell', 'SpaceElevatorPart_9', 'SpaceElevatorPart_10', 'SpaceElevatorPart_12', 'SpaceElevatorPart_11'],
 ];
+App.LINES = LINES;
 const DEPOT = [
   { IronPlate: 20, IronRod: 15, Cable: 15, Wire: 15, Cement: 15, IronPlateReinforced: 2 },
   { IronPlate: 20, IronRod: 15, Cable: 15, Cement: 30, IronPlateReinforced: 5, Rotor: 2, ModularFrame: 2, SteelPlate: 15, SteelPipe: 15 },
@@ -41,8 +42,22 @@ const POWER = () => [
 ];
 const rateOf = (p, i) => { const x = plan(p), z = S.tpl.size, u = !x ? 0 : ((z ? x.full : x.base).use[i] || 0) * (z === 2 ? 2 : 1); return whole(i, Math.max(u, 1e-3)); };
 const phaseGoals = p => { const x = plan(p), z = S.tpl.size, g = {}; if (!x) return g; for (const i in (z ? x.full : x.base).goals) g[i] = (z ? x.full : x.base).goals[i] * (z === 2 ? 2 : 1); return g; };
+// ---- Centrales : par phase, avec ce que le joueur a sous la main ----
+const FUELS = [['Gen_Biofuel', 'Leaves'], ['Gen_Coal', 'Coal'], ['Gen_LiquidFuel', 'LiquidOil'], ['Gen_LiquidTurboFuel', 'LiquidOil'], ['Gen_NuclearFuelRod', 'OreUranium'], ['Gen_RocketFuel', 'LiquidOil'], ['Gen_IonizedFuel', 'LiquidOil']].filter(f => RATE[f[0]]);
+const powerNeed = p => { const x = plan(p); if (!x) return 500; const g = phaseGoals(p), z = S.tpl.size, s = (z ? x.full : x.base).sol; return Math.ceil(once('w' + p + z + S.set.mk + S.tpl.past + JSON.stringify(g), () => App.sizing({ ...s, recipes: Object.fromEntries(Object.entries(s.recipes).map(([k, v]) => [k, v * (z === 2 ? 2 : 1)])), raw: Object.fromEntries(Object.entries(s.raw).map(([k, v]) => [k, v * (z === 2 ? 2 : 1)])) }, g).t.use) * 1.1 / 50) * 50; };
+const baseLack = () => { let u = 0; for (const p of S.plans) if (p.saved) { const t = compute(p, S.set).tot; u += t.use - t.gen; } return u; };
+const W = () => { const w = S.tpl.w ||= {}; w.p ??= S.prog.phase; w.mode ||= 'mw'; w.mw ||= powerNeed(w.p); w.res ||= w.p ? 'Coal' : 'Leaves'; w.q ||= 240; return w; };
+const powerSolve = (g, w) => once('pw' + g + JSON.stringify([w.p, w.mode, w.mw, w.res, w.q, S.set.mk]), () => { const s = solve({ goals: { Power: w.mode === 'mw' ? w.mw : 1 }, max: w.mode !== 'mw', have: w.mode === 'mw' ? {} : { [w.res]: w.q }, gens: new Set([g]), ...setOf(w.p) }); if (!s.ok || !(s.t > 1e-6) && w.mode !== 'mw') return null; const mwv = w.mode === 'mw' ? w.mw : s.t, r = RATE[g], n = Math.ceil(mwv / r.out.Power - 1e-6), z = App.sizing(s, { Power: mwv }); return { mw: mwv, n, m: r.m, raw: s.raw, use: z.t.use, all: z.n }; });
+function powerUI() {
+  const w = W(), lack = baseLack(), L = FUELS.map(([g, r]) => [g, r, w.mode === 'have' && r !== w.res ? null : powerSolve(g, w)]).filter(e => e[2]), src = [...new Set(FUELS.filter(([g]) => powerSolve(g, { ...w, mode: 'mw', mw: 500 })).map(f => f[1]))];
+  return `<div class="pw"><h2 style="margin-top:0">${_`Bâtir ma centrale`}</h2><div class="ctlr"><span>${_`Ma phase`}</span>${seg('pw-p', PHASES.map((_x, k) => [k, k + 1]), w.p)}</div>
+  ${opts('pw-mode', [['mw', _`Je sais combien de courant il me faut`, _`L’app te propose toutes les centrales possibles à ta phase`], ['have', _`J’ai un filon à brûler`, _`L’app en tire le plus de courant possible`]], w.mode)}
+  ${w.mode === 'mw' ? `<label class="fld">${_`Courant voulu (MW)`}</label>${stepper('pw-mw', w.mw)}<div class="qk2">${lack > 1 ? `<button class="bt" data-act="pw-set" data-v="${Math.ceil(lack * 1.1)}">${_`Ce qu’il manque à ma base`} · ${mw(lack * 1.1)}</button>` : ''}<button class="bt" data-act="pw-set" data-v="${powerNeed(w.p)}">${_`Toute la phase ${w.p + 1}`} · ${mw(powerNeed(w.p))}</button>${[500, 2000, 10000].map(v => `<button class="bt" data-act="pw-set" data-v="${v}">${mw(v)}</button>`).join('')}</div>`
+    : `<div class="rw">${src.map(i => `<button data-act="pw-res" data-v="${i}" class="${i === w.res ? 'on' : ''}">${icon(i)}<span>${esc(name(i))}</span></button>`).join('')}</div><label class="fld">${_`Débit du filon`}</label>${stepper('pw-q', w.q)}`}
+  <h3>${_`Centrales possibles`}</h3><div class="cds">${L.map(([g, , z]) => card(mach(z.m), esc(name(Object.keys(RATE[g].in)[0])), mw(z.mw), `${z.n} × ${esc(mname(z.m))}${z.use > .5 ? ' · ' + _`l’usine consomme ${mw(z.use)}` : ''}<span class="ing">${Object.entries(z.raw).map(([r, v]) => `<span>${icon(r)}${nf(v)}</span>`).join('')}</span>`, `data-act="pw-go" data-g="${g}"`)).join('') || `<p class="nt">${_`Aucune centrale avec ça à cette phase. Change de filon ou de phase.`}</p>`}</div></div>`;
+}
 const card = (pic, t, meta, d, data, cls = '') => `<button class="cd ${cls}" ${data}><span class="pic">${pic}</span><span><b>${t}</b>${meta ? `<em>${meta}</em>` : ''}${d ? `<small>${d}</small>` : ''}</span></button>`;
-const setOf = p => ({ locked: locks(upTo(Math.max(...PHASES[p].tiers))).locked });
+const setOf = p => { const L = locks(upTo(Math.max(...PHASES[p].tiers))); return { locked: L.locked, noRaw: L.noRaw }; };
 function lineCard(p, i) {
   const q = rateOf(p, i), k = `l${p}${i}${q}${S.set.mk}`, z = once(k, () => { const g = { [i]: q }, s = solve({ goals: g, ...setOf(p) }); return s.ok ? { ...App.sizing(s, g), raw: s.raw } : null; });
   return card(icon(i), esc(name(i)), `${nf(q)}${unit(i)}`, z ? `${_`${z.n} machines`} · ${mw(z.t.use)}<span class="ing">${Object.entries(z.raw).map(([r, v]) => `<span>${icon(r)}${nf(v)}</span>`).join('')}</span>` : '', `data-act="t-line" data-i="${i}" data-q="${q}"`, App.lk().locked && !z ? 'shut' : '');
@@ -53,10 +68,10 @@ App.show.models = () => {
   if (/^p\d/.test(T.tab)) {
     const p = +T.tab[1];
     b = `<div class="ctlr"><span>${_`Taille des modèles`} ${inf('size')}</span>${seg('t-size', [[0, _`Juste la phase`], [1, p < 4 ? _`Prévoir la suite` : _`Confortable`], [2, _`Grande, ×2`]], T.size)}</div>
-    <p class="nt">${T.size === 0 ? _`Calculé pour finir la phase ${p + 1} en ${S.prog.hours[p] || PHASES[p].hours} h, sans réserve.` : p < 4 ? _`Calculé pour finir la phase ${p + 1} en ${S.prog.hours[p] || PHASES[p].hours} h, plus ${S.prog.margin} % de ce que la phase ${p + 2} demandera. Tu pourras la commencer sans tout reconstruire.` : _`Calculé pour finir la phase ${p + 1} en ${S.prog.hours[p] || PHASES[p].hours} h.`}</p>
-    <div class="cds big">${card(icon('SpaceElevatorPart_' + [1, 2, 4, 6, 10][p]), _`Usine complète de la phase ${p + 1}`, '', _`Pièces d’ascenseur et tous les jalons, dans une seule usine`, `data-act="t-phase" data-p="${p}"`, 'hot')}${card(mach('StorageContainerMk1'), _`Dépôt de construction`, '', _`De quoi bâtir sans jamais manquer de matériaux`, `data-act="t-depot" data-p="${p}"`, 'hot')}</div>
+    <p class="nt">${T.size === 2 ? (p < 4 ? _`Le double de « Prévoir la suite » : tu finis la phase ${p + 1} environ deux fois plus vite (${nf((S.prog.hours[p] || PHASES[p].hours) / 2)} h), avec la réserve pour la phase ${p + 2} doublée aussi. Demande deux fois plus de machines, de minerai et de courant.` : _`Le double de « Confortable » : tu finis la phase ${p + 1} environ deux fois plus vite (${nf((S.prog.hours[p] || PHASES[p].hours) / 2)} h). Demande deux fois plus de machines, de minerai et de courant.`) : T.size === 0 ? _`Calculé pour finir la phase ${p + 1} en ${S.prog.hours[p] || PHASES[p].hours} h, sans réserve.` : p < 4 ? _`Calculé pour finir la phase ${p + 1} en ${S.prog.hours[p] || PHASES[p].hours} h, plus ${S.prog.margin} % de ce que la phase ${p + 2} demandera. Tu pourras la commencer sans tout reconstruire.` : _`Calculé pour finir la phase ${p + 1} en ${S.prog.hours[p] || PHASES[p].hours} h.`}</p>${p ? `<div class="swi">${sw('t-past', T.past, p > 1 ? _`Garder aussi la production des phases 1 à ${p}` : _`Garder aussi la production de la phase 1`, _`Pour une usine qui remplace les anciennes`)}${inf('past')}</div>` : ''}
+    <div class="cds big">${card(icon('SpaceElevatorPart_' + [1, 2, 4, 6, 10][p]), _`Usine complète de la phase ${p + 1}`, '', _`Pièces d’ascenseur et tous les jalons, dans une seule usine`, `data-act="t-phase" data-p="${p}"`, 'hot')}${card(mach('StorageContainerMk1'), _`Dépôt de construction`, '', _`De quoi bâtir sans jamais manquer de matériaux`, `data-act="t-depot" data-p="${p}"`, 'hot')}${card(icon('Power'), _`Centrale électrique`, mw(powerNeed(p)), _`De quoi alimenter l’usine complète de la phase`, `data-act="pw" data-p="${p}"`, 'hot')}</div>
     <h2>${_`Une ligne à la fois`}</h2><p class="nt">${_`Chaque ligne couvre tous les usages de la pièce pendant la phase.`}</p><div class="cds">${LINES[p].map(i => lineCard(p, i)).join('')}</div>`;
-  } else if (T.tab === 'power') b = `<div class="cds">${POWER().map(([n, d, m, c], k) => card(mach(m), n, c.mode ? mw(c.rate) : `${esc(name(c.have[0][0]))} ${c.have[0][1]}${unit(c.have[0][0])}`, d, `data-act="t-pow" data-k="${k}"`)).join('')}</div>`;
+  } else if (T.tab === 'power') b = powerUI() + `<h2>${_`Centrales toutes prêtes`}</h2><div class="cds">${POWER().map(([n, d, m, c], k) => card(mach(m), n, c.mode ? mw(c.rate) : `${esc(name(c.have[0][0]))} ${c.have[0][1]}${unit(c.have[0][0])}`, d, `data-act="t-pow" data-k="${k}"`)).join('')}</div>`;
   else if (T.tab === 'raw') {
     const R = Object.keys(RAW).filter(i => i !== 'Water'), r = T.raw || 'OreIron', q = T.q || 120, only = onlyFrom(r), also = [...new Set(Object.values(RATE).filter(x => !x.alt && !x.gen && x.m !== 'Packager' && !oreSwap(x) && (r in x.netIn || only.some(o => o in x.netIn))).flatMap(x => Object.keys(x.netOut)))].filter(i => !only.includes(i) && craft.includes(i));
     const out = (i, o) => once('r' + r + i + q + o, () => { const s = solve({ goals: { [i]: 1 }, max: true, have: { [r]: q }, only: o }); return s.ok ? s.t : 0; });
@@ -71,8 +86,12 @@ App.show.models = () => {
 };
 const all = () => Object.entries(CATS).map(([c, l]) => { const L = found(every.filter(i => META[i][1] === c), S.tpl.find || ''); return L.length ? `<h2>${tr(l)}</h2><div class="cds sm">${L.map(i => card(icon(i), esc(name(i)), '', '', `data-act="t-line" data-i="${i}" data-q="${whole(i, 1e-3)}"`)).join('')}</div>` : ''; }).join('') || `<p class="nt">${_`Aucune pièce de ce nom. Essaie un mot plus court.`}</p>`;
 const load = c => App.setCalc({ mode: 'max', want: 'Power', have: [], alts: S.set.alts.length ? 'mine' : 'std', burn: false, only: false, gen: '', ...structuredClone(c) });
-const re = () => { local(); App.show[S.view](); };
+const re = () => { local(); App.show[S.view]?.(); };
 Object.assign(A, {
+  't-past': () => { S.tpl.past = !S.tpl.past; re(); },
+  pw: d => { const p = d.p != null ? +d.p : S.prog.phase, w = W(); if (d.p != null || w.p !== p) { w.p = p; w.mw = powerNeed(p); } App.shut(); S.tpl.tab = 'power'; App.go('models'); $('#models').scrollTop = 0; },
+  'pw-p': d => { const w = W(), was = powerNeed(w.p); w.p = +d.v; if (w.mw === was) w.mw = powerNeed(w.p); if (!FUELS.some(([g, r]) => r === w.res && powerSolve(g, { ...w, mode: 'mw', mw: 500 }))) w.res = w.p ? 'Coal' : 'Leaves'; re(); }, 'pw-mode': d => { W().mode = d.v; re(); }, 'pw-set': d => { W().mw = +d.v; re(); }, 'pw-res': d => { W().res = d.v; re(); },
+  'pw-go': d => { const w = W(), z = powerSolve(d.g, w); App.preview({ title: `${name(Object.keys(RATE[d.g].in)[0])} ${mw(z.mw)}`, goals: { Power: z.mw }, q: { gens: new Set([d.g]), ...setOf(w.p) } }); },
   't-tab': d => { S.tpl.tab = d.v; $('#models').scrollTop = 0; re(); }, 't-size': d => { S.tpl.size = +d.v; re(); }, 't-res': d => { S.tpl.raw = d.v; re(); }, 't-q': d => { S.tpl.q = +d.v; re(); },
   't-line': d => load({ mode: 'rate', want: d.i, rate: +d.q }), 't-pow': d => load(POWER()[d.k][3]), 't-raw': d => load({ have: [[S.tpl.raw || 'OreIron', S.tpl.q || 120]], want: d.i, only: d.o === '1' }),
   't-phase': d => phaseSheet(+d.p, phaseGoals(+d.p)),
@@ -84,6 +103,8 @@ const phaseSheet = (p, goals) => App.preview({ title: _`Usine complète, phase $
 const MAIN = ['Research_Caterium_1', 'Research_Caterium_2', 'Research_Caterium_4_1', 'Research_Caterium_5', 'Research_Quartz_1_1', 'Research_Quartz_1_2', 'Research_Quartz_2', 'Research_Mycelia_1'], LATE = ['Research_Alien_ActiveSAM', 'Research_Alien_SAMFluctuator'];
 const msIcon = m => m.rec[0] ? icon(Object.keys(RATE[m.rec[0]]?.netOut || {})[0] || 'Power') : m.bld.some(b => /Gen/.test(b)) ? icon('Power') : m.bld[0] && /^(Smelter|Foundry|Constructor|Assembler|Manufacturer|Oil|Packager|Blender|Hadron|Converter|Quantum|Miner|Water|Fracking)/.test(m.bld[0]) ? mach(m.bld[0]) : mach({ ConveyorBelt: 'Belt', TruckStatio: 'truck', Locomotive: 'train', DroneStatio: 'drone' }[m.bld[0]?.replace(/Mk\d$|n$/, '')] || 'Belt');
 const gives = m => [...m.rec.map(r => RATE[r] && esc(name(Object.keys(RATE[r].netOut)[0]))), ...m.bld.map(b => MACH[b] ? esc(mname(b)) : { ConveyorBeltMk: _`Convoyeur`, Pipeline: _`Tuyau` }[b.replace(/(MK|(?<=Mk))\d$/, '')])].filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 4).join(', ');
+App.msOf = p => Object.values(MS).filter(m => (m.rec.length || m.bld.length) && m.kind !== 'r' && PHASES[p].tiers.includes(m.tier) && m.kind === (m.tier ? 'm' : 't'));
+App.msBtn = (m, act) => { const on = S.prog.ms.includes(m.id), g = gives(m); return `<button class="ck${on ? ' on' : ''}" data-act="${act}" data-v="${m.id}" aria-pressed="${on}"><span class="pic">${msIcon(m)}</span><span><b>${esc(tr(m.en))}</b>${g ? `<small>${g}</small>` : ''}</span></button>`; };
 const gearUp = () => Object.assign(S.set, gearOf(new Set(S.prog.ms)));
 App.show.progress = () => {
   const G = S.prog, p = G.phase, x = plan(p, true), ms = new Set(G.ms), hours = G.hours[p] || PHASES[p].hours;
@@ -150,9 +171,10 @@ function haulCards() {
     return top + `<p class="n"><b>${h.units}</b> ${v === 'truck' ? _`camion(s)` : _`tracteur(s)`}</p><p>${why}</p><ul><li>${_`${h.stations} gares routières au total`}</li><li>${_`Rempli à ${nf(h.fill * 100)} %`}</li></ul></article>`;
   }).join('') + belt;
 }
+App.phaseGoals = phaseGoals; App.rateOf = rateOf;
 App.show.transport = () => {
   const T = S.tr;
-  draw('#transport', head(_`Transport`, _`Plus le trajet est long, plus il faut de wagons ou de véhicules. L’app fait le compte.`) + `<div class="duo tr"><div class="form">
+  draw('#transport', `<button class="bt bk" data-act="view" data-v="build">${_`Retour à l’usine`}</button>` + head(_`Transport`, _`Plus le trajet est long, plus il faut de wagons ou de véhicules. L’app fait le compte.`) + `<div class="duo tr"><div class="form">
   <h2>${_`Quoi transporter`}</h2><button class="want" data-act="r-item"><span class="pic">${icon(T.item)}</span><span><b>${esc(name(T.item))}</b>${_`Toucher pour changer`}</span></button>
   <label class="fld" style="margin-top:12px">${_`Combien`}${unit(T.item)} ${inf('carry')}${stepper('x-rate', plain(T.rate), _`Débit`)}</label>
   <h2>${_`Le trajet`}</h2>${opts('r-by', [['time', _`Je connais la durée`, _`Le plus précis : tu as chronométré le trajet`], ['dist', _`Je connais la distance`, _`Pour planifier avant de construire la route`]], T.by)}
@@ -161,8 +183,8 @@ App.show.transport = () => {
 };
 Object.assign(A, { 'r-by': d => { S.tr.by = d.v; re(); }, 'r-item': () => App.pickItem(_`Que veux-tu transporter ?`, Object.keys(META), i => { S.tr.item = i; App.shut(); re(); }), 'r-map': () => { App.go('map'); A['m-measure'](); } });
 App.field = (i, v) => {
-  if (!/^x-/.test(i.id) || i.id === 'x-all') return false; if (!(v > 0)) { App.show[S.view](); return true; }
-  if (i.id === 'x-h') S.prog.hours[S.prog.phase] = Math.min(500, v); if (i.id === 'x-rate') S.tr.rate = v; if (i.id === 'x-rt') S.tr.rt = v; if (i.id === 'x-m') S.tr.m = v; if (i.id === 'x-clk') S.map.clock = Math.min(250, v);
+  if (!/^(x|pw)-/.test(i.id) || i.id === 'x-all') return false; if (!(v > 0)) { App.show[S.view](); return true; }
+  if (i.id === 'pw-mw') S.tpl.w.mw = Math.min(1e6, v); if (i.id === 'pw-q') S.tpl.w.q = Math.min(1e5, v); if (i.id === 'x-h') S.prog.hours[S.prog.phase] = Math.min(500, v); if (i.id === 'x-rate') S.tr.rate = v; if (i.id === 'x-rt') S.tr.rt = v; if (i.id === 'x-m') S.tr.m = v; if (i.id === 'x-clk') S.map.clock = Math.min(250, v);
   re(); return true;
 };
 }
