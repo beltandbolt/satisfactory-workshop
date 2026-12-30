@@ -1,3 +1,5 @@
+// La police attend son tour : lente ou absente, elle ne retarde plus l'ouverture.
+document.getElementById('webfont')?.setAttribute('media', 'all');
 // Clavier et lecteurs d'écran : une fenêtre ouverte garde le focus, le rend en se fermant, et un bouton redessiné le retrouve.
 (() => {
   const $ = s => document.querySelector(s), sheet = $('#sheet'), hello = $('#hello'), back = [...document.querySelectorAll('#build, .page, #nav, #glob')];
@@ -19,5 +21,7 @@
   document.addEventListener('focusin', e => { const r = ref(e.target); if (r) last = r; });
   new MutationObserver(sync).observe(sheet, { attributes: true, attributeFilter: ['hidden'], childList: true }); new MutationObserver(sync).observe(hello, { attributes: true, attributeFilter: ['hidden'], childList: true });
   for (const t of ['click', 'change', 'keydown']) document.addEventListener(t, () => setTimeout(() => { if (away()) sync(); }));
+  // Clavier de l'écran ouvert : la page rétrécit, le champ qu'on remplit reste visible.
+  let tall = innerHeight; addEventListener('resize', () => { const a = document.activeElement, less = innerHeight < tall - 100; tall = innerHeight; if (less && a?.matches('input:not([type=range]), textarea')) requestAnimationFrame(() => a.scrollIntoView({ block: 'center' })); });
   sync();
 })();

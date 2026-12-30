@@ -86,7 +86,7 @@ function tile(i, j) {
   });
   // vue de loin : une étiquette par groupe, à taille d'écran
   if (far) { const d = dpr(); for (const o of groups) if (o.k > 1) {
-    const x = ((o.x0 + o.x1) / 2 * CELL - X0) * L, y = ((o.y0 + o.y1) / 2 * CELL - Y0) * L, bw = (o.x1 - o.x0) * CELL * L, bh = (o.y1 - o.y0) * CELL * L, r = Math.min(17 * d, Math.max(6 * d, Math.min(bw, bh) * .42)); if (x < -90 * d || x > PX + 90 * d || y < -r - 9 || y > PX + r + 9) continue;
+    const x = ((o.x0 + o.x1) / 2 * CELL - X0) * L, y = ((o.y0 + o.y1) / 2 * CELL - Y0) * L, bw = (o.x1 - o.x0) * CELL * L, bh = (o.y1 - o.y0) * CELL * L, r = Math.min(17 * d, Math.max(6 * d, Math.min(bw, bh) * .42)); if (Math.max(bw, bh) < 8 * d || x < -90 * d || x > PX + 90 * d || y < -r - 9 || y > PX + r + 9) continue;
     const t = '×' + nf(o.k), wide = r > 10 * d && (g.font = `800 ${r * .95}px ${FONT}`, g.measureText(t).width), full = wide && r * 2.2 + wide + r * .6 < bw * 1.05, W_ = full ? r * 2.2 + wide + r * .5 : r * 2; g.fillStyle = INK; g.beginPath(); g.roundRect(x - W_ / 2 - 1.5 * d, y - r - 1.5 * d, W_ + 3 * d, r * 2 + 3 * d, r + 1.5 * d); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x - W_ / 2, y - r, W_, r * 2, r); g.fill();
     paint(g, look(o.n).it, x - W_ / 2 + r * .25, y - r * .75, r * 1.5, r * 1.5); if (full) { g.fillStyle = '#26282c'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, x - W_ / 2 + r * 2, y + r * .06); g.textBaseline = 'alphabetic'; }
   } }
@@ -152,7 +152,7 @@ BIG.wait = (n, fn) => {
   if (n < 700) return fn(); let e = $('#bwait'); if (e) return; e = document.createElement('div'); e.id = 'bwait'; e.setAttribute('role', 'status'); e.innerHTML = `<p>${_`Pose de ${nf(n)} machines…`}</p><div class="bar"><i></i></div>`; document.body.append(e);
   requestAnimationFrame(() => setTimeout(() => { try { fn(); } finally { const end = () => e.remove(); if (BIG.on) done = end; else end(); setTimeout(end, 6000); } }, 30));
 };
-document.fonts?.ready.then(() => { stamps.clear(); if (BIG.on) fresh(); });
+document.fonts?.addEventListener?.('loadingdone', () => { stamps.clear(); if (BIG.on) fresh(); }); // la police arrive après la page
 
 // ---- Mode manuel : au-delà de LOT machines, il garde une icône par étape ----
 const convert = MAN.convert, man = App.A.man; let kept = false;
