@@ -1994,4 +1994,6 @@ const ZH = {
 "{} segments":"{} 格",
 "1 coupon":"1 张优惠券",
 "Points du broyeur":"回收点数",
+"Toutes sont débloquées. La recette de base reste celle d’office ; celles que vous cochez sont proposées dans le calculateur.":"全部已解锁。默认仍使用标准配方；您勾选的配方会在计算器中提供。",
+"Cochées":"已勾选",
 };

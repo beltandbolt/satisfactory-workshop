@@ -1994,4 +1994,6 @@ const ES = {
 "{} segments":"{} segmentos",
 "1 coupon":"1 cupón",
 "Points du broyeur":"Puntos del triturador",
+"Toutes sont débloquées. La recette de base reste celle d’office ; celles que vous cochez sont proposées dans le calculateur.":"Todas están desbloqueadas. La receta estándar sigue siendo la predeterminada; las que marque se ofrecen en la calculadora.",
+"Cochées":"Marcadas",
 };

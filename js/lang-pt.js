@@ -1994,4 +1994,6 @@ const PT = {
 "{} segments":"{} segmentos",
 "1 coupon":"1 cupom",
 "Points du broyeur":"Pontos do triturador",
+"Toutes sont débloquées. La recette de base reste celle d’office ; celles que vous cochez sont proposées dans le calculateur.":"Todas estão desbloqueadas. A receita padrão continua sendo a principal; as que você marcar são oferecidas na calculadora.",
+"Cochées":"Marcadas",
 };

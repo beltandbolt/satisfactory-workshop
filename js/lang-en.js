@@ -1750,6 +1750,8 @@ const EN = {
 "{} segments":"{} segments",
 "1 coupon":"1 coupon",
 "Points du broyeur":"Sink points",
+"Toutes sont débloquées. La recette de base reste celle d’office ; celles que vous cochez sont proposées dans le calculateur.":"All of them are unlocked. The standard recipe remains the default; the ones you tick are offered in the calculator.",
+"Cochées":"Ticked",
 };
 // Noms des jalons : les données du jeu sont en anglais, voici leur version française.
 const FR = {
