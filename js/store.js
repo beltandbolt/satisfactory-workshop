@@ -80,5 +80,5 @@ const STORE = (() => {
     'st-copy': async () => { try { await navigator.clipboard.writeText(asides().map(e => e.raw).join('\n')); toast(_`Copié`); } catch { toast(_`Copie impossible sur cet appareil`); } },
   });
   const report = () => { if (frozen) bar('full', true); else if (lost || fixed) bar('bad', true); };
-  return { load, stash, write, asides, acts, report, on: h => hook = h, fixPlan, get frozen() { return frozen; } };
+  return { load, stash, write, fixState, asides, acts, report, on: h => hook = h, fixPlan, get frozen() { return frozen; } };
 })();
