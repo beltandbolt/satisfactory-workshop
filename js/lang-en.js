@@ -1781,7 +1781,14 @@ const EN = {
 "Suivre votre équipement":"Follow your equipment",
 "{} usines gardent leur équipement d’origine":"{} factories keep their original equipment",
 "Une usine garde son équipement d’origine":"One factory keeps its original equipment",
-"Calculé avec l’équipement d’origine de « {} ».":"Calculated with the original equipment of “{}”."
+"Calculé avec l’équipement d’origine de « {} ».":"Calculated with the original equipment of “{}”.",
+"Compléter l’usine":"Complete the factory",
+"Voici ce que je propose d’ajouter. Rien n’est encore bâti.":"This is what I suggest adding. Nothing has been built yet.",
+"Ensemble":"Overall",
+"{} de plus à fournir":"{} more to supply",
+"{} de moins à fournir":"{} less to supply",
+"Une partie du manque reste impossible à combler avec vos recettes débloquées.":"Part of the shortage still cannot be filled with your unlocked recipes.",
+"Ajouter {} machines":"Add {} machines"
 };
 // Noms des jalons : les données du jeu sont en anglais, voici leur version française.
 const FR = {

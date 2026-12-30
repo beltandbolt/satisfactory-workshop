@@ -2025,5 +2025,12 @@ const PT = {
 "Suivre votre équipement":"Seguir o seu equipamento",
 "{} usines gardent leur équipement d’origine":"{} fábricas mantêm o equipamento original",
 "Une usine garde son équipement d’origine":"Uma fábrica mantém o equipamento original",
-"Calculé avec l’équipement d’origine de « {} ».":"Calculado com o equipamento original de “{}”."
+"Calculé avec l’équipement d’origine de « {} ».":"Calculado com o equipamento original de “{}”.",
+"Compléter l’usine":"Completar a fábrica",
+"Voici ce que je propose d’ajouter. Rien n’est encore bâti.":"É isto que proponho acrescentar. Nada foi construído ainda.",
+"Ensemble":"No total",
+"{} de plus à fournir":"{} a mais para fornecer",
+"{} de moins à fournir":"{} a menos para fornecer",
+"Une partie du manque reste impossible à combler avec vos recettes débloquées.":"Parte do que falta ainda não pode ser suprida com as suas receitas desbloqueadas.",
+"Ajouter {} machines":"Adicionar {} máquinas"
 };

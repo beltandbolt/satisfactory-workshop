@@ -2025,5 +2025,12 @@ const DE = {
 "Suivre votre équipement":"Ihrer Ausrüstung folgen",
 "{} usines gardent leur équipement d’origine":"{} Fabriken behalten ihre ursprüngliche Ausrüstung",
 "Une usine garde son équipement d’origine":"Eine Fabrik behält ihre ursprüngliche Ausrüstung",
-"Calculé avec l’équipement d’origine de « {} ».":"Berechnet mit der ursprünglichen Ausrüstung von „{}“."
+"Calculé avec l’équipement d’origine de « {} ».":"Berechnet mit der ursprünglichen Ausrüstung von „{}“.",
+"Compléter l’usine":"Fabrik vervollständigen",
+"Voici ce que je propose d’ajouter. Rien n’est encore bâti.":"Das schlage ich zum Hinzufügen vor. Noch ist nichts gebaut.",
+"Ensemble":"Insgesamt",
+"{} de plus à fournir":"{} mehr bereitzustellen",
+"{} de moins à fournir":"{} weniger bereitzustellen",
+"Une partie du manque reste impossible à combler avec vos recettes débloquées.":"Ein Teil des Mangels lässt sich mit Ihren freigeschalteten Rezepten nicht decken.",
+"Ajouter {} machines":"{} Maschinen hinzufügen"
 };

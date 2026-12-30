@@ -2025,5 +2025,12 @@ const ES = {
 "Suivre votre équipement":"Seguir su equipamiento",
 "{} usines gardent leur équipement d’origine":"{} fábricas conservan su equipamiento original",
 "Une usine garde son équipement d’origine":"Una fábrica conserva su equipamiento original",
-"Calculé avec l’équipement d’origine de « {} ».":"Calculado con el equipamiento original de «{}»."
+"Calculé avec l’équipement d’origine de « {} ».":"Calculado con el equipamiento original de «{}».",
+"Compléter l’usine":"Completar la fábrica",
+"Voici ce que je propose d’ajouter. Rien n’est encore bâti.":"Esto es lo que propongo añadir. Aún no se ha construido nada.",
+"Ensemble":"En conjunto",
+"{} de plus à fournir":"{} más que suministrar",
+"{} de moins à fournir":"{} menos que suministrar",
+"Une partie du manque reste impossible à combler avec vos recettes débloquées.":"Parte de lo que falta sigue sin poder cubrirse con sus recetas desbloqueadas.",
+"Ajouter {} machines":"Añadir {} máquinas"
 };

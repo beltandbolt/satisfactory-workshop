@@ -60,3 +60,7 @@ console.log('OK', ok, 'usines converties, jusqu’à', big, 'éléments, plus le
 { // retour en automatique : les machines cochées le restent, et une étape de millions de machines ne se dessine pas une par une
   const p = plan(node('a', 'r', 'IronPlate', 0, 0, { n: 4e6 }), node('b', 'r', 'IronPlate', 5, 0, { done: true }), node('c', 'r', 'IronRod', 9, 0), node('d', 'r', 'IronRod', 13, 0, { done: true })); M.toAuto(p, false, 2); const [a, c] = p.nodes; assert.equal(a.n, 4e6 + 1); assert(!a.ps); assert.deepEqual(c.ps.map(q => q[2]), [false, true]);
 }
+{ // deux raffineries déjà réunies : un second tuyau reviendrait sur lui-même, il n'est pas posé
+  const by = f => Object.keys(M.RATE).find(r => f(M.RATE[r].netOut.HeavyOilResidue || 0)), p = plan(node('a', 'r', by(q => q > 0), 0, 0), node('b', 'r', by(q => q < 0) || Object.keys(M.RATE).find(r => M.RATE[r].in.HeavyOilResidue), 9, 0)), l = M.join2(p, 'a', 'b', 'HeavyOilResidue'); assert(l && l.a === 'a' && l.b === 'b');
+  assert.equal(M.join2(p, 'a', 'b', 'HeavyOilResidue'), null); M.insertOn(p, l, 'tee', [6, 2]); assert.equal(M.join2(p, 'a', 'b', 'HeavyOilResidue'), null); assert.equal(p.nodes.length, 3); assert.equal(p.links.length, 2);
+}

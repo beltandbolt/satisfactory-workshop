@@ -2025,5 +2025,12 @@ const RU = {
 "Suivre votre équipement":"Следовать вашему оборудованию",
 "{} usines gardent leur équipement d’origine":"Заводов с исходным оборудованием: {}",
 "Une usine garde son équipement d’origine":"Один завод с исходным оборудованием",
-"Calculé avec l’équipement d’origine de « {} ».":"Рассчитано с исходным оборудованием завода «{}»."
+"Calculé avec l’équipement d’origine de « {} ».":"Рассчитано с исходным оборудованием завода «{}».",
+"Compléter l’usine":"Достроить завод",
+"Voici ce que je propose d’ajouter. Rien n’est encore bâti.":"Вот что я предлагаю добавить. Пока ничего не построено.",
+"Ensemble":"В целом",
+"{} de plus à fournir":"Нужно ещё {}",
+"{} de moins à fournir":"Нужно меньше на {}",
+"Une partie du manque reste impossible à combler avec vos recettes débloquées.":"Часть нехватки пока нельзя восполнить открытыми рецептами.",
+"Ajouter {} machines":"Добавить машин: {}"
 };

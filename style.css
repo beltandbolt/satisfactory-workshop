@@ -96,7 +96,7 @@ select.lg2{appearance:none;-webkit-appearance:none;border:0;font:inherit;font-we
 .pickc small,#auto>p,.op small,.hc small{text-wrap:pretty}
 .bts .bt:has(>.ic){display:flex;align-items:center;justify-content:center;gap:7px}.bts .bt>.ic{width:30px;height:30px;flex:none}
 @media(orientation:landscape){
-.ft .cta{width:auto;flex:0 1 320px}.ft .bt{flex:0 1 auto}
+.ft .cta{width:auto;flex:0 1 320px}.ft .bt{flex:0 1 auto;min-width:min-content}
 }
 @media(orientation:landscape) and (max-height:520px){
 .ft .cta,.ft .bt{min-height:42px}
@@ -502,7 +502,7 @@ body:has(#auto.mid:not([hidden])) :is(#go,#side button:nth-child(n+3):not(#burst
 #belts .hov path:first-child{stroke:#fa9549;stroke-width:21}#belts .gh{opacity:.25}
 .flow.rev{animation-direction:reverse}
 #wire[data-ok="1"]{stroke:var(--or)!important}
-#insp .bfr{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0}#insp .bfr dt{color:var(--mu)}#insp .bfr dd{margin:0;font-weight:600}#insp .seg button small{display:block;font-size:11px;font-weight:600;opacity:.8}#insp .seg .on small{opacity:1}
+#sheet .bfr{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:6px 0}#sheet .bfr dd{margin:0;font-weight:700}#insp .bfr{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0}#insp .bfr dt{color:var(--mu)}#insp .bfr dd{margin:0;font-weight:600}#insp .seg button small{display:block;font-size:11px;font-weight:600;opacity:.8}#insp .seg .on small{opacity:1}
 .row2{display:flex;align-items:center;justify-content:space-between;margin-top:10px}.row2 output{min-width:42px;text-align:center;font-weight:700;align-self:center}
 .man .node>.ct[data-one]{display:none!important}
 .prt.l>b{right:33px;top:6px}.prt.r>b{left:33px;top:6px}.prt.t>b{left:50%;bottom:33px;translate:-50%}.prt.b>b{left:50%;top:33px;translate:-50%}.prt.sm{width:28px;height:28px;padding:2px;border-width:2.500px}.prt.sm.l>b{right:26px;top:3px}.prt.sm.r>b{left:26px;top:3px}

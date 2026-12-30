@@ -2025,5 +2025,12 @@ const ZH = {
 "Suivre votre équipement":"跟随您的装备",
 "{} usines gardent leur équipement d’origine":"{} 座工厂保留原有装备",
 "Une usine garde son équipement d’origine":"1 座工厂保留原有装备",
-"Calculé avec l’équipement d’origine de « {} ».":"按“{}”的原有装备计算。"
+"Calculé avec l’équipement d’origine de « {} ».":"按“{}”的原有装备计算。",
+"Compléter l’usine":"补全工厂",
+"Voici ce que je propose d’ajouter. Rien n’est encore bâti.":"这是我建议添加的内容。目前尚未建造任何东西。",
+"Ensemble":"总体",
+"{} de plus à fournir":"需多供应 {}",
+"{} de moins à fournir":"可少供应 {}",
+"Une partie du manque reste impossible à combler avec vos recettes débloquées.":"以您已解锁的配方，仍有部分缺口无法补足。",
+"Ajouter {} machines":"添加 {} 台机器"
 };
