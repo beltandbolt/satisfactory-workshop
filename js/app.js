@@ -144,25 +144,26 @@ function curve(a, b, da, db) { // le long de l'axe principal (u) et en travers (
   const r = [[w1, u1], [w1 + sx, u1 + k], [w2 + sx, u2 - k], [w2, u2]], q = r.flatMap(([w, u]) => H ? [u, w] : [w, u]);
   return { d: `M${q[0]} ${q[1]}C${q.slice(2).join(' ')}`, at: t => [0, 1].map(o => { const u = 1 - t; return u ** 3 * q[o] + 3 * u * u * t * q[2 + o] + 3 * u * t * t * q[4 + o] + t ** 3 * q[6 + o]; }) };
 }
-// Une couleur bien distincte par produit dans l'usine : la sienne si elle est vive, sinon une couleur libre de la palette.
-const PAL = ['#4d9fe0', '#f0c53c', '#d95f8f', '#5fbf6a', '#9a6fe0', '#e8743b', '#3fbfb0', '#c9d24a', '#b98a5a', '#e59ad0', '#7f93b8', '#a3e07a', '#b0413e', '#2f7f8f', '#f2dfa0', '#6b4fa0']; let hue = {};
-const vivid = h => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255]; return Math.max(...c) - Math.min(...c) > 95; };
-function hues() { hue = {}; const used = [], near = h => used.some(u => [16, 8, 0].reduce((s, b) => s + Math.abs((parseInt(h.slice(1), 16) >> b & 255) - (parseInt(u.slice(1), 16) >> b & 255)), 0) < 90), L = [...new Set(P.links.flatMap(l => l.i === '*' ? Object.keys(l.fl || {}) : l.i || []))].sort(); for (const i of L) if (vivid(color(i)) && !near(color(i))) used.push(hue[i] = color(i)); let k = 0; for (const i of L) if (!hue[i]) { let t = 0; while (t++ < PAL.length && near(PAL[k % PAL.length])) k++; used.push(hue[i] = PAL[k++ % PAL.length]); } }
+// Une seule couleur pour les convoyeurs, une seule pour les tuyaux ; le modèle (Mk.1, Mk.2…) est écrit le long de la ligne.
+const BELTC = '#7d8697', PIPEC = '#3f9fdc', lineC = i => i !== '*' && fluid(i) ? PIPEC : BELTC;
+const mkOf = (i, q) => { const f = fluid(i), T = f ? PIPES : BELTS, own = S.set[f ? 'pipe' : 'belt'], one = q / lanes(i, q), k = T.findIndex(c => c >= one - 1e-3); return `Mk.${(k < 0 ? own : Math.min(k, own)) + 1}`; };
+// Écrit le modèle à intervalles réguliers sur chaque tronçon droit, jamais au milieu : l'étiquette du débit s'y trouve.
+const marks = (segs, txt) => segs.map(([a, b, c, d]) => { const L = Math.abs(a - c) + Math.abs(b - d); if (L < 96) return ''; const n = Math.max(1, Math.round(L / 330)), v = Math.abs(a - c) < 1; let o = ''; for (let k = 0; k < n; k++) { const t = (k + .25) / n, x = a + (c - a) * t, y = b + (d - b) * t; o += `<text class="mkt" x="${x}" y="${y}"${v ? ` transform="rotate(-90 ${x} ${y})"` : ''}>${txt}</text>`; } return o; }).join('');
 // Un trajet de manifold : une seule ligne par produit, à angle droit, qui longe les machines.
 function drawNet(r, k) {
   const c = v => v * CELL, ls = P.links.filter(l => covers(r, l)); if (!ls.length) return ['', '', ls]; const q = ls.reduce((s, l) => s + C.flow[l.id], 0), ln = lanes(r.i, q), live = new Set(ls.flatMap(l => [l.a, l.b]));
   let d = r.seg.map(s => `M${c(s[0])} ${c(s[1])}L${c(s[2])} ${c(s[3])}`).join('');
   for (const [id, x, y, x2, y2] of r.drop) { const n = C.N[id], a = r.at[id]; if (!n || !live.has(id)) continue; const out = ls.some(l => l.a === id); if (n.x === a[0] && n.y === a[1]) { if (x !== x2 || y !== y2) d += `M${c(x)} ${c(y)}L${c(x2)} ${c(y2)}`; } else { const [px, py] = out ? [x2, y2] : [x, y], mx = c(n.x) + SZ / 2, my = c(n.y) + SZ / 2; d += out ? `M${mx} ${my}H${c(px)}V${c(py)}` : `M${c(px)} ${c(py)}V${my}H${mx}`; } }
-  const f = hue[r.i], dots = r.dot.map(([x, y]) => `<rect x="${c(x) - 6}" y="${c(y) - 6}" width="12" height="12" rx="3" fill="${tint(f, .45)}" stroke="${INK}" stroke-width="2.500"/>`).join('');
-  return [`<path d="${d}" stroke="${INK}" stroke-width="13"/><path d="${d}" stroke="${f}" stroke-width="8"/><path class="flow" d="${d}" stroke="${tint(f, .6)}" stroke-width="3.500"/>${dots}`, r.chip ? `<button class="chip${q < .005 ? ' dry' : ln > 1 ? ' over' : ''}" data-link="${ls[0].id}" style="left:${c(r.chip[0])}px;top:${c(r.chip[1])}px" aria-label="${esc(name(r.i))} ${nf(q)}">${icon(r.i)}${nf(q)}${ln > 1 ? ` · ${_`${ln} lignes`}` : ''}</button>` : '', ls];
+  const f = lineC(r.i), dots = r.dot.map(([x, y]) => `<rect x="${c(x) - 6}" y="${c(y) - 6}" width="12" height="12" rx="3" fill="${tint(f, .45)}" stroke="${INK}" stroke-width="2.500"/>`).join('');
+  return [`<path d="${d}" stroke="${INK}" stroke-width="13"/><path d="${d}" stroke="${f}" stroke-width="8"/><path class="flow" d="${d}" stroke="${tint(f, .6)}" stroke-width="3.500"/>${dots}${marks(r.seg.map(e => e.map(c)), mkOf(r.i, q))}`, r.chip ? `<button class="chip${q < .005 ? ' dry' : ln > 1 ? ' over' : ''}" data-link="${ls[0].id}" style="left:${c(r.chip[0])}px;top:${c(r.chip[1])}px" aria-label="${esc(name(r.i))} ${nf(q)}">${icon(r.i)}${nf(q)}${ln > 1 ? ` · ${_`${ln} lignes`}` : ''}</button>` : '', ls];
 }
 function drawLinks() {
-  world.classList.toggle('man', !!P.man); if (P.man) { hues(); MAN.draw(); world.classList.toggle('still', P.nodes.length > 60); world.classList.toggle('h', !!P.h); return; } $('#ports').innerHTML = '';
+  world.classList.toggle('man', !!P.man); if (P.man) { MAN.draw(); world.classList.toggle('still', P.nodes.length > 60); world.classList.toggle('h', !!P.h); return; } $('#ports').innerHTML = '';
   if (!P.eq) {
-    hues();    let svg = '', chips = ''; const seen = new Set(); (P.rt || []).forEach((r, k) => { const [s, h, ls] = drawNet(r, k); svg += s; chips += h; ls.forEach(l => seen.add(l.id)); });
+    let svg = '', chips = ''; const seen = new Set(); (P.rt || []).forEach((r, k) => { const [s, h, ls] = drawNet(r, k); svg += s; chips += h; ls.forEach(l => seen.add(l.id)); });
     P.links.forEach((l, k) => { if (seen.has(l.id)) return; const a = C.N[l.a], b = C.N[l.b], q = C.flow[l.id], H = P.h, ln = lanes(l.i, q), p = H ? [a.x * CELL + SZ, a.y * CELL + SZ / 2, b.x * CELL, b.y * CELL + SZ / 2] : [a.y * CELL + SZ, a.x * CELL + SZ / 2, b.y * CELL, b.x * CELL + SZ / 2], m = (p[0] + p[2]) / 2, far = Math.max(p[1], p[3]) + SZ * .75;
-      const pts = p[2] > p[0] + 20 ? [[p[0], p[1]], [m, p[1]], [m, p[3]], [p[2], p[3]]] : [[p[0], p[1]], [p[0] + 30, p[1]], [p[0] + 30, far], [p[2] - 30, far], [p[2] - 30, p[3]], [p[2], p[3]]], xy = pts.map(v => H ? v : [v[1], v[0]]), d = 'M' + xy.map(v => v.join(' ')).join('L'), f = hue[l.i], z = pts.length > 4 ? [(xy[2][0] + xy[3][0]) / 2, (xy[2][1] + xy[3][1]) / 2] : [(xy[1][0] + xy[2][0]) / 2, (xy[1][1] + xy[2][1]) / 2];
-      svg += `<path d="${d}" stroke="${INK}" stroke-width="13"/><path d="${d}" stroke="${f}" stroke-width="8"/><path class="flow" d="${d}" stroke="${tint(f, .6)}" stroke-width="3.500"/>`;
+      const pts = p[2] > p[0] + 20 ? [[p[0], p[1]], [m, p[1]], [m, p[3]], [p[2], p[3]]] : [[p[0], p[1]], [p[0] + 30, p[1]], [p[0] + 30, far], [p[2] - 30, far], [p[2] - 30, p[3]], [p[2], p[3]]], xy = pts.map(v => H ? v : [v[1], v[0]]), d = 'M' + xy.map(v => v.join(' ')).join('L'), f = lineC(l.i), z = pts.length > 4 ? [(xy[2][0] + xy[3][0]) / 2, (xy[2][1] + xy[3][1]) / 2] : [(xy[1][0] + xy[2][0]) / 2, (xy[1][1] + xy[2][1]) / 2];
+      svg += `<path d="${d}" stroke="${INK}" stroke-width="13"/><path d="${d}" stroke="${f}" stroke-width="8"/><path class="flow" d="${d}" stroke="${tint(f, .6)}" stroke-width="3.500"/>` + marks(xy.slice(1).map((v, k) => [...xy[k], ...v]), mkOf(l.i, q));
       chips += `<button class="chip${q < .005 ? ' dry' : ln > 1 ? ' over' : ''}" data-link="${l.id}" style="left:${z[0]}px;top:${z[1]}px" aria-label="${esc(name(l.i))} ${nf(q)}">${icon(l.i)}${nf(q)}${ln > 1 ? ` · ${_`${ln} lignes`}` : ''}</button>`; });
     $('#belts').innerHTML = svg + '<path id="wire" d=""/>'; $('#chips').innerHTML = chips; world.classList.toggle('still', P.nodes.length > 40); world.classList.toggle('h', !!P.h); return;
   }
@@ -171,7 +172,7 @@ function drawLinks() {
   let svg = '', chips = ''; const n = {};
   for (const l of P.links) {
     const q = C.flow[l.id], c = curve(C.N[l.a], C.N[l.b], off[l.id].a, off[l.id].b), fl = fluid(l.i), k = n[l.b] = (n[l.b] || 0) + 1, [x, y] = c.at([.5, .36, .64][k % 3]), ln = lanes(l.i, q);
-    svg += `<path d="${c.d}" stroke="${INK}" stroke-width="${fl ? 15 : 17}"/><path d="${c.d}" stroke="${fl ? color(l.i) : '#8a9099'}" stroke-width="${fl ? 10 : 12}"/><path class="flow" d="${c.d}" stroke="${fl ? '#ffffffb0' : tint(color(l.i), .15)}" stroke-width="${fl ? 4 : 9}"/>`;
+    svg += `<path d="${c.d}" stroke="${INK}" stroke-width="${fl ? 15 : 17}"/><path d="${c.d}" stroke="${lineC(l.i)}" stroke-width="${fl ? 10 : 12}"/><path class="flow" d="${c.d}" stroke="${tint(lineC(l.i), .6)}" stroke-width="4"/>` + [.2, .8].map(t => { const [x, y] = c.at(t); return `<text class="mkt" x="${x}" y="${y}">${mkOf(l.i, q)}</text>`; }).join('');
     chips += `<button class="chip${q < .005 ? ' dry' : ln > 1 ? ' over' : ''}" data-link="${l.id}" style="left:${x}px;top:${y}px" aria-label="${esc(name(l.i))} ${nf(q)}">${icon(l.i)}${nf(q)}${ln > 1 ? ` · ${_`${ln} lignes`}` : ''}</button>`;
   }
   $('#belts').innerHTML = svg + '<path id="wire" d=""/>'; $('#chips').innerHTML = chips;
@@ -792,7 +793,7 @@ App.back = () => {
   if (!$('#hello').hidden) { A['h-skip'](); return true; } if (!sheet.hidden) { close(); return true; }
   if (S.view === 'build' && (sel || MAN.selL || MAN.pend)) { MAN.pend = null; select(null); return true; } if (S.view !== 'build') { go('build'); return true; } return false;
 };
-App.ed = { $, CELL, SZ, V, esc, nf, name, mname, unit, toast, act, render, select, seg, toWorld, view, calm, buzz, inTrash, fit, fresh, MAXX, get P() { return P; }, get C() { return C; }, set C(v) { C = v; }, get sel() { return sel; }, set sel(v) { sel = v; }, hue: i => hue[i] || color(i), setCat: v => { cat = v; dock(); } };
+App.ed = { $, CELL, SZ, V, esc, nf, name, mname, unit, toast, act, render, select, seg, toWorld, view, calm, buzz, inTrash, fit, fresh, MAXX, get P() { return P; }, get C() { return C; }, set C(v) { C = v; }, get sel() { return sel; }, set sel(v) { sel = v; }, line: lineC, marks, setCat: v => { cat = v; dock(); } };
 Object.assign(App, { used, closed, shutR, lkc, lka, lit, lacks, opens, openTxt, lkTag, mineQ, best, base: stdSet, last: () => last, sol: () => sol, recRow, swapOf: () => { const n = C.N[sel], i = mainOut(n); return { n, i, q: C.st[n.id].make[i] }; }, handOf, whence, HANDSVG, myMs, msKey, setCalc: o => setCalc(o), pickNode: id => select(id), sheetName: () => sheet.hidden ? '' : sheet.dataset.t, gname, ST, stOf, setSt, stPick, openPlan: p => openPlan(p), calcSet: o => Object.assign(S.calc, o), unsel: () => select(null), keep: (...l) => { l.filter(Boolean).forEach(p => { p.t = Date.now(); if (cloud) cloud(p); }); local(); }, opts, inf, S, $, A, esc, nf, plain, name, mname, unit, mw, low, local, render, fit, go, open, close, shut, toast, seg, stepper, li, tile, found, craft, mine, lk, calc, sizing, preview, later, real, gear, recipesFor, dock, land, norm, slim, idbPut: (u, id) => tx(s => s.put(u, id)), pickItem: pick });
 // ---- Démarrage (appelé par start.js une fois toutes les vues chargées) ----
 App.start = () => {
@@ -802,7 +803,7 @@ if (!S.plans.length) { const p = mkPlan(NEW()); p.h = land(); p.x = S.set.x; p.d
 const v0 = S.view; S.view = document.body.dataset.view = 'build';
 openPlan(S.plans.find(p => p.id === S.cur) || S.plans[0]); STORE.report();
 go(App.show[v0] && v0 !== 'transport' ? v0 : 'build'); App.hello();
-document.fonts?.ready.then(() => fit());
+document.fonts?.ready.then(() => App.held || fit()); // vue retrouvée après un rechargement : on n'y touche pas
 idb().then(d => { const r = d.transaction('p').objectStore('p').openCursor(); r.onsuccess = () => { const c = r.result; if (c) { if (c.key === 'map:bg') App.mapBg?.(c.value); else if (c.value) PICS[c.key] = c.value; c.continue(); } else if (Object.keys(PICS).length) refresh(); }; }).catch(() => {});
 // Copie dans le nuage quand la page est servie par claude.ai : chaque usine est un document privé.
 (async () => {

@@ -1669,4 +1669,9 @@ const ZH = {
 "Priority Merger":"优先合并器",
 "Les coupons coûtent de plus en plus cher":"优惠券会越来越贵",
 "{} points/min : première statue après {}":"{} 点/分钟：{} 后获得第一座雕像",
+"Une partie pour les statues : la planète entière exploitée à 100 %, dès la phase 1":"为雕像而玩：从第 1 阶段起 100% 开发整个星球",
+"{} points/min au broyeur":"每分钟 {} 点投入回收器",
+"Détail":"详情",
+"de courant à prévoir":"需规划的电力",
+"Voir le détail des coupons":"查看优惠券详情",
 };

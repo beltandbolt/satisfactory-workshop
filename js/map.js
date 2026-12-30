@@ -8,7 +8,7 @@ const FIND = { slugMk1: ['Crystal'], slugMk2: ['Crystal_mk2'], slugMk3: ['Crysta
 const pid = k => FIND[k] && !PICS[k] && FIND[k][0] || k.replace('*', ''); // image à montrer : la limace, sauf image importée
 const fname = f => FIND[f][0] ? name(FIND[f][0]) : tr(FIND[f][3]);
 const PC = ['#c9402f', '#e09a2b', '#2f9150'], pname = p => [_`Impur`, _`Normal`, _`Pur`][p];
-const M = S.map; let V = null, cur = -1, fsel = null, zone = -1, route = null, legend = null, cv, gc, cx, dpr = 1, own = null, raf = 0, ready = false, hits = [], hov = -1, mpos = null;
+const M = S.map; let V = null, cur = -1, fsel = null, zone = -1, route = null, legend = null, cv, gc, cx, dpr = 1, own = null, raf = 0, ready = false, due = null, hits = [], hov = -1, mpos = null;
 const rate = i => { const [r, p, , , , w] = NODES[i], c = M.clock / 100; return r === 'Geyser' ? [100, 200, 400][p] : w >= 0 ? [30, 60, 120][p] * c : r === 'LiquidOil' ? [60, 120, 240][p] * c : 30 * 2 ** S.set.mk * [.5, 1, 2][p] * c; };
 // ce qui sort vraiment d'un filon : pas plus que le convoyeur ou le tuyau choisi. Un puits a plusieurs sorties, donc plusieurs tuyaux.
 const capOf = i => NODES[i][5] >= 0 || NODES[i][0] === 'Geyser' ? 1e9 : fluid(NODES[i][0]) ? PIPES[S.set.pipe] : BELTS[S.set.belt], out = i => Math.min(rate(i), capOf(i)), outs = L => L.reduce((s, i) => s + out(i), 0);
@@ -194,7 +194,7 @@ App.show.map = () => {
   if (cover()) return; preBg();
   if (legend === null) legend = roomy(); if (cur >= NODES.length) cur = -1;
   if (!V) { page.classList.add('wait'); return void setTimeout(() => { if (V) return; V = View3D(gc); V.redraw = paint; V.lost = () => { bgS = ''; big = 0; syncBg(); }; setMode(); Promise.race([syncBg(), new Promise(f => setTimeout(f, 700))]).then(() => { page.classList.remove('wait'); App.show.map(); }); }, 30); } if (page.classList.contains('wait')) return; syncBg();
-  drawLegend(); drawCard(); size(); if (!ready && cv.clientWidth) { ready = true; home(); } paint();
+  drawLegend(); drawCard(); size(); if (!ready && cv.clientWidth) { ready = true; home(); if (due) settle(); } paint();
 };
 addEventListener('resize', () => { if (S.view === 'map' && V) { size(); if (cur >= 0 || zone >= 0 || fsel) keepIn(); paint(); } });
 const re = () => { local(); App.show.map(); };
@@ -276,6 +276,9 @@ const setOwn = u => { if (!u) return; const im = new Image(); im.onload = () => 
 document.addEventListener('change', async e => { if (e.target.id !== 'mapbg' || !e.target.files[0]) return; try { const u = await App.slim(e.target.files[0], 3072, 'image/jpeg'); S.set.mbg = 'own'; local(); setOwn(u); await App.idbPut(u, 'map:bg'); } catch { toast(_`Cette image n’a pas pu être lue.`); } });
 App.mapBg = setOwn;
 // Autre partie : rien de la précédente ne reste ouvert, et la vue repart de zéro.
+// Où en est la carte, pour s'y remettre après un rechargement
+App.mapAt = s => { if (s === undefined) { if (!V || !ready) return due; const c = cam(), o = {}; for (const k of ['x', 'y', 'z', 'yaw', 'tilt', 'd', 'under']) o[k] = c[k]; return { c: o, cur, fsel, zone, legend }; } due = s; if (V && ready) settle(); };
+function settle() { const s = due; due = null; if (!s) return; Object.assign(cam(), s.c); cur = s.cur < NODES.length ? s.cur : -1; fsel = s.fsel; zone = s.zone; legend = s.legend; drawCard(); re(); }
 App.resetMap = () => { cur = zone = -1; fsel = route = placing = legend = null; ready = false; hits = []; halt(); if (V) { cam().under = false; cam().focus = undefined; setMode(); } drawCardOff(); };
 const drawCardOff = () => { for (const k of ['#mcard', '#mtop', '#mflt']) $(k).hidden = true; page.classList.remove('crd'); };
 }
