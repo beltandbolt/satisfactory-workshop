@@ -143,6 +143,8 @@ const builtFirst = (n, mk) => isEnd(n) && n.ps.length !== count(n, mk) ? [...n.p
 function unfold(plan, mk = 2) {
   fitLines(plan); if (plan.nodes.some(n => isEnd(n) && !n.g && !n.rate)) compute(plan, { mk });
   for (const n of plan.nodes) if (n.ps && !n.g) { n.ps = builtFirst(n, mk); if (count(n, mk) < 2 && isEnd(n)) n.done = n.ps[0][2]; }
+  // un groupe réduit à une seule machine reprend une de ses places, pas leur milieu
+  for (const n of plan.nodes) if (n.ps && (plan.x && !n.x0 || n.x1) && count(n, mk) === 1) { const q = n.ps.find(q => q[2]) || n.ps[0]; if (q && q[0] !== null) [n.x, n.y] = q; n.done = !!q?.[2]; delete n.ps; }
   const cut = plan.nodes.filter(n => (plan.x && !n.x0 || n.x1) && count(n, mk) > 1); if (!cut.length) return false;
   let raw = false; const C = compute(plan, { mk }), parts = {}, axis = plan.h ? 'y' : 'x';
   for (const n of cut) {

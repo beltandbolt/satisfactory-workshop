@@ -30,4 +30,7 @@ for (const r of Object.values(M.RATE)) {
   const w = { nodes: [n('a', 'src', { item: 'Water', rate: 2000 }), n('o', 'out', { item: 'Water', rate: 1999.9 }), n('b', 'out', { item: 'Water', rate: .1 })], links: [{ id: 'l', a: 'a', b: 'o', i: 'Water' }] }; M.autolink(w); c = M.compute(w); assert(c.st.b.got.Water > .099, 'petit manque');
 }
 { const e = { id: 'e', k: 'src', item: 'OreIron', rate: .001, x: 0, y: 0 }; assert.equal(M.compute({ nodes: [e], links: [] }).tot.machines, 1, 'un débit infime demande quand même une foreuse'); }
+{ // un groupe réduit à une seule machine reprend une de ses places : au milieu, il tomberait sur un voisin
+  const n = (id, k, y, o) => ({ id, k, x: 0, y, x1: true, ...o }), p = { nodes: [n('a', 'r', 0, { r: 'IronPlate', n: 1, c: 100, g: 'g' }), n('b', 'r', 8, { r: 'IronPlate', n: 1, c: 100, g: 'g', done: true }), n('c', 'r', 4, { r: 'IronRod', n: 1, c: 100 })], links: [] }; M.fold(p); M.setAmount(p.nodes[0], .5); p.nodes[0].n = 1; M.unfold(p, 2); assert(!M.overlap(p.nodes), 'groupe réduit'); assert.deepEqual([p.nodes[0].y, p.nodes[0].done], [8, true]);
+}
 console.log('OK', made, 'usines, dont', burst, 'éclatées ;', segs, 'segments,', over, 'superpositions ; plus lent', JSON.stringify(slow), 'ms ; infaisables :', [...no].join(' ') || 'aucune');
