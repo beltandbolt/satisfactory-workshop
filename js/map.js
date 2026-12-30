@@ -25,7 +25,7 @@ gc = $('#m3');
 // Pastilles dessinées une fois puis recopiées.
 const spr = {};
 // Fond coloré : les vrais minerais se ressemblent beaucoup en petit.
-const TONE = { OreIron: '#f3a593', OreCopper: '#ffc078', OreGold: '#ffe45e', Stone: '#efe6cc', Coal: '#aeb4bd', RawQuartz: '#fbd3ea', Sulfur: '#f4f08a', OreBauxite: '#e3a07c', OreUranium: '#a9e8a0', SAM: '#d3b0f2', LiquidOil: '#c3b2d6', Water: '#a5dcf7', NitrogenGas: '#d6ecf2', Crystal: '#9fcdfa', Crystal_mk2: '#ffe169', Crystal_mk3: '#cf9ff0' }, tone = i => hasGame() && !PICS[i] ? TONE[i] || '#fff' : '#fff';
+const TONE = { OreIron: '#f3a593', OreCopper: '#ffc078', OreGold: '#ffe45e', Stone: '#efe6cc', Coal: '#aeb4bd', RawQuartz: '#fbd3ea', Sulfur: '#f4f08a', OreBauxite: '#e3a07c', OreUranium: '#a9e8a0', SAM: '#d3b0f2', LiquidOil: '#c3b2d6', Water: '#a5dcf7', NitrogenGas: '#d6ecf2', Geyser: '#dfe7ea', Crystal: '#9fcdfa', Crystal_mk2: '#ffe169', Crystal_mk3: '#cf9ff0' }, tone = i => hasGame() && !PICS[i] ? TONE[i] || '#fff' : '#fff';
 function sprite(id, ring, pips) {
   const k = id + ring + pips; if (spr[k]) return spr[k];
   const c = document.createElement('canvas'), g = c.getContext('2d'), z = 96; c.width = c.height = z; c.ok = false;
@@ -35,7 +35,7 @@ function sprite(id, ring, pips) {
   else { const im = new Image(); im.onload = () => { base(); own_ ? g.drawImage(im, 13, 10, 70, 70) : g.drawImage(im, 20, 16, 56, 56); dots(); paint(); }; im.src = own_ || 'data:image/svg+xml,' + encodeURIComponent(i === 'Geyser' ? GEY : `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">${itemSvg(i)}</svg>`); }
   dots(); return spr[k] = c;
 }
-const GEY = '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" fill="none" stroke="#26282c" stroke-width="2.500" stroke-linejoin="round"><path d="M8 56l12-16h24l12 16z" fill="#b08a63"/><path d="M26 42c-4-10 2-14 0-24 6 4 6 8 6 8s2-10 8-14c-2 10 4 18-2 30z" fill="#9fd9f2"/></svg>';
+const GEY = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">${GEYSER}</svg>`;
 const gotF = (f, i) => !!M.got?.[f]?.includes(i), gotN = f => M.got?.[f]?.length || 0;
 // Ce qu'une carcasse exige pour s'ouvrir, et ce qui la garde
 const crashNeed = i => { const [n, it] = CRASH[i]; return !n ? _`Aucune condition : elle s’ouvre directement` : it ? `${nf(n)} × ${esc(name(it))}` : _`${nf(n)} MW de courant`; };
@@ -47,7 +47,7 @@ const findCard = ([f, i]) => { if (W.has(f)) { const q = FINDS[f][i], z = zoneOf
   ${b ? `<p class="nt">${_`À ${nf(Math.round(Math.hypot(q[0] - b[0], q[1] - b[1]) / 10) * 10)} m de votre base, à vol d’oiseau.`}</p>` : ''}
   <div class="bts"><button class="bt${ok ? ' on' : ''}" data-act="m-got">${ok ? _`Déjà récupéré` : _`Marquer récupéré`}</button><button class="bt" data-act="m-gof">${_`Voir de près`}</button>${hd ? `<button class="bt" data-act="alts">${_`Mes recettes alternatives`}</button>` : ''}</div>`;
 };
-const icn = k => { if (W.has(k)) return W.pic(k); const i = pid(k); if (hasGame() && TONE[i] && !PICS[i]) return `<i class="tn" style="background:${TONE[i]}">${icon(i)}</i>`; return i === 'Geyser' ? `<img class="ic" alt="" src="data:image/svg+xml,${encodeURIComponent(GEY)}">` : FIND[i]?.[1] && !picOf(i) ? `<i class="ltr" style="background:${FIND[i][1]}">${FIND[i][2]}</i>` : icon(i); };
+const icn = k => { if (W.has(k)) return W.pic(k); const i = pid(k); if (hasGame() && TONE[i] && !PICS[i]) return `<i class="tn" style="background:${TONE[i]}">${icon(i)}</i>`; return i === 'Geyser' && !picOf(i) ? `<img class="ic" alt="" src="data:image/svg+xml,${encodeURIComponent(GEY)}">` : FIND[i]?.[1] && !picOf(i) ? `<i class="ltr" style="background:${FIND[i][1]}">${FIND[i][2]}</i>` : icon(i); };
 App.redrawMap = () => { for (const k in spr) delete spr[k]; syncBg(); };
 
 // ---- Fond : carte officielle, carte dessinée ou image personnelle. Choix gardé sur l'appareil (S.set.mbg).
@@ -95,8 +95,8 @@ function home() { cancelAnimationFrame(fly); goal = null; const c = cam(); if (!
 function size() { dpr = Math.min(2, devicePixelRatio || 1); const w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = w * dpr; cv.height = h * dpr; } V.size(w, h, Math.min(dpr, 1.75)); }
 function paint() { if (!raf && V && S.view === 'map') raf = requestAnimationFrame(() => { raf = 0; const more = V.follow(); V.limit(); if (V.off && V.mix < 1) V.mix = Math.min(1, (performance.now() - bgT) / 450); render(); finer(); const z = mpos && !pts.size ? hovAt(...mpos) : hov; if (more || z !== hov || V.off && V.mix < 1) { hov = z; paint(); } }); }
 const three = () => V.gl && !!M.three, setMode = () => { const c = cam(); c.lock = V.gl && !M.three; c.ex = c.lock ? 0 : M.ex || 2; if (!c.lock && c.tilt > 1.45) c.tilt = 58 * Math.PI / 180; };
-// 100 = taille conseillée. L'ancienne glissière allait de 40 à 140 et son minimum était déjà la bonne taille : on repart de là.
-const ico = () => (M.ico2 ?? 100) * (touch ? .75 : .4), rad = d => Math.max((touch ? 6.5 : 5) * (M.ico2 ?? 100) / 100, Math.min(21, (touch ? 7 : 4.5) + V.scale(d) * 70) * ico() / 100); // plus gros au doigt
+// La glissière décide de la taille (100 = conseillée) ; le zoom n'y change rien. Tout près du sol seulement (moins de 400 m à l'écran), les icônes rapetissent un peu pour montrer l'endroit exact.
+const rad = () => (touch ? 9 : 7) * (M.ico2 ?? 100) / 100 * (1 - .4 * Math.max(0, Math.min(1, (V.scale(cam().d) - 3) / 5)));
 const bname = b => local2(b.en, b.fr);
 // Bord carré du monde : l'océan s'arrête là, comme sur la carte du jeu. Au-delà, un fond sombre et uni.
 const EDGE = [-3247, -3750, 4253, 3750];
@@ -109,7 +109,7 @@ function frame(w, h) {
 function render() {
   if (!cv.width) return; const w = cv.width / dpr, h = cv.height / dpr, c = cam(), sel = new Set(M.sel), used = new Set(M.used), mine = new Set(cur >= 0 ? group(cur) : []), L = [];
   V.draw({ sel: zone, hov, borders: M.zones !== false, dark: document.documentElement.dataset.theme === 'dark' }); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h); frame(w, h);
-  const add = (t, i, x, y, z, u) => { let a = 1; const p = P2(x, y, z); if (!p || p[0] < -20 || p[1] < -20 || p[0] > w + 20 || p[1] > h + 20) return; if (c.tilt < 0 && z * c.ex > V.R.height(x, y) * c.ex + 30) a *= .4; L.push({ t, i, x, y, z, u, a, p, k: V.R.kind(t, i), r: t !== 'n' && W.has(t) ? Math.max(7.5, rad(p[2]) * W.size(t)) : rad(p[2]) }); };
+  const R0 = rad(), add = (t, i, x, y, z, u) => { let a = 1; const p = P2(x, y, z); if (!p || p[0] < -20 || p[1] < -20 || p[0] > w + 20 || p[1] > h + 20) return; if (c.tilt < 0 && z * c.ex > V.R.height(x, y) * c.ex + 30) a *= .4; L.push({ t, i, x, y, z, u, a, p, k: V.R.kind(t, i), r: t !== 'n' && W.has(t) ? R0 * W.size(t) : R0 }); };
   const isF = (f, i) => fsel && fsel[0] === f && fsel[1] === i; for (const f of new Set(fsel ? [...M.finds, fsel[0]] : M.finds)) (FINDS[f] || []).forEach(([x, y, z], i) => { const u = gotF(f, i); if (isF(f, i) || M.finds.includes(f) && !(u && M.free)) add(f, i, x, y, z, u); });
   NODES.forEach((n, i) => { const u = used.has(i); if (shown(n) && !(u && M.free) || sel.has(i) || mine.has(i)) add('n', i, n[2], n[3], n[4], u); });
   // de loin, les icônes identiques et voisines n'en font plus qu'une, avec leur nombre
@@ -119,7 +119,7 @@ function render() {
     const g = V.R.height(o.x, o.y), hid = !c.under && (o.k < 0 || V.hidden(o.x, o.y, Math.max(o.z, o.k < 0 ? g : o.z))), top = o.t === 'n' && (sel.has(o.i) || cur === o.i); let [X, Y] = o.p; const free = o.set ? o.set.filter(q => !q.u).length : +!o.u; // le groupe pâlit seulement si tout est pris
     if (o.k < 0 && !c.under) { const q = P2(o.x, o.y, g); if (q) { [X, Y] = q; } if (V.hidden(o.x, o.y, g) && !top) o.a *= .3; } // sous terre : posé en pointillé à la surface
     else if (hid && !top) o.a *= .22;
-    if (Math.abs(o.z - g) > 6 && (o.k > 0 || c.under && o.k < 0) && o.r > 9) { const q = P2(o.x, o.y, g); if (q) { cx.globalAlpha = o.a; cx.setLineDash(o.k < 0 ? [4, 4] : []); cx.beginPath(); cx.moveTo(q[0], q[1]); cx.lineTo(X, Y); cx.lineWidth = 2; cx.strokeStyle = '#26282c'; cx.stroke(); cx.setLineDash([]); } }
+    if (Math.abs(o.z - g) > 6 && (o.k > 0 || c.under && o.k < 0) && V.scale(c.d) > .3) { const q = P2(o.x, o.y, g); if (q) { cx.globalAlpha = o.a; cx.setLineDash(o.k < 0 ? [4, 4] : []); cx.beginPath(); cx.moveTo(q[0], q[1]); cx.lineTo(X, Y); cx.lineWidth = 2; cx.strokeStyle = '#26282c'; cx.stroke(); cx.setLineDash([]); } }
     const seen = o.a > .15; if (!free) o.a *= .5; cx.globalAlpha = o.a; cx.drawImage(o.t === 'n' ? sprite(NODES[o.i][0], PC[NODES[o.i][1]], o.r >= 13 ? NODES[o.i][1] + 1 : 0) : W.has(o.t) ? W.sprite(o.t, spr, paint) : sprite(o.t, FIND[o.t][1] || '#fff', 0), X - o.r, Y - o.r, o.r * 2, o.r * 2);
     if (o.k < 0) { cx.beginPath(); cx.arc(X, Y, o.r + 2, 0, 7); cx.setLineDash([3, 3]); cx.lineWidth = 2; cx.strokeStyle = '#fff'; cx.stroke(); cx.setLineDash([]); }
     if (free && o.set?.length > 1 && o.a > .3) { const t = '' + free, F = Math.max(touch ? 10 : 8.5, o.r * .78), z = F * 1.25, tw = Math.max(z, F * (.55 + t.length * .52)), x = X + o.r * .8, y = Y - o.r * .75; cx.fillStyle = '#26282c'; cx.beginPath(); cx.roundRect(x - tw / 2, y - z / 2, tw, z, z / 2); cx.fill(); cx.fillStyle = '#fff'; cx.font = `700 ${F}px "Saira Semi Condensed",sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(t, x, y + F * .06); }
