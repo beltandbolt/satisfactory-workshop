@@ -1,5 +1,10 @@
 // English interface. Keys are the French sentences used in the code; {} marks a value, {0} {1} reorder them.
 const EN = {
+"Toucher une ressource":"Tap a resource",
+"Pureté, débit et altitude":"Purity, rate and altitude",
+"Toucher un biome":"Tap a biome",
+"Dangers, terrain, créatures et ressources":"Dangers, terrain, creatures and resources",
+"Chaque biome possède sa propre fiche. Sa lecture est recommandée avant toute expédition : remplacer un pionnier entraîne des formalités.":"Every biome has its own record. Reading it is recommended before any expedition: replacing a pioneer involves paperwork.",
 "La carte révèle toutes les ressources, les biomes et les objets cachés. Pour un nouveau pionnier, la découverte fait partie du contrat : sa consultation est déconseillée.":"The map reveals every resource, biome and hidden item. For a new pioneer, discovery is part of the contract: viewing it is not recommended.",
 "Carte masquée":"Map hidden",
 "Avertissement":"Warning",

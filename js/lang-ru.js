@@ -1,5 +1,10 @@
 // Русский. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const RU = {
+"Toucher une ressource":"Нажать на ресурс",
+"Pureté, débit et altitude":"Чистота, поток и высота",
+"Toucher un biome":"Нажать на биом",
+"Dangers, terrain, créatures et ressources":"Опасности, рельеф, существа и ресурсы",
+"Chaque biome possède sa propre fiche. Sa lecture est recommandée avant toute expédition : remplacer un pionnier entraîne des formalités.":"У каждого биома есть своя карточка. Рекомендуется прочесть её перед экспедицией: замена пионера требует оформления бумаг.",
 "La carte révèle toutes les ressources, les biomes et les objets cachés. Pour un nouveau pionnier, la découverte fait partie du contrat : sa consultation est déconseillée.":"Карта раскрывает все ресурсы, биомы и спрятанные предметы. Для нового пионера открытия входят в контракт: смотреть её не рекомендуется.",
 "Carte masquée":"Карта скрыта",
 "Avertissement":"Предупреждение",

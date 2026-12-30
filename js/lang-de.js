@@ -1,5 +1,10 @@
 // Deutsch. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const DE = {
+"Toucher une ressource":"Ressource antippen",
+"Pureté, débit et altitude":"Reinheit, Rate und Höhe",
+"Toucher un biome":"Biom antippen",
+"Dangers, terrain, créatures et ressources":"Gefahren, Gelände, Kreaturen und Ressourcen",
+"Chaque biome possède sa propre fiche. Sa lecture est recommandée avant toute expédition : remplacer un pionnier entraîne des formalités.":"Jedes Biom hat ein eigenes Blatt. Die Lektüre wird vor jeder Expedition empfohlen: Einen Pionier zu ersetzen erfordert Formulare.",
 "La carte révèle toutes les ressources, les biomes et les objets cachés. Pour un nouveau pionnier, la découverte fait partie du contrat : sa consultation est déconseillée.":"Die Karte verrät alle Ressourcen, Biome und versteckten Gegenstände. Für neue Pioniere gehört das Entdecken zum Vertrag: Vom Ansehen wird abgeraten.",
 "Carte masquée":"Karte ausgeblendet",
 "Avertissement":"Warnung",

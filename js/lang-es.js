@@ -1,5 +1,10 @@
 // Español. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const ES = {
+"Toucher une ressource":"Tocar un recurso",
+"Pureté, débit et altitude":"Pureza, caudal y altitud",
+"Toucher un biome":"Tocar un bioma",
+"Dangers, terrain, créatures et ressources":"Peligros, terreno, criaturas y recursos",
+"Chaque biome possède sa propre fiche. Sa lecture est recommandée avant toute expédition : remplacer un pionnier entraîne des formalités.":"Cada bioma tiene su propia ficha. Se recomienda leerla antes de cualquier expedición: reemplazar a un pionero exige trámites.",
 "La carte révèle toutes les ressources, les biomes et les objets cachés. Pour un nouveau pionnier, la découverte fait partie du contrat : sa consultation est déconseillée.":"El mapa revela todos los recursos, biomas y objetos ocultos. Para un nuevo pionero, descubrir forma parte del contrato: no se recomienda consultarlo.",
 "Carte masquée":"Mapa oculto",
 "Avertissement":"Advertencia",

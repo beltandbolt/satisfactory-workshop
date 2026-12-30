@@ -1,5 +1,10 @@
 // 简体中文. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const ZH = {
+"Toucher une ressource":"点按资源",
+"Pureté, débit et altitude":"纯度、速率和海拔",
+"Toucher un biome":"点按生态区",
+"Dangers, terrain, créatures et ressources":"危险、地形、生物和资源",
+"Chaque biome possède sa propre fiche. Sa lecture est recommandée avant toute expédition : remplacer un pionnier entraîne des formalités.":"每个生态区都有自己的档案。建议在探险前阅读：更换先锋需要办理手续。",
 "La carte révèle toutes les ressources, les biomes et les objets cachés. Pour un nouveau pionnier, la découverte fait partie du contrat : sa consultation est déconseillée.":"地图会揭示所有资源、生态区和隐藏物品。对新先锋而言，探索是合同的一部分：不建议查看。",
 "Carte masquée":"地图已隐藏",
 "Avertissement":"警告",
