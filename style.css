@@ -1018,3 +1018,4 @@ button.stb::after{content:"";position:absolute;inset:-8px -4px}
 
 /* statue de l’écrou d’or : haute et fine, donc plus grande que les autres images */
 .hc .pic img[data-pic=GoldenNut]{width:62px;height:62px;max-width:none;margin:-8px}.nutb header img.ic{width:74px;height:74px;margin:-4px -10px}[data-theme=dark] :is(.nutb header,.hc .pic) img[data-pic=GoldenNut]{filter:drop-shadow(0 0 1.5px #dfe3e8)}
+.nst{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;list-style:none;margin:12px 0 0;padding:0}.nst li{padding:7px 4px 6px;border-radius:9px;background:var(--soft);text-align:center;line-height:1.15;border-bottom:4px solid var(--ln)}.nst b{display:block;font-size:17px}.nst small{color:var(--mu);font-size:12.5px}.nst .ok{border-color:#b8860b}.nst .on{background:var(--tint);border-color:var(--or)}

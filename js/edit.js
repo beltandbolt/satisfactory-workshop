@@ -90,8 +90,8 @@ function finishWire(from, t, old) {
 }
 // Un bout libre posé contre un branchement compatible s'y raccroche.
 function snapEnds() { const p = P(), N = Object.fromEntries(p.nodes.map(n => [n.id, n])); for (const l of p.links) for (const s of ['a', 'b']) if (!l[s]) { const e = s === 'a' ? l.pts[0] : l.pts[l.pts.length - 1], o = s === 'a' ? 'b' : 'a', io = s === 'a' ? 'out' : 'in'; for (const n of p.nodes) { if (n.id === l[o]) continue; const q = ports(n).find(q => (q.io === 'any' || q.io === io) && Math.hypot(q.x - e[0], q.y - e[1]) < .4 && !!q.fl === !!l.fluid && (!q.i || !l.i || l.i === '*' || q.i === l.i) && !portBusy(p, n.id, q.p)); if (!q || isLogi(n) && n.k !== 'tee' && p.links.filter(m => m[s] === n.id).length >= LOGI[n.k][s === 'a' ? 'out' : 'in']) continue; l[s] = n.id; l[s + 'p'] = q.p; l.pts = fixEnd(l.pts, q, s === 'a'); break; } } }
-// Déplacer ou tourner : les convoyeurs restent où ils sont (réglage de base) ou suivent.
-function moved(n, fn) { fn(); for (const l of linksAt(P(), n.id)) for (const s of ['a', 'b']) if (l[s] === n.id) { if (S.set.fol) { const A_ = l.a && portOf(P().nodes.find(m => m.id === l.a), l.ap), B_ = l.b && portOf(P().nodes.find(m => m.id === l.b), l.bp), z = l.pts; l.pts = route(P(), A_ || { x: z[0][0], y: z[0][1] }, B_ || { x: z[z.length - 1][0], y: z[z.length - 1][1] }, l); } else { l[s] = null; delete l[s + 'p']; } } snapEnds(); }
+// Déplacer ou tourner : les convoyeurs suivent (réglage de base) ou restent où ils sont.
+function moved(n, fn) { fn(); for (const l of linksAt(P(), n.id)) for (const s of ['a', 'b']) if (l[s] === n.id) { if (!S.set.fix) { const A_ = l.a && portOf(P().nodes.find(m => m.id === l.a), l.ap), B_ = l.b && portOf(P().nodes.find(m => m.id === l.b), l.bp), z = l.pts; l.pts = route(P(), A_ || { x: z[0][0], y: z[0][1] }, B_ || { x: z[z.length - 1][0], y: z[z.length - 1][1] }, l); } else { l[s] = null; delete l[s + 'p']; } } snapEnds(); }
 const free = (n, x, y) => !P().nodes.some(m => { if (m === n) return false; const a = sizeOf(n), b = sizeOf(m); return x < m.x + b - .01 && m.x < x + a - .01 && y < m.y + b - .01 && m.y < y + a - .01; });
 const near = (n, x, y) => { x = half(x); y = half(y); for (let r = 0; r < 40; r++) for (let i = -r; i <= r; i++) for (const j of Math.abs(i) === r ? Array.from({ length: 2 * r + 1 }, (_x, k) => k - r) : [-r, r]) if (free(n, x + i / 2, y + j / 2)) return [x + i / 2, y + j / 2]; return [x, y]; };
 MAN.near = near;
@@ -139,7 +139,13 @@ function step() {
   if (g.m === 'wire' || g.m === 'end') wireTo(g.from, target(x, y, g.from, g.l), g.l);
   if (g.m === 'hold') sketch();
   if (g.m === 'seg') slide(wx, wy);
-  if (g.m === 'node') { const n = g.n, hot = E.inTrash(x, y); g.to = [n.x + wx - g.w[0], n.y + wy - g.w[1]]; g.el.style.left = g.to[0] * CELL + 'px'; g.el.style.top = g.to[1] * CELL + 'px'; $('#trash').classList.toggle('hot', hot); const l = !hot && isLogi(n) && !linksAt(P(), n.id).length && beltAt(x, y, 26 * V.s, n.k === 'tee'); mark(l ? { belt: l } : null); if (hot) uncell(); else cell(...near(n, ...g.to), sizeOf(n)); }
+  if (g.m === 'node') { const n = g.n, hot = E.inTrash(x, y); g.to = [n.x + wx - g.w[0], n.y + wy - g.w[1]]; g.el.style.left = g.to[0] * CELL + 'px'; g.el.style.top = g.to[1] * CELL + 'px'; $('#trash').classList.toggle('hot', hot); const l = !hot && isLogi(n) && !linksAt(P(), n.id).length && beltAt(x, y, 26 * V.s, n.k === 'tee'); mark(l ? { belt: l } : null); if (hot) uncell(); else { const c = near(n, ...g.to); cell(...c, sizeOf(n)); trail(n, c); } }
+}
+// Les convoyeurs branchés suivent la machine pendant qu'on la glisse. Dessin seulement : le plan ne change qu'au lâcher.
+function trail(n, [x, y]) {
+  if (S.set.fix || g.at === x + ',' + y) return; g.at = x + ',' + y; const L = linksAt(P(), n.id), was = [n.x, n.y]; if (!L.length) return; [n.x, n.y] = [x, y];
+  for (const l of L) { const z = l.pts, e = s => { const m = l[s] && P().nodes.find(m => m.id === l[s]), p = s === 'a' ? z[0] : z[z.length - 1]; return m ? portOf(m, l[s + 'p']) : { x: p[0], y: p[1] }; }; l.pts = route(P(), e('a'), e('b'), l); const el = document.querySelector(`[data-l="${l.id}"]`), c = document.querySelector(`.chip[data-link="${l.id}"]`); if (el) el.outerHTML = beltSvg(l); if (c) { const [a, b] = midOf(l); c.style.left = a * CELL + 'px'; c.style.top = b * CELL - 34 + 'px'; } l.pts = z; }
+  [n.x, n.y] = was;
 }
 const zone = () => { const v = e => { const r = $(e).getBoundingClientRect(); return r.width && r.height ? r : null; }, wide = innerWidth > innerHeight, d = v('#dock'), i = v('#insp'), n = v('#nav'), u = v('#side'), col = u && u.height > u.width ? u.left : 1e9; return wide ? { l: Math.max(n?.right || 0, d?.right || 0), r: Math.min(i?.left || innerWidth, col), t: 0, b: innerHeight } : { l: 0, r: Math.min(innerWidth, col), t: 0, b: Math.min(i?.top || 1e9, d?.top || 1e9, n?.top || innerHeight) }; };
 // Déplace un tronçon ; ses voisins s'allongent, les deux bouts ne bougent pas.
@@ -177,7 +183,7 @@ MAN.hover = e => { if (MAN.hand || MAN.pend) { MAN.at2 = [e.clientX, e.clientY];
 // ---- Panneau de droite ----
 const btn = (a, t, x = '', c = '') => `<button class="bt ${c}" data-act="${a}" ${x}>${t}</button>`, X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const head = (p, t, d) => `<div class="hd"><span class="pic">${p}</span><div><h2>${t}</h2><p>${d}</p></div><button class="x" data-act="desel" aria-label="${_`Fermer`}">${X}</button></div>`;
-const folB = () => `<button class="sw${S.set.fol ? ' on' : ''}" data-act="e-fol" aria-pressed="${!!S.set.fol}"><span>${_`Les convoyeurs suivent`}<small>${S.set.fol ? _`Ils sont retracés quand une machine bouge` : _`Ils restent en place : rebranchez-les où vous voulez`}</small></span></button>`;
+const folB = () => `<button class="sw${!S.set.fix ? ' on' : ''}" data-act="e-fol" aria-pressed="${!S.set.fix}"><span>${_`Les convoyeurs suivent`}<small>${!S.set.fix ? _`Ils sont retracés quand une machine bouge` : _`Ils restent en place : rebranchez-les où vous voulez`}</small></span></button>`;
 const dir = s => [_`gauche`, _`haut`, _`droite`, _`bas`][s];
 MAN.inspect = el => {
   const l = MAN.selL && link(MAN.selL), n = E.sel && node(E.sel); if (MAN.hand) return el.hidden = true; if (!l && !(n && isLogi(n))) return false; el.hidden = false; const c = C(); let h;
@@ -220,7 +226,7 @@ Object.assign(A, {
   'e-ins': d => { const l = link(MAN.selL); let n; act(() => { n = insertOn(P(), l, d.v, MAN.at || midOf(l)); E.fresh.add(n.id); }, true); MAN.selL = null; choose(n.id); },
   'e-line': () => act(() => { const l = link(MAN.selL), z = l.pts, a = l.a && portOf(node(l.a), l.ap), b = l.b && portOf(node(l.b), l.bp); l.pts = route(P(), a || { x: z[0][0], y: z[0][1] }, b || { x: z[z.length - 1][0], y: z[z.length - 1][1] }, l); }, true),
   'e-flip': () => { const l = link(MAN.selL), e = s => l[s] ? endOf(l[s], l[s + 'p']) : { x: 0, y: 0 }, a = e('a'), b = e('b'); if (roleOf(a) === 'out' || roleOf(b) === 'in' || !canGive(b, l) || !canTake(a, l)) return toast(_`Impossible : une sortie de machine ne peut pas devenir une entrée.`); act(() => { [l.a, l.b, l.ap, l.bp] = [l.b, l.a, l.bp, l.ap]; l.pts = [...l.pts].reverse(); }, true); },
-  'e-see': d => MAN.pick(link(d.v)), 'e-fol': () => { S.set.fol = !S.set.fol; App.local(); render(); }, 'e-esc': unpend,
+  'e-see': d => MAN.pick(link(d.v)), 'e-fol': () => { S.set.fix = !S.set.fix; App.local(); render(); }, 'e-esc': unpend,
   'e-ov': d => act(() => { const n = node(E.sel); if (d.v) n.ov = d.v; else delete n.ov; }, true), 'e-rot': () => act(() => { const n = P().nodes.find(n => n.id === E.sel); moved(n, () => { n.rot = ((n.rot || 0) + 1) % 4; }); }, true),
   'e-swap': () => { const n = node(E.sel), k = n.k === 'split' ? 'merge' : 'split', i = cnt(n, 'b'), o = cnt(n, 'a'); if (i > LOGI[k].in || o > LOGI[k].out) return toast(_`Débranchez d’abord ce qui dépasse.`); act(() => { n.k = k; delete n.ov; }, true); },
   'e-pull': () => { const n = node(E.sel), F = PT.filter(q => q.n === n && !q.l), q = F.find(q => q.io === 'out') || F.find(q => q.io === 'any') || F[0]; if (!q) return toast(_`Tous les branchements sont occupés.`); pendTo(q); },
