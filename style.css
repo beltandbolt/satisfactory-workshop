@@ -655,6 +655,8 @@ button.rcr:hover{background:var(--pa);border-radius:10px}
 .sum>button b{display:flex;align-items:center;gap:8px;font-size:19px}.sum>button .ic{width:30px;height:30px;flex:none}
 .gos{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}.gos button{padding:10px 12px;border-radius:12px;background:var(--soft);text-align:left;line-height:1.2}.gos b{display:block;font-weight:700}.gos small{color:var(--mu);font-size:13.5px}.gos .on{background:var(--sel);color:#fff}.gos .on small{color:#d5d8dc}
 .flds{margin-top:12px}
+/* à côté de « Débit » : ce qu'une machine donne à 100 % */
+.fld.rt:has(#c-one){display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px}.fld.rt:has(#c-one)>div{flex:1 0 100%}#c-one{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:3px}#c-one>span{display:flex;align-items:center;gap:7px;padding:2px 11px 2px 5px;border-radius:9px;background:color-mix(in srgb,var(--or) 20%,var(--pa));color:var(--tx);font-size:15px;font-weight:600;line-height:1.2}#c-one img,#c-one svg{width:30px;height:30px;object-fit:contain;flex:none}#c-one b{font-weight:800;font-size:16.5px;white-space:nowrap}.fld.rt:has(#c-one){align-items:center}
 #x-all{background:var(--pa)}
 .inv h2{margin:10px 0 0;font-size:18px;font-weight:800}.inv h2:first-child{margin-top:0}
 .fh{display:flex;align-items:center;gap:10px;margin-top:10px}.fh h2{margin:0}.fh small{color:var(--mu)}.fh .see{margin-left:auto;background:var(--soft)}

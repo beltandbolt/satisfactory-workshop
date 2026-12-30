@@ -2202,4 +2202,5 @@ const RU = {
 "Tout remplacer":"Заменить всё",
 "Toutes vos parties dans un seul fichier. FICSIT décline toute responsabilité en cas d’oubli.":"Все ваши игры в одном файле. FICSIT не несёт ответственности за вашу забывчивость.",
 "Annuler (fenêtre)":"Отмена",
+"1 {} à 100 % : {}":"1 {} при 100 %: {}",
 };

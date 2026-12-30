@@ -1958,6 +1958,7 @@ const EN = {
 "Tout remplacer":"Replace everything",
 "Toutes vos parties dans un seul fichier. FICSIT décline toute responsabilité en cas d’oubli.":"All your games in a single file. FICSIT accepts no liability if you forget.",
 "Annuler (fenêtre)":"Cancel",
+"1 {} à 100 % : {}":"1 {} at 100%: {}",
 };
 // Noms des jalons : les données du jeu sont en anglais, voici leur version française.
 const FR = {

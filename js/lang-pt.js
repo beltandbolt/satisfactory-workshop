@@ -2202,4 +2202,5 @@ const PT = {
 "Tout remplacer":"Substituir tudo",
 "Toutes vos parties dans un seul fichier. FICSIT décline toute responsabilité en cas d’oubli.":"Todas as suas partidas em um único arquivo. A FICSIT não se responsabiliza por esquecimentos.",
 "Annuler (fenêtre)":"Cancelar",
+"1 {} à 100 % : {}":"1 {} a 100%: {}",
 };
