@@ -1015,3 +1015,6 @@ button.stb::after{content:"";position:absolute;inset:-8px -4px}
 #bwait{position:fixed;z-index:61;left:50%;top:50%;translate:-50% -50%;width:min(340px,calc(100vw - 40px));padding:18px 20px;border-radius:14px;background:var(--ink);color:#fff;font-weight:700;text-align:center;box-shadow:0 8px 30px #0006}#bwait .bar{margin-top:12px;overflow:hidden}#bwait .bar i{width:40%;animation:bwait 1.1s ease-in-out infinite alternate}@keyframes bwait{from{transform:translateX(-20%)}to{transform:translateX(170%)}}
 @media(orientation:landscape) and (min-height:521px) and (max-width:1250px){#side :is([data-act=undo],[data-act=redo],[data-act=fit]){min-width:42px}#side :is([data-act=undo],[data-act=redo],[data-act=fit]) span{display:none}}
 @media(orientation:portrait) and (max-width:600px){#burstb{max-width:86px}#burstb svg{flex:none;height:19px}#burstb span{font-size:11px;line-height:1}}
+
+/* statue de l’écrou d’or : haute et fine, donc plus grande que les autres images */
+.hc .pic img[data-pic=GoldenNut]{width:76px;height:76px;max-width:none;margin:-15px}.nutb header img.ic{width:74px;height:74px;margin:-4px -10px}[data-theme=dark] :is(.nutb header,.hc .pic) img[data-pic=GoldenNut]{filter:drop-shadow(0 0 1.5px #dfe3e8)}
