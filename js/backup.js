@@ -23,7 +23,7 @@ const BACKUP = (() => {
   }
   function each(v, type, d = 0) { if (!obj(v)) return undefined; const o = {}; let n = 0; for (const k of Object.keys(v)) { const t = type(k); if (!t || !okKey(k) || n++ > 5000) continue; const x = fit(v[k], t, d); if (x !== undefined) o[k] = x; } return o; }
   const Q = ['N', 5], KIT = { belt: int(0, BELTS.length - 1), pipe: int(0, PIPES.length - 1), mk: int(1, 3) };
-  const NODE = { id: 'K', k: 'K', r: 'K', item: 'K', n: 'N', c: 'N', x: 'N', y: 'N', rate: 'N', pur: 'K', done: 'B', main: 'B', g: 'K', x1: 'B', x0: 'B', fr: 'N', bs: 'N', ex: 'N', ps: [['V', 3], 2e4], mv: Q, lim: ['V', 3], rot: 'N', ov: 'K', pi: ['K', 8], po: ['K', 8] };
+  const NODE = { id: 'K', k: 'K', r: 'K', item: 'K', n: 'N', c: 'N', x: 'N', y: 'N', rate: 'N', pur: 'K', done: 'B', main: 'B', g: 'K', x1: 'B', x0: 'B', fr: 'N', bs: 'N', ex: 'N', md: 'N', ps: [['V', 3], 2e4], mv: Q, lim: ['V', 3], rot: 'N', ov: 'K', pi: ['K', 8], po: ['K', 8] };
   const LINK = { id: 'K', a: 'K', b: 'K', i: 'K', q: 'N', ap: 'K', bp: 'K', pts: [Q, 400], mk: 'N', par: 'N' }, RT = { i: 'K', seg: [Q], drop: [['V', 5]], dot: [Q], chip: Q };
   const PLAN = { id: 'K', saved: 'B', demo: 'B', ph: 'N', name: 'T', t: 'N', st: 'K', man: 'B', h: 'B', x: 'B', eq: 'B', wide: 'B', ln: v => typeof v === 'string' && v.length < 1e6 && /^[\w,|;:.-]*$/.test(v), b: Q, gear: KIT, pow: 'X' };
   const PROG = { phase: int(0, PHASES.length - 1), limit: 'B', cre: 'B', off: ['K'], ms: [has(MS)], hours: 'A', margin: v => amount(v) && v <= 1000, mem: [has(MS)], mam2: 'N', auto: [has(MS)] };

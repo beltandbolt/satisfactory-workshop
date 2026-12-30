@@ -2,61 +2,98 @@
 
 **English** · [Français](README.fr.md)
 
-A Satisfactory factory planner that feels like a village editor. Drag icons onto a field, buildings connect themselves into a tree, and the ratios are worked out for you. Made for tablets in landscape first, and works on phones and computers.
+A free, unofficial factory planner for Satisfactory that feels like a village editor. Pick a part, and the whole factory is worked out, placed and connected for you. Made for tablets in landscape first; works on phones and computers.
+
+**1. Say what you want.** A part and a rate, a power plant, or a complete phase: the machines, ores and power are worked out as you type.
+
+![The "New factory" window: 20 computers per minute](docs/calculator.webp)
+
+**2. The factory builds itself.** The same 20 computers per minute: 123 buildings placed and connected, belts in grey and pipes in blue.
+
+![A computer factory, built automatically](docs/factory.webp)
+
+**3. Follow your game.** Progress, base, map and codex.
+
+| | |
+|---|---|
+| ![Golden Nut progress](docs/progress.webp) | ![My base](docs/base.webp) |
+| ![Map](docs/map.webp) | ![Codex](docs/codex.webp) |
 
 ## What it does
-- **Builds the factory for you**: pick a part and a rate, or say what your nodes give, and the whole factory is placed and connected.
-- **Fully editable by hand**: switch to manual mode and pull every belt and pipe yourself, with real splitters, mergers and junctions. An automatic factory converts in one tap.
-- **Two-way calculator**: type a rate and the ore follows, type the ore and the rate follows, up to 100% of the map. Base recipes by default, alternates chosen per factory.
-- **Nothing impossible hidden**: what can't be automated is shown as a hand-filled container, and an automatic route is offered whenever the game has one.
-- **Follows your progress**: tick your phase, what you've unlocked and what you already make. Suggestions come in a logical order, and what is still locked stays dark. A creative mode unlocks everything.
-- **Plans ahead**: templates for every phase, with a reserve for the next one, plus power plants from biomass to nuclear.
-- **Two ways to draw**: every machine one by one with manifolds, or a clean plan with one icon per step.
-- **Map**: resource nodes, collectibles, crash sites with what each one needs to open, and clickable biomes, on the in-game map or the app's own drawn map, with an optional 3D view.
-- **Codex**: every part, building, piece of equipment, creature, milestone, research and shop item of the game, with its picture, how to get it and what it is for. Searchable in all 7 languages.
-- **Tutorial**: about 3 minutes, on the real buttons, one part at a time.
-- **My base**: all your saved factories together, their status, and how much of the map you use. Several game saves.
+
+**Building**
+- **Builds the factory for you**: choose a part, a power plant or a complete phase. Type a rate and the ore follows, or type the ore and the rate follows, up to 100% of the map.
+- **Realistic logistics**: belts, pipes and miners are always the best ones you have unlocked. A line that needs more than one belt gets several, down to the number of AWESOME Sinks and containers.
+- **Split or grouped**: draw every machine, even in a factory of several thousand, or one icon per step with its count.
+- **Manual mode**: click a building, take a splitter, click where it goes. Belts follow when you move a building. An automatic factory converts in one tap.
+- **Hybrid power plants**: coal, fuel, nuclear and geothermal in one plan, balanced by what the map has left.
+- **Recipes**: base recipes by default, alternates chosen factory by factory. What cannot be automated is shown as a hand-filled container.
+
+**Your game**
+- **Follows your progress**: tick your phase, milestones and research. Suggestions come in a logical order, and what is still locked stays dark. A creative mode unlocks everything.
+- **Five goals**, from finishing the current phase to the Golden Nut: a balanced plan that makes every part and uses the entire planet, prepared stage by stage from phase 1.
+- **My base**: all your factories on one plan, their status, their AWESOME coupons and the share of the planet they use. Several saved games, each with its own unlocks and equipment.
+
+**The world**
+- **Map**: resource nodes, small deposits, creature spawn points, hazards, collectibles and crash sites, on the in-game map or a drawn one, with an optional 3D view. Every biome has its own card.
+- **Codex**: about 1,000 entries covering every part, building, piece of equipment, creature, milestone, research and shop item, with pictures, recipes and uses.
 - **Transport**: how many train cars, trucks or drones a trip needs.
-- **7 languages**: English, French, Spanish, Portuguese, German, Russian, Simplified Chinese. The app opens in English; one tap changes it.
+
+**And also**: a tutorial of about 3 minutes on the real buttons, dark mode, offline use, and 7 languages (English, French, Spanish, Portuguese, German, Russian, Simplified Chinese). The app opens in English; one tap changes it.
 
 ## Run it
 No build step. Serve the folder (`python3 -m http.server`) and open the page. Hosted over HTTPS, it installs to the home screen and works offline.
 
 ## Code
-- `js/data.js`: recipes (generated by `tools/build-data.py`), checked against the wiki by `js/wiki.js`
-- `js/items.js`, `js/icons.js`: names, categories and original SVG drawings
-- `js/lang-*.js`, `js/i18n.js`: languages. The French text in the code is the key. To add a language, translate one of these files and register it in `LANGS`
-- `js/solver.js`: finds the best factory (linear programming)
-- `js/model.js`: flows, automatic links, ratios, layout
-- `js/manual.js`, `js/edit.js`: manual mode (ports, routing, splitters, pipe networks) and its editor
-- `js/recipes.js`, `js/alts.js`, `js/crash.js`: recipe choice, where alternates come from, crash sites
-- `js/progress.js`, `js/transport.js`: phases and unlocks; trains, trucks, tractors and drones
-- `js/world.js`, `js/terrain.js`, `js/view3d.js`, `js/map.js`: nodes, rebuilt terrain, WebGL2 view, map page
-- `js/codex.js`, `js/codex-data.js`: codex and its data (generated by `tools/build-codex.js`, pictures in `img/cx/` by `tools/build-codex-pics.py`)
-- `js/app.js`, `js/pages.js`, `js/home.js`, `js/hover.js`: editor and calculator; templates and phases; welcome, tour and base; mouse effects
+| Files | Role |
+|---|---|
+| `js/data.js`, `js/items.js`, `js/wiki.js` | Recipes (generated by `tools/build-data.py`), names and categories, comparison with the wiki |
+| `js/solver.js`, `js/power.js` | Best factory by linear programming; power plants and mixes |
+| `js/model.js`, `js/big.js` | Flows, automatic links, layout; drawing of very large factories |
+| `js/manual.js`, `js/edit.js` | Manual mode: ports, routing, splitters, pipe networks, and its editor |
+| `js/kinds.js`, `js/recipes.js`, `js/alts.js` | "New factory" window, recipe choice, where alternates come from |
+| `js/progress.js`, `js/nut.js`, `js/transport.js` | Phases and unlocks, Golden Nut plan and coupons, trains, trucks and drones |
+| `js/world.js`, `js/deposits.js`, `js/crash.js`, `js/wild.js` | Nodes, deposits and spawn points, crash sites, creatures |
+| `js/terrain.js`, `js/view3d.js`, `js/map.js` | Rebuilt terrain, WebGL2 view, map page |
+| `js/codex.js`, `js/codex-data.js`, `js/codex-pics.js` | Codex and its data (generated by the `tools/build-codex*` scripts) |
+| `js/icons.js`, `js/pics.js` | Original SVG drawings, list of the game pictures |
+| `js/i18n.js`, `js/lang-*.js` | Languages. The French text in the code is the key; to add a language, translate one of these files and register it in `LANGS` |
+| `js/app.js`, `js/pages.js`, `js/home.js` | Editor and calculator; templates and progress; welcome, tutorial and My base |
+| `js/store.js`, `js/resume.js` | Safe storage, and the screen found again after a reload |
 
 ## Tests
-`for t in tests/*.test.js; do node $t; done` takes about half a minute: solver, every part from request to layout (`usines`), manual mode, random action sequences (`suite`), phases, codex, languages, files and wiki. `node tests/ui.js 1 5` plays random sessions in a real browser (needs Playwright).
+`for t in tests/*.test.js; do node $t; done` takes about a minute: solver, every part from request to layout, belts and ends, manual mode, very large factories, random action sequences, power, Golden Nut, codex, languages and files. `node tests/ui.js 1 5` plays random sessions in a real browser (needs Playwright).
 
 To compare recipes with the wiki by hand, download [Template:DocsRecipes.json](https://satisfactory.wiki.gg/wiki/Template:DocsRecipes.json?action=raw) and run `node tests/wiki.test.js DocsRecipes.json`.
 
 ## Android (Play Store)
-`android/` wraps the page in an app that works offline, in portrait and landscape.
+`android/` wraps the page in an app that works offline, in portrait and landscape. It keeps the original drawings instead of the game pictures.
 
 1. With Java 17+, Gradle 8.13+ and Android SDK 36, `cd android && gradle assembleDebug` creates a test APK in `app/build/outputs/apk/debug/`.
 2. For the Play Store, create your key and keep it safe, outside the repository: `keytool -genkeypair -v -keystore key.jks -alias atelier -keyalg RSA -keysize 4096 -validity 10000`.
 3. Create `android/key.properties` (ignored by git) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
 4. `gradle bundleRelease` creates `app/build/outputs/bundle/release/app-release.aab` for the Play Console. Increase `versionCode` for each upload.
 
-## Credits
-- Recipes and milestones: [greeny/SatisfactoryTools](https://github.com/greeny/SatisfactoryTools) (MIT code), checked against [satisfactory.wiki.gg](https://satisfactory.wiki.gg) (CC BY-NC-SA 4.0 content)
-- Resource positions: [rockfactory/satisfactory-logistics](https://github.com/rockfactory/satisfactory-logistics), MIT © 2024 Leonardo Ascione, from [Hirashi3630/satisfactory_node_heatmap](https://github.com/Hirashi3630/satisfactory_node_heatmap) (MIT)
-- In-game map picture and starting-area pictures: © Coffee Stain Studios, found through [Albis0/ficsit_planner](https://github.com/Albis0/ficsit_planner) and [Michaelangel007/satisfactory_cheat_sheet](https://github.com/Michaelangel007/satisfactory_cheat_sheet)
-- Finite deposits, creature spawn points and hazards: read from the game levels by [Tunefish92/SatisfactoryMapRenderer](https://github.com/Tunefish92/SatisfactoryMapRenderer) (MIT code; the data itself is © Coffee Stain Studios). Spawn points match [Albis0/ficsit_planner](https://github.com/Albis0/ficsit_planner). What deposits hold, and where crab hatchers stand, comes from public save files (`tools/build-deposits.py`)
-- Codex: the game's own Docs file (Satisfactory 1.2, © Coffee Stain Studios), copy published by [satisfactory-factories/application](https://github.com/satisfactory-factories/application). Official German names through [SatisFacts](https://github.com/PhysoxNB/SatisFacts); Chinese names of the equipment from [factoriolab](https://github.com/factoriolab/factoriolab) (MIT). Berry, nut and mushroom counts: SatisfactoryMapRenderer. Other names stay in English until a Docs file of that language is given to `tools/build-codex.js`
-- Crash sites: positions checked against the wiki (CC BY-NC-SA 4.0 content)
-- Android font: Saira Semi Condensed (SIL OFL)
+## Pictures
+Parts, buildings, creatures and places are shown with **real pictures from Satisfactory**, © Coffee Stain Studios. No license in this project covers them: they are here for a free fan tool only.
 
-Fan project, not affiliated with Coffee Stain Studios. 
+| Pictures | Where they come from |
+|---|---|
+| Parts and buildings (`img/`) | [satisfactory.wiki.gg](https://satisfactory.wiki.gg) |
+| Creatures, geyser, geothermal generator, priority merger, Golden Nut statue | Game icons, through [Tunefish92/SatisfactoryMapRenderer](https://github.com/Tunefish92/SatisfactoryMapRenderer) |
+| Beetle, gas pillar, spore flower | Views of the game's own 3D models, same source |
+| Flying Manta | Official screenshot from the game's Steam page |
+| Codex (`img/cx/`) | Game icons, through SatisfactoryMapRenderer, [ErpForFactoryGames](https://github.com/erp-for-factory-games/ErpForFactoryGames) and [SatisFacts](https://github.com/PhysoxNB/SatisFacts) |
+| Map and starting areas | In-game map and official screenshots, through [Albis0/ficsit_planner](https://github.com/Albis0/ficsit_planner) and [Michaelangel007/satisfactory_cheat_sheet](https://github.com/Michaelangel007/satisfactory_cheat_sheet) |
 
-The files in `img/` are Satisfactory images, © Coffee Stain Studios: parts and buildings from the wiki, plus the game's own map (`map.webp`, `map-2k.webp`) official screenshots of the four starting biomes and of the manta (from the game’s Steam page), and, through the two projects above, the game's icons of the creatures (`c_*.webp`), geyser, geothermal generator, priority merger and Golden Nut statue. The beetle, gas pillar and spore flower have no icon in the game: theirs are views of the game's own 3D model and texture. `img/cx/` holds the game's icons for the codex, from SatisfactoryMapRenderer, [ErpForFactoryGames](https://github.com/erp-for-factory-games/ErpForFactoryGames) and SatisFacts. No license in this project covers them. They are here for a free fan tool only. Remove `img/` and `js/pics.js` and the app falls back to its own drawings, as the Android version does.
+Still without a picture: the Flying Crab and one steel window, which show their initials. "Game pictures" can be switched to the app's own drawings in Settings. Without `img/` and `js/pics.js`, the app uses those drawings by itself.
+
+## Data and credits
+- **Recipes and milestones**: [greeny/SatisfactoryTools](https://github.com/greeny/SatisfactoryTools) (MIT code), checked against [satisfactory.wiki.gg](https://satisfactory.wiki.gg) (CC BY-NC-SA 4.0 content). Crash sites were checked against the same wiki.
+- **Resource positions**: [rockfactory/satisfactory-logistics](https://github.com/rockfactory/satisfactory-logistics), MIT © 2024 Leonardo Ascione, from [Hirashi3630/satisfactory_node_heatmap](https://github.com/Hirashi3630/satisfactory_node_heatmap) (MIT).
+- **Small deposits, spawn points and hazards**: read from the game levels by SatisfactoryMapRenderer (MIT code; the data is © Coffee Stain Studios). Spawn points match Albis0/ficsit_planner. What deposits hold, and where crab hatchers stand, comes from public save files (`tools/build-deposits.py`).
+- **Codex**: the game's own Docs file (Satisfactory 1.2, © Coffee Stain Studios), copy published by [satisfactory-factories/application](https://github.com/satisfactory-factories/application). Official German names through SatisFacts; Chinese equipment names from [factoriolab](https://github.com/factoriolab/factoriolab) (MIT). Other names stay in English until a Docs file of that language is given to `tools/build-codex.js` (in the game folder: `CommunityResources/Docs`).
+- **Creature attacks and weak points**: written for this project, from the official patch notes, the game's Docs file and what players agree on. No health or damage figures, because sources disagree.
+- **Android font**: Saira Semi Condensed (SIL OFL).
+
+Fan project, not affiliated with Coffee Stain Studios. Satisfactory and its trademarks belong to them.

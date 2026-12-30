@@ -86,7 +86,7 @@ let gearK = ''; const gk = () => [S.game, S.set.belt, S.set.pipe, S.set.mk].join
 function uneven(p, c, all) {
   if (p.id && KIT !== (p.gear || null)) return inGear(p, () => uneven(p, c, all));
   const G = {}, into = {}; for (const n of p.nodes) if (n.g && (isEnd(n) || all && n.k === 'src')) (G[n.g] ||= []).push(n); for (const l of p.links) (into[l.b] ||= []).push(l);
-  return Object.values(G).some(L => { const [n] = L, q = L.reduce((s, m) => s + m.rate, 0); if (n.k === 'src') { const { g, ex, bs, ...o } = n; return cnt({ ...o, rate: q }, p) !== L.length; } const from = new Set(L.flatMap(m => (into[m.id] || []).map(l => l.a))); return L.length !== linesFor(n.item, q || L.reduce((s, m) => s + (c.st[m.id].got[n.item] || 0), 0) + [...from].reduce((s, id) => s + (c.st[id].left[n.item] || 0), 0)); });
+  return Object.values(G).some(L => { const [n] = L, q = L.reduce((s, m) => s + m.rate, 0); if (n.k === 'src') { const { g, ex, bs, md, ...o } = n; return cnt({ ...o, rate: q }, p) !== L.length; } const from = new Set(L.flatMap(m => (into[m.id] || []).map(l => l.a))); return L.length !== linesFor(n.item, q || L.reduce((s, m) => s + (c.st[m.id].got[n.item] || 0), 0) + [...from].reduce((s, id) => s + (c.st[id].left[n.item] || 0), 0)); });
 }
 // Remet une usine automatique en accord avec l'équipement. Vrai si elle a changé ; ce qui est marqué construit le reste.
 function tune(p, all) {
@@ -122,7 +122,7 @@ function wake() {
   const c = { nodes: P.nodes, links: P.links }; if (z?.p === P && z.k === sig(c, P, true)) { P.nodes = z.nodes; P.links = z.links; P.rt = z.rt; putBack(P, c); } else expand(P, mk);
 }
 const melt = p => { if (!lot(p)) return fold(p); const to = {}; p.nodes.forEach(n => { if (n.g) to[n.id] = n.g; }); Object.assign(p, shrink(p)); return to; }; // replie tout
-const lay = p => lot(p) ? Object.assign(p, shrink(p, true)) : tidy(p); // range tout ; une usine géante se range en se redéployant
+const lay = p => { if (lot(p)) return Object.assign(p, shrink(p, true)); if (p.nodes.some(n => n.g) && (p.ln || lanesKey(p))) { fold(p); p.nodes.forEach(n => { if (n.ps) n.ps = n.ps.map(q => [null, null, q[2]]); }); unfold(p, S.set.mk); } tidy(p); }; // range tout ; une usine géante se range en se redéployant
 // Au-delà, l'app prévient avant d'éclater : ce que l'appareil supporte sans ralentir.
 const MOST_ = 4e4, /* limite absolue : un débit de 1e9 figerait la page */ heavy = () => (navigator.deviceMemory || 8) < 4 || matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 600 ? 5000 : 12000;
 // Après chaque geste, les groupes éclatés sont redéployés : une machine de plus = un dessin de plus.
