@@ -154,7 +154,7 @@ App.show.progress = () => {
   ${bx('gear', '4', _`Mon équipement`, `${_`Convoyeur`} Mk.${S.set.belt + 1} · ${_`Tuyau`} Mk.${S.set.pipe + 1} · ${_`Foreuse`} Mk.${S.set.mk}`, `<p class="nt">${_`Réglé d’après tes paliers. Tu peux le changer.`}</p>${App.gear()}`)}
   </div><div>
   ${bx('plan', '5', p < 4 ? _`Prévoir la phase ${p + 1} et le début de la phase ${p + 2}` : _`Prévoir la phase ${p + 1}`, _`Règle le rythme, puis bâtis`, `<div class="ctl"><label>${_`Finir la phase en (heures de jeu)`} ${inf('hours')}${stepper('x-h', plain(hours), _`Heures`)}</label>${p < 4 ? `<div class="fld">${_`Réserve pour la phase suivante`} ${inf('margin')}${seg('g-mar', [[0, _`Aucune`], ...[25, 50, 100].map(v => [v, App.pcs(v)])], G.margin)}</div>` : ''}</div>${x ? `<button class="cta${lacks(x.full.sol).length ? ' lkd' : ''}" data-act="g-build" style="margin:12px 0 0">${_`Bâtir l’usine de la phase ${p + 1}`}</button>` : ''}`)}
-  ${f}</div></div>`);
+  ${f}${App.codex.box()}</div></div>`);
 };
 const openG = new Set();
 $('#progress').addEventListener('toggle', e => { const k = e.target.dataset?.g; if (k) e.target.open ? openG.add(k) : openG.delete(k); }, true);

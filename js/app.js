@@ -357,7 +357,7 @@ function inspect() {
     if (n.k !== 'sink' && n.item !== 'Water' && !hb) more = `<button class="bt" data-act="haul" data-i="${n.item}" data-q="${n.k === 'src' ? n.rate : n.rate || s.got[n.item] || 0}">${_`Calculer le transport`}</button>`;
   }
   if (el.dataset.n !== n.id) el.scrollTop = 0; el.dataset.n = n.id;
-  el.innerHTML = h.replace('<div class="ctl">', feed + '<div class="ctl">') + why + (n.k === 'sink' ? '' : lock) + boom + `<a class="wk" target="_blank" rel="noopener" href="${WIKI.url(ITEMS[r ? main : n.item]?.[0] || MACH[r.m][0])}">${_`Voir sur le wiki`} ↗</a>` + `<div class="bts">${more}<button class="bt${n.done ? ' on' : ''}" data-act="done">${n.done ? _`Construit` : _`Marquer construit`}</button><button class="bt" data-act="dup">${_`Dupliquer`}</button><button class="bt del" data-act="del">${_`Démolir`}</button></div>`; if (P.man) MAN.relier(el, n);
+  el.innerHTML = h.replace('<div class="ctl">', feed + '<div class="ctl">') + why + (n.k === 'sink' ? '' : lock) + boom + `<a class="wk" target="_blank" rel="noopener" href="${WIKI.url(ITEMS[r ? main : n.item]?.[0] || MACH[r.m][0])}">${_`Voir sur le wiki`} ↗</a>` + App.codex.link(r ? 'm:' + r.m : n.item) + `<div class="bts">${more}<button class="bt${n.done ? ' on' : ''}" data-act="done">${n.done ? _`Construit` : _`Marquer construit`}</button><button class="bt" data-act="dup">${_`Dupliquer`}</button><button class="bt del" data-act="del">${_`Démolir`}</button></div>`; if (P.man) MAN.relier(el, n);
 }
 function setField(id, v) {
   if (!C.N[sel] || !(v > 0)) return render();
@@ -740,7 +740,7 @@ const endPtr = e => {
   const dead = g.t === 'node' && inTrash(e.clientX, e.clientY); document.body.classList.remove('lifting');
   $('#cell').hidden = true; $('#trash').hidden = true; $('#trash').classList.remove('hot');
   const off = e.type === 'pointercancel';
-  if (g.t === 'node') {
+  if (g.t === 'node') { g.n = P.nodes.find(n => n.id === g.id); if (!g.n) return render(); // l'usine a pu être redisposée entre-temps
     if (!off && g.to && dead) return void (sel = null, act(() => raze(g.n.id)), toast(_`Démoli. Touche Annuler pour le ravoir.`));
     if (g.to && !off) act(() => { if (lot(P)) [g.n.x, g.n.y] = nearestFree({ nodes: P.nodes.filter(m => m !== g.n) }, ...g.to); else if (g.to[0] !== g.n.x || g.to[1] !== g.n.y) { P.nodes.splice(P.nodes.indexOf(g.n), 1); [g.n.x, g.n.y] = nearestFree(P, ...g.to); P.nodes.push(g.n); } }, true, lot(P)); else { render(); if (!off) nodeMenu(g.id); } return;
   }
