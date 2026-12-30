@@ -28,13 +28,13 @@ const WARN = '<svg viewBox="0 0 64 64"><path d="M32 8L58 54H6z" fill="none" stro
 // Trois formes : carré à bord tireté pour un gisement fini, disque pour une créature (bord rouge si hostile, vert sinon), hexagone jaune et noir pour un danger fixe
 const EDGE_ = f => f[0] === 'd' ? '#fff' : f[0] === 'h' ? '#f2b705' : foe(f) ? '#c3342a' : '#2b8a4b';
 const pic = f => `<i class="wl ${f[0]}" style="--t:${tone(f)};--e:${EDGE_(f)}">${f === 'd:?' ? '<b>?</b>' : f[0] === 'd' ? icon(key(f)) : real(f) ? `<img class="ic" src="${real(f)}" alt="" decoding="async">` : f[0] === 'h' ? WARN : `<b>${C[key(f)][2]}</b>`}</i>`;
-function sprite(f, spr, done) {
-  if (spr[f]) return spr[f]; const c = document.createElement('canvas'), g = c.getContext('2d'), z = 96, k = key(f); c.width = c.height = z; g.lineJoin = 'round';
+function sprite(f, spr, done, big = 1) {
+  const id = f + (big > 1 ? '@2' : ''); if (spr[id]) return spr[id]; const c = document.createElement('canvas'), g = c.getContext('2d'), z = 96, k = key(f); c.width = c.height = z * big; g.scale(big, big); g.lineJoin = 'round';
   const shape = r => { g.beginPath(); if (f[0] === 'd') g.roundRect(48 - r, 48 - r, 2 * r, 2 * r, 13); else if (f[0] === 'c') g.arc(48, 48, r, 0, 7); else { for (let q = 0; q < 6; q++) g.lineTo(48 + r * 1.06 * Math.cos(q * Math.PI / 3), 48 + r * 1.06 * Math.sin(q * Math.PI / 3)); g.closePath(); } };
   shape(44); g.fillStyle = '#26282c'; g.fill(); shape(40); g.fillStyle = f[0] === 'd' ? '#26282c' : EDGE_(f); g.fill(); shape(f[0] === 'd' ? 38 : 33); g.fillStyle = tone(f); g.fill(); if (f[0] === 'd') { shape(38); g.setLineDash([15, 10]); g.lineWidth = 6; g.strokeStyle = '#26282c'; g.stroke(); }
   const t = s => { g.fillStyle = '#26282c'; g.font = '800 48px "Saira Semi Condensed",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 48, 52); }, src = f[0] === 'd' ? k !== '?' && (picOf(k) || 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">${itemSvg(k)}</svg>`)) : real(f);
   if (src) { const im = new Image(), q = f[0] === 'd' ? 54 : 60; im.onload = () => { g.drawImage(im, 48 - q / 2, 48 - q / 2, q, q); done(); }; im.onerror = () => { if (f[0] !== 'd') t(f[0] === 'c' ? C[k][2] : '!'); done(); }; im.src = src; } else t(f[0] === 'h' ? '!' : k === '?' ? '?' : C[k][2]);
-  return spr[f] = c;
+  return spr[id] = c;
 }
 const X = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>', sum = Object.values(DEPTAB).reduce((s, e) => s + e[0], 0);
 // Fiche d'un point. h : ce que la carte sait déjà (nom du biome, distance à la base, état)
