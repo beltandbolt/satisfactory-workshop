@@ -29,5 +29,10 @@ const want = [...Object.keys(C.I), ...[...bld].filter(b => !GAMEPICS.has('m:' + 
 no(have.size === PICS.length, 'image en double'); no(fs.readdirSync(P('img/cx')).length === Math.ceil(have.size / 80), 'nombre de planches');
 for (const k of want) no(have.has(k), 'image absente', k); const used = new Set([...want, ...bld]); for (const f of have) no(used.has(f), 'image inutile', f);
 no(!/img\/cx|CODEXPICS/.test(R('sw.js')), 'les images du codex ne vont pas dans la copie hors ligne d’office');
+// Conseils : chaque créature a au moins une attaque, ou une note paisible ; chaque danger, une façon de s'en protéger ; chaque lien mène à une fiche
+const links = [], TIPS = new Function(src.slice(src.indexOf('// <conseils>'), src.indexOf('// </conseils>')) + ';return TIPS')()(i => (links.push(i), i), (t, ...v) => t.reduce((a, b, i) => a + v[i - 1] + b)), wild = [...Object.keys(SPAWNS), 'FlyingCrab', 'Manta'];
+const peace = new Set(R('js/wild.js').match(/PEACE = \[([^\]]+)\]/)[1].match(/\w+/g).concat('Manta')), known = i => item(i) || i.startsWith('b:') && bld.has(i.slice(2)) || i.startsWith('c:') && wild.includes(i.slice(2)) || /^h:(gas|spore)$/.test(i);
+for (const k of wild) { const t = TIPS['c:' + k]; no(t && (peace.has(k) ? t.calm?.length && !t.att : t.att?.length && t.tac?.length), 'créature sans attaque ni note paisible', k); if (/Alpha|Cliff|Nuclear|Elite|Big|Red|Child/.test(k)) no(t?.dif?.length, 'variante sans différence', k); }
+for (const h of ['h:gas', 'h:spore']) no(TIPS[h]?.att && TIPS[h]?.tac, 'danger sans conseil', h); for (const i of [...Object.keys(TIPS), ...links]) no(known(i), 'conseil vers une fiche inconnue', i);
 if (bad.length) { console.log(bad.slice(0, 40).join('\n'), '\n' + bad.length, 'erreurs'); process.exit(1); }
 console.log('OK', Object.keys(ITEMS).length + Object.keys(C.I).length, 'objets,', Object.keys(C.B).length, 'bâtiments,', Object.keys(RECIPES).length + Object.keys(C.X).length, 'recettes,', Object.keys(C.S).length, 'jalons, recherches et articles,', have.size, 'images');

@@ -86,7 +86,9 @@ function grid(c, head = true) {
 }
 // Recherche dans toutes les langues à la fois
 let words = null; const keyw = () => words ||= [...index().E.keys()].map(id => { const L = LANG, k = new Set(); for (const l in LANGS) { LANG = l; k.add(norm(nm(id))); } LANG = L; k.add(norm(enOf(id))); return [id, [...k].join('|')]; });
-function found(q) { const Q = norm(q).split(/\s+/), F = norm(q), n = []; for (const [id, k] of keyw()) if (Q.every(w => k.includes(w))) n.push([id, ('|' + k).includes('|' + F) ? 0 : (' ' + k).includes(' ' + F) ? 1 : 2]); return n.sort((a, b) => a[1] - b[1]).map(e => e[0]); }
+// Mots des conseils, titres compris, dans toutes les langues : ils passent après les noms
+let hints = null; const hintw = () => hints ||= (() => { const L = LANG, o = {}; for (const l in LANGS) { LANG = l; const T = TIPS(nm, _), N = TIPT(); for (const i in T) o[i] = (o[i] || '') + '|' + norm(Object.keys(T[i]).map(k => N[k] + ' ' + T[i][k].flat().join(' ')).join(' ')); } LANG = L; return o; })();
+function found(q) { const Q = norm(q).split(/\s+/), F = norm(q), n = []; for (const [id, k] of keyw()) if (Q.every(w => k.includes(w))) n.push([id, ('|' + k).includes('|' + F) ? 0 : (' ' + k).includes(' ' + F) ? 1 : 2]); else if (F.length > (/[^\x00-\u024f\u0400-\u04ff]/.test(F) ? 0 : 2) && hintw()[id] && Q.every(w => (' ' + hintw()[id]).includes(' ' + w) || F !== w && hintw()[id].includes(w) || /[^\x00-\u04ff]/.test(w) && hintw()[id].includes(w))) n.push([id, 3]); return n.sort((a, b) => a[1] - b[1]).map(e => e[0]); }
 function hits() {
   let L = cut(found(st.q).map(id => ({ id }))).map(e => e.id); const h = L.filter(hid); L = L.filter(id => !hid(id)); const n = L.length, top = st.all ? L : L.slice(0, 90);
   return `<p class="nt" role="status">${n ? n > 1 ? _`${nf(n)} fiches trouvées` : _`1 fiche trouvée` : _`Aucune fiche de ce nom. Mes archives sont pourtant complètes : vérifiez l’orthographe.`}</p><div class="cxg">${top.map(id => tile(id, /^[rs]:/.test(id) ? catN(index().E.get(id).cat) : '')).join('')}</div>${n > top.length ? `<button class="bt wide" data-act="cx-all">${_`Tout afficher (${nf(n)})`}</button>` : ''}${h.length ? spoil() : ''}`;
@@ -115,6 +117,76 @@ let typing = 0; document.addEventListener('input', e => {
   if (e.target.id !== 'q-cx') return; const q = e.target.value; clearTimeout(typing); typing = setTimeout(() => { if (!up()) return; if (q.trim() && !st.q) push(); if (!q.trim() && st.q) { const o = st.h.pop(); st.q = ''; if (o) Object.assign(st, { g: o.g, c: o.c, id: o.id }); } else st.q = q.trim() ? q : ''; st.all = 0; draw(); }, 60);
 });
 { const was = App.back; App.back = () => { if (App.sheetName() === 'codex' && $('#tour').hidden && (st.h.length || st.id || st.q)) { A['cx-back'](); return true; } return was(); }; } // touche Retour d'Android : une fiche à la fois
+
+// <conseils> Conseils des fiches : attaques [nom, texte], différences (dif), tactique (tac), après la mort (end), bon à savoir (good), ou paisible (calm).
+// Sources : notes de mise à jour officielles (Update 6, 7, 8, 1.0, 1.2), fichier Docs du jeu, en-têtes C++, propriétaire du projet, et le reste seulement quand deux sources s'accordent. Rien de douteux ici.
+const TIPS = (L, _) => {
+  const O = {}, put = (ids, o) => ids.split(' ').forEach(i => { const t = O[i] ||= {}; for (const k in o) t[k] = [...(t[k] || []), ...o[k]]; });
+  const stun = () => _`${L('Rebar_Stunshot')} : la cible reste immobile 5 secondes. C’est long, en situation.`, car = () => _`Un véhicule blesse les créatures qu’il percute, selon sa vitesse et sa taille. FICSIT ne recommande pas la méthode. FICSIT la constate.`;
+  const quiet = () => _`Elle voit et elle entend, mais n’entend pas un pionnier accroupi.`, back = () => _`Une fois abattue, elle ne réapparaît pas près d’un bâtiment de production.`;
+  // Hogs
+  const H = 'c:Hog c:AlphaHog', K = 'c:CliffHog c:NuclearHog';
+  put(H, { att: [[_`Charge`, _`Se cabre, puis fonce droit devant. Le cabrage est votre seul préavis.`]], tac: [_`Un pas de côté ou un saut au moment du départ suffit.`, _`Dos à une falaise, écartez-vous au dernier moment : l’élan l’emporte. La gravité n’est pas facturée.`, _`Depuis un point hors d’atteinte, il ne peut rien contre vous. ${L('RebarGunProjectile')} ou ${L('Rifle')} pour conclure.`] });
+  put('c:AlphaHog', { dif: [_`Plus gros, plus résistant, et sa charge frappe bien plus fort. Même préavis, heureusement.`] });
+  put(K, { att: [[_`Charge`, _`La charge des autres hogs, en plus rapide et plus brutal.`], [_`Charge bélier`, _`Vous pousse devant lui sans s’arrêter, et blesse tout du long.`]] });
+  put('c:CliffHog', { att: [[_`Rocher`, _`Lancé sur toute cible lointaine ou hors d’atteinte.`]], dif: [_`Dépasse l’Alpha Hog en santé, en dégâts, en taille et en vitesse. Deux attaques en plus : le bélier et le rocher.`] });
+  put('c:NuclearHog', { att: [[_`Rocher radioactif`, _`Lancé sur toute cible lointaine ou hors d’atteinte. Le projectile est radioactif, lui aussi.`], [_`Rayonnement`, _`Irradie tout ce qui l’approche, sans effort particulier de sa part.`]], dif: [_`Dépasse le Cliff Hog en santé, en dégâts, en taille et en vitesse. La radioactivité est comprise.`], tac: [_`${L('HazmatSuit')} et ${L('HazmatFilter')} avant toute approche.`] });
+  put(K, { tac: [_`Se percher ne suffit pas : il lance des rochers sur les cibles hors d’atteinte. Prévoyez un abri, pas seulement de la hauteur.`, _`${L('Rebar_Explosive')} ou ${L('NobeliskExplosive')}, à distance et à couvert.`, _`Évitez le bord du vide : sa poussée vous y conduirait.`] });
+  put('c:NuclearHog', { end: [_`Même mort, il reste radioactif. Gardez la combinaison pour ramasser ses restes.`] });
+  put(H + ' ' + K, { tac: [stun(), car()] });
+  // Cracheurs
+  const sm = 'c:SpitterForestSmall c:SpitterForestRedSmall c:SpitterDesertSmall c:SpitterAquaticSmall', al = 'c:SpitterForestAlpha c:SpitterForestRedAlpha c:SpitterDesertAlpha', aq = 'c:SpitterAquaticAlpha', SP = `${sm} ${al} ${aq}`;
+  put(sm, { att: [[_`Boule de feu`, _`À distance. Une brève préparation précède le tir : c’est le moment de bouger.`]] });
+  put(al, { att: [[_`Boule de feu explosive`, _`À distance. Elle éclate à l’impact et blesse tout autour.`]] });
+  put(aq, { att: [[_`Rafale`, _`Quatre tirs rapprochés, chacun assez faible.`], [_`Tir chargé`, _`Un seul tir, précis et nettement plus fort.`]] });
+  put(SP, { att: [[_`Souffle de feu`, _`De près, une onde brûlante qui vous repousse. Reculez au moment du tir, puis revenez.`]] });
+  put('c:SpitterForestRedSmall', { dif: [_`Le cracheur des forêts, en rouge, pour se fondre dans les forêts rouges. Même animal, autre uniforme.`] });
+  put('c:SpitterDesertSmall c:SpitterAquaticSmall', { dif: [_`Moins résistant que le cracheur des forêts.`] });
+  put(al, { dif: [_`Plus gros et plus résistant que le petit. Ses tirs explosent.`] }); put(aq, { dif: [_`Plus gros et plus résistant que le petit. Ses deux tirs lui sont propres.`] });
+  put('c:SpitterForestRedAlpha', { dif: [_`Le cracheur des forêts, en rouge, pour se fondre dans les forêts rouges. Même animal, autre uniforme.`] });
+  put('c:SpitterDesertAlpha ' + aq, { dif: [_`Moins résistant que l’alpha des forêts.`] });
+  put(SP, { tac: [_`Un rocher, un mur ou un simple conteneur arrête ses tirs.`, _`Une balle ou un coup bien placé détruit sa boule de feu en vol.`, _`Ses tirs blessent aussi les autres cracheurs. Placez-les dans la ligne de tir et laissez-les régler cela entre eux.`, _`Entre deux tirs, approchez-vous : ${L('StunSpear')} fait le reste.`, stun()] });
+  // Dardeurs
+  const ST = 'c:Stinger_Child c:Stinger c:EliteStinger';
+  put('c:Stinger_Child', { att: [[_`Coups de pattes`, _`Rapides et difficiles à esquiver, mais peu puissants.`]], dif: [_`Bien plus fragile que l’Alpha Stinger, et rarement seul.`], tac: [_`Dos au mur, pour ne pas être encerclé.`] });
+  put('c:Stinger', { att: [[_`Bond`, _`Saute de loin sur sa cible. Il la touche plus souvent qu’on ne le souhaite.`]] });
+  put('c:EliteStinger', { att: [[_`Nuage toxique`, _`Libère un ou plusieurs nuages de gaz, d’environ 15 mètres de rayon, qui persistent environ 25 secondes. Reculez d’autant.`], [_`Bond`, _`Saute de loin, et plus souvent que l’Alpha Stinger.`]], dif: [_`Plus résistant que l’Alpha Stinger, et toxique.`], tac: [_`${L('Gasmask')} et ${L('Filter')} obligatoires. Sans masque, sortez du nuage avant de riposter.`], end: [_`Gardez le masque jusqu’à la dissipation du dernier nuage. Ses restes attendront.`] });
+  put('c:Stinger c:EliteStinger', { att: [[_`Lacération`, _`Coups de pattes à courte portée.`]], tac: [_`Gardez vos distances, avec l’aide de ${L('JumpingStilts')}.`, _`${L('Rifle')} ou ${L('Rebar_Explosive')} quand il retombe d’un bond.`] });
+  put(ST, { tac: [_`${L('Rebar_Spreadshot')} : très efficace de près.`, _`Insensible au gaz : ${L('NobeliskGas')} ne lui fait rien.`, stun(), car()], good: [_`Le jeu offre un mode arachnophobie, et un réglage de partie qui supprime tous les dardeurs. Aucun jugement ne sera consigné.`] });
+  // Crabes
+  const HA = 'c:CrabHatcher c:BigCrabHatcher';
+  put(HA, { att: [[_`Nuée`, _`Immobile, il libère des crabes volants à votre approche. Il recommence jusqu’à sa destruction.`]], tac: [_`Détruisez-le de loin, avant qu’il ne réagisse : ${L('RebarGunProjectile')} ou ${L('Rifle')}.`, _`Accroupi, l’approche passe souvent inaperçue.`, _`${L('NobeliskGas')} : le nuage élimine les crabes dès leur sortie.`, _`Le Turbo Bass de ${L('BoomBox')} élimine les crabes volants proches. La musique a donc une utilité.`] });
+  put('c:BigCrabHatcher', { dif: [_`Même principe, en plus gros et plus résistant. Les conseils ne changent pas.`] });
+  put('c:FlyingCrab', { att: [[_`Explosion`, _`Fonce sur sa cible et explose à son contact.`]], tac: [_`Un seul coup suffit, de n’importe quelle arme.`, _`${L('CartridgeSmartProjectile')} : elles le suivent d’elles-mêmes.`, _`Il en viendra d’autres tant que l’éclosoir existe. Commencez par l’éclosoir.`] });
+  put(`${H} ${K} ${SP} ${ST}`, { good: [quiet(), back()] }); put(HA, { good: [back()] });
+  // Paisibles
+  put('c:SpaceRabbit', { calm: [_`Aucune attaque. Il fuit les inconnus.`], good: [_`Pour l’apprivoiser, posez une baie près de lui (${L('Berry')}), reculez et laissez-le manger. Approchez ensuite, et caressez-le.`, _`Apprivoisé, il peut recevoir un nom. Il rapporte de temps à autre un objet au hasard, un seul à la fois : videz sa poche pour qu’il recommence.`, _`Il ne rapporte plus de matières radioactives depuis la version 1.0. Les précédentes n’avaient pas cette délicatesse.`, _`Un enclos le protège de la faune hostile. Et de vos convoyeurs.`] });
+  put('c:SpaceGiraffe', { calm: [_`Aucune attaque. Il se déplace, et c’est déjà beaucoup.`], end: [_`Aucun butin. L’abattre ne rapporte qu’une mention à votre dossier.`], good: [_`On peut lui sauter dessus : son dos fait trampoline. Utilité nulle. Information consignée malgré tout.`] });
+  put('c:NonFlyingBird', { calm: [_`Aucune attaque. Il s’enfuit, sans jamais décoller. Son nom l’annonçait.`] });
+  put('c:Beetle', { calm: [_`Aucune attaque. Aucune inquiétude à avoir, d’un côté comme de l’autre.`] });
+  put('c:Manta', { calm: [_`Aucune attaque. Elle se contente de passer, ce qui la distingue du reste de la faune.`] });
+  // Dangers fixes
+  put('h:gas', { att: [[_`Gaz toxique`, _`Diffusé en permanence. Il blesse tant que vous restez dedans.`]], tac: [_`${L('NobeliskExplosive')} ou ${L('Rebar_Explosive')} : le pilier explose et ne produit plus de gaz.`, _`Plusieurs piliers alimentent parfois un même nuage. Il disparaît avec le dernier.`, _`Pour passer sans rien détruire : ${L('Gasmask')} et ${L('Filter')}.`] });
+  put('h:spore', { att: [[_`Nuage de spores`, _`S’ouvre à votre approche, puis libère un gaz toxique.`]], tac: [_`${L('NobeliskExplosive')} ou ${L('Rebar_Explosive')} : elle est détruite, et son gaz avec elle.`, _`Pour passer sans rien détruire : ${L('Gasmask')} et ${L('Filter')}.`] });
+  // Équipement et trouvailles
+  put('NobeliskExplosive NobeliskDetonator', { good: [_`Maintenez le lancer pour envoyer la charge plus loin, puis déclenchez à distance.`, _`Détruit les rochers fissurés, la végétation, les piliers de gaz et les fleurs à spores.`] });
+  put('NobeliskShockwave', { good: [_`Son souffle projette aussi les pionniers : un double saut, pour qui accepte le principe.`] });
+  put('NobeliskGas', { good: [_`Redoutable contre les éclosoirs et leurs crabes volants. Sans effet sur les dardeurs.`] });
+  put('Rebar_Explosive', { good: [_`Détruit aussi les piliers de gaz et les fleurs à spores.`] }); put('Rebar_Stunshot', { good: [_`Immobilise la cible pendant 5 secondes.`] }); put('Rebar_Spreadshot', { good: [_`Très efficace de près, décevante de loin.`] });
+  put('CartridgeSmartProjectile', { good: [_`Suivent la cible visée, crabes volants compris.`] }); put('CartridgeChaos', { good: [_`Grande capacité et cadence élevée, au prix de la précision.`] });
+  put('Gasmask', { good: [_`Requis près des piliers de gaz, des fleurs à spores et du Gas Stinger. Emportez des filtres de rechange.`] });
+  put('HazmatSuit', { good: [_`Requise près de l’uranium, des déchets nucléaires et du Radioactive Cliff Hog, même mort. Les filtres ne s’usent qu’en zone radioactive.`] });
+  put('ObjectScanner', { good: [_`Le signal s’accélère quand l’objet est proche et que vous lui faites face.`, _`Les recherches du M.A.M. ajoutent des cibles : limaces, plantes, créatures hostiles.`] });
+  put('WAT1', { good: [_`Placée dans une machine de production, elle augmente ce qui en sort, sans matière de plus. À étudier d’abord au M.A.M.`, _`Dix exemplaires permettent aussi de bâtir ${L('b:AlienPowerBuilding')}, qui ajoute du courant selon la taille du réseau.`] });
+  put('WAT2', { good: [_`Avec du SAM, elle ouvre le dépôt dimensionnel : vos matériaux restent accessibles partout, pour bâtir comme pour fabriquer.`] });
+  put('Parachute', { good: [_`Réutilisable. Il annule les dégâts de chute, s’il est ouvert à temps.`] }); put('JumpingStilts', { good: [_`Elles amortissent aussi les atterrissages.`] });
+  put('BoomBox', { good: [_`Son Turbo Bass blesse les créatures proches. Le Lizard Doggo y est insensible.`] }); put('Berry', { good: [_`Sert aussi à apprivoiser un ${L('c:SpaceRabbit')}.`] });
+  return O;
+};
+// </conseils>
+const inl = i => has(i) ? `<button class="cxin" data-act="cx" data-v="${i}">${esc(nm(i))}</button>` : esc(nm(i)); let tipL = '', tipO = null; const tipsOf = id => { if (tipL !== LANG) { tipL = LANG; tipO = TIPS(inl, _); } return tipO[id]; };
+const TIPT = () => ({ att: _`Attaques`, calm: _`Attaques`, dif: _`Différences avec la version normale`, tac: _`Points faibles et tactique`, end: _`Après sa mort`, good: _`Bon à savoir` });
+const tipBox = id => { const t = tipsOf(id); if (!t) return ''; const N = TIPT(); return `<div class="cxts">${Object.keys(N).filter(k => t[k]).map(k => `<section class="cxt2 ${k}"><h3>${N[k]}</h3><ul>${t[k].map(e => Array.isArray(e) ? `<li><b>${e[0]}</b> ${e[1]}</li>` : `<li>${e}</li>`).join('')}</ul></section>`).join('')}</div>`; };
 
 // ---- Fiche ----
 const chip = (id, n = '', sub = '', v) => { if (!has(id)) return ''; const s = state(id); return `<button class="cxi${s ? '' : ' lk'}" data-act="cx" data-v="${id}"><span class="pic">${pic(id, v)}</span><span>${n ? `<b>${n}</b>` : ''}<span class="t">${esc(nm(id))}</span>${sub ? `<small>${sub}</small>` : ''}</span></button>`; };
@@ -169,7 +241,7 @@ function card(id) {
     if (g === 's') note = tape ? _`Une cassette pour la boombox. La musique n’améliore pas le rendement ; des études sont en cours.` : ''; else if (tape) note = _`Une cassette pour la boombox, hors du catalogue de la boutique.`; if (g === 'r' && !bl.length && !rc.length && !ex.length && !o.i) note = _`Une étape de recherche. Elle ouvre les suivantes.`; b = MS[k] && S.prog.limit && /[tmr]/.test(g) && (MS[k].kind === 'r' || MS[k].rec.length || MS[k].bld.length) ? act('g-see', `data-m="${k}"`, _`Voir dans la Progression`) : '';
   } else { const o = Object.keys(RATE[k].out)[0], same = recs().filter(r => o in io(r)[1] && r !== k && rank(r) < 3 && Object.keys(io(r)[1])[0] === o); h = recipe(k) + box(_`Autres recettes pour la même pièce`, same.map(recipe).join('')); b = act('cx', `data-v="${o}"`, _`Fiche de la pièce`); }
   const t = nm(id), wk = T === 'i' || T === 'b' || T === 'c' && !EXTRA[k] ? wiki(T === 'c' ? en.replace(/ \(.*/, '') : en.replace(/ \(\d.*m\)$/, '')) : '';
-  return `<div class="cxe"><div class="top"><span class="pic big">${pic(id)}</span><div><h2 tabindex="-1">${esc(t)}</h2><p>${sub}${en && en !== t ? ` · <span lang="en">${esc(en)}</span>` : ''}</p>${S.prog.limit && s >= 0 && !/^[ch]:/.test(id) ? `<span class="cxst ${s ? 'ok' : 'no'}">${s ? OKS + _`Débloqué` : LOCK + _`Verrouillé`}</span>` : ''}</div></div>${note ? `<p class="${T === 'h' || (EXTRA[k] ? EXTRA[k][2] : App.wild.foe(id)) ? 'wr' : 'nt'}">${note}</p>` : ''}${id === 'c:Manta' && hasGame() ? '<img class="cxph" src="img/manta.webp" width="960" height="540" alt="" loading="lazy" onerror="this.remove()">' : ''}${facts(f)}${b || wk ? `<div class="bts">${b}${wk}</div>` : ''}${h}</div>`;
+  return `<div class="cxe"><div class="top"><span class="pic big">${pic(id)}</span><div><h2 tabindex="-1">${esc(t)}</h2><p>${sub}${en && en !== t ? ` · <span lang="en">${esc(en)}</span>` : ''}</p>${S.prog.limit && s >= 0 && !/^[ch]:/.test(id) ? `<span class="cxst ${s ? 'ok' : 'no'}">${s ? OKS + _`Débloqué` : LOCK + _`Verrouillé`}</span>` : ''}</div></div>${note ? `<p class="${T === 'h' || (EXTRA[k] ? EXTRA[k][2] : App.wild.foe(id)) ? 'wr' : 'nt'}">${note}</p>` : ''}${id === 'c:Manta' && hasGame() ? '<img class="cxph" src="img/manta.webp" width="960" height="540" alt="" loading="lazy" onerror="this.remove()">' : ''}${facts(f)}${b || wk ? `<div class="bts">${b}${wk}</div>` : ''}${tipBox(id)}${h}</div>`;
 }
 const HOW = { Leaves: () => tr('Cueillez les buissons et les plantes.'), Wood: () => tr('Coupez des arbres à la tronçonneuse.'), Mycelia: () => tr('Cueillez des champignons, surtout dans les grottes.'), HogParts: () => tr('Abattez des hogs, puis ramassez leurs restes.'), SpitterParts: () => tr('Abattez des cracheurs, puis ramassez leurs restes.'), StingerParts: () => tr('Abattez des dardeurs, puis ramassez leurs restes.'), HatcherParts: () => tr('Détruisez des éclosoirs, puis ramassez leurs restes.') };
 
