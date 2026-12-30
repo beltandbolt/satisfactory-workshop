@@ -146,13 +146,11 @@ function fold(plan, only) {
 }
 const machines = (plan, mk) => plan.nodes.reduce((s, n) => s + count(n, mk), 0);
 
-// Disposition en arbre : ressources en haut, produit fini en bas. Les machines d'un même groupe restent en bloc.
+// Disposition en arbre : ressources d'abord, produit fini à la fin. Les machines d'un même groupe restent en bloc.
 function tidy(plan, nodes = plan.nodes, ox = 0, oy = 0) {
-  if (!nodes.length) return; const H = plan.h, U = {}, of = {}; // H : l'arbre coule de gauche à droite (paysage)
+  if (!nodes.length) return; const U = {}, of = {}; // plan.h : l'arbre coule de gauche à droite (paysage)
   for (const n of nodes) { const u = of[n.id] = n.g || n.id; (U[u] ||= []).push(n); }
-  const us = Object.keys(U), isSrc = u => U[u][0].k === 'src', big = Math.max(...us.map(u => U[u].length)), wrap = big < 2 ? 1 : Math.max(H ? 5 : 4, Math.min(H ? 10 : 6, Math.ceil(Math.sqrt(nodes.length) * (H ? .7 : .55))));
-  const rowsOf = u => Math.min(wrap, U[u].length), colsOf = u => Math.ceil(U[u].length / wrap), half = u => rowsOf(u) * 2;
-  const L = [], had = new Set(); for (const l of plan.links) { const a = of[l.a], b = of[l.b], k = a + '>' + b; if (a && b && a !== b && !had.has(k)) { had.add(k); L.push([a, b]); } }
+  const us = Object.keys(U), isSrc = u => U[u][0].k === 'src', L = [], had = new Set(); for (const l of plan.links) { const a = of[l.a], b = of[l.b], k = a + '>' + b; if (a && b && a !== b && !had.has(k)) { had.add(k); L.push([a, b]); } }
   const out = {}, seen = {}, E = []; us.forEach(u => out[u] = []); L.forEach(([a, b]) => out[a].push(b));
   const indeg = Object.fromEntries(us.map(u => [u, 0])); L.forEach(l => indeg[l[1]]++);
   const dfs = u => { seen[u] = 1; for (const v of out[u]) { if (seen[v] === 1) continue; E.push([u, v]); if (!seen[v]) dfs(v); } seen[u] = 2; };
@@ -161,17 +159,27 @@ function tidy(plan, nodes = plan.nodes, ox = 0, oy = 0) {
   for (let k = 0, ch = true; ch && k < us.length + 2; k++) { ch = false; for (const [a, b] of E) if (lay[b] < lay[a] + 1) { lay[b] = lay[a] + 1; ch = true; } }
   // rapprocher chaque arrivée de son premier usage
   for (const u of us) { const t = E.filter(e => e[0] === u).map(e => lay[e[1]]); if (t.length && !E.some(e => e[1] === u)) lay[u] = Math.min(...t) - 1; }
-  const rows = []; us.forEach(u => (rows[lay[u]] ||= []).push(u));
-  const R = rows.filter(Boolean), nb = {}; us.forEach(u => nb[u] = []); E.forEach(([a, b]) => { nb[a].push(b); nb[b].push(a); });
+  const keep = (plan.rt || []).filter(r => !Object.keys(r.at).some(id => of[id]) && Object.keys(r.at).some(id => plan.nodes.some(n => n.id === id)));
+  if (plan.eq) { plan.rt = keep; loose(plan, us, U, E, lay, ox, oy); } else plan.rt = keep.concat(manifold(plan, us, U, of, lay, ox, oy));
+}
+// Place des éléments sur chaque couche au plus près de leurs voisins, sans chevauchement.
+function order(R, nb, half, sweeps = 24) {
   const pos = {}; R.forEach(r => { let c = 0; r.forEach(u => { pos[u] = c + half(u); c += 2 * half(u); }); r.forEach(u => pos[u] -= c / 2); });
-  const avg = u => nb[u].length ? nb[u].reduce((s, v) => s + pos[v], 0) / nb[u].length : pos[u];
-  for (let k = 0; k < 24; k++) for (const r of k % 2 ? [...R].reverse() : R) {
+  const avg = u => nb[u]?.length ? nb[u].reduce((s, v) => s + pos[v], 0) / nb[u].length : pos[u];
+  for (let k = 0; k < sweeps; k++) for (const r of k % 2 ? [...R].reverse() : R) {
     const w = r.map(u => [u, avg(u)]).sort((a, b) => a[1] - b[1]);
     const p = w.map(x => x[1]); for (let i = 1; i < p.length; i++) p[i] = Math.max(p[i], p[i - 1] + half(w[i][0]) + half(w[i - 1][0]));
     const sh = p.reduce((s, v, i) => s + v - w[i][1], 0) / p.length;
     w.forEach(([u], i) => pos[u] = p[i] - sh); r.splice(0, r.length, ...w.map(x => x[0]));
   }
-  const min = Math.min(...us.map(u => pos[u] - half(u))), step = H ? 6 : 5; let along = 0;
+  return pos;
+}
+// Mode équilibré : blocs de machines, un lien par branchement exact.
+function loose(plan, us, U, E, lay, ox, oy) {
+  const H = plan.h, N = us.reduce((s, u) => s + U[u].length, 0), big = Math.max(...us.map(u => U[u].length)), wrap = big < 2 ? 1 : Math.max(H ? 5 : 4, Math.min(H ? 10 : 6, Math.ceil(Math.sqrt(N) * (H ? .7 : .55))));
+  const colsOf = u => Math.ceil(U[u].length / wrap), half = u => Math.min(wrap, U[u].length) * 2, rows = []; us.forEach(u => (rows[lay[u]] ||= []).push(u));
+  const R = rows.filter(Boolean), nb = {}; us.forEach(u => nb[u] = []); E.forEach(([a, b]) => { nb[a].push(b); nb[b].push(a); });
+  const pos = order(R, nb, half), min = Math.min(...us.map(u => pos[u] - half(u))), step = H ? 6 : 5; let along = 0;
   R.forEach(r => {
     let last = 0; const deep = Math.max(...r.map(colsOf));
     r.forEach(u => {
@@ -181,6 +189,65 @@ function tidy(plan, nodes = plan.nodes, ox = 0, oy = 0) {
     along += step + (deep - 1) * 5;
   });
 }
+// Mode manifold : chaque groupe forme des rangées serrées, longées par une ligne d'entrée par ingrédient et une ligne de sortie,
+// et tous les trajets sont à angle droit. Repère interne : a = sens du courant, c = travers. Rend les tracés [{i, seg, drop, dot, chip, at}].
+function manifold(plan, us, U, of, lay, ox, oy) {
+  const T = 3, G = .5, R2 = v => Math.round(v * 100) / 100, ins = {}, outs = {}, nets = {}; us.forEach(u => { ins[u] = []; outs[u] = []; });
+  for (const l of plan.links) { const a = of[l.a], b = of[l.b]; if (!a || !b || a === b) continue; if (!outs[a].includes(l.i)) outs[a].push(l.i); if (!ins[b].includes(l.i)) ins[b].push(l.i); const t = (nets[a + '>' + l.i] ||= { a, i: l.i, to: new Set() }).to; t.add(b); }
+  const NL = Object.values(nets), one = u => U[u].length < 2, cols = u => one(u) ? 1 : Math.max(2, Math.min(8, Math.ceil(Math.sqrt(U[u].length * (plan.h ? 1.3 : .9))))), rowsN = u => Math.ceil(U[u].length / cols(u));
+  const rowH = u => T + G * (ins[u].length + outs[u].length) + G, high = u => one(u) ? T + 1 : rowsN(u) * rowH(u) + 1, wide = u => cols(u) * (T + G) - G;
+  // couches, avec un passage réservé pour chaque trajet qui saute une couche
+  const rows = []; us.forEach(u => (rows[lay[u]] ||= []).push(u)); for (let k = 0; k < rows.length; k++) rows[k] ||= [];
+  const nb = {}, dum = new Set(), tie = (a, b) => { (nb[a] ||= []).push(b); (nb[b] ||= []).push(a); };
+  NL.forEach((n, k) => { n.k = k; const f = [...n.to].filter(b => lay[b] > lay[n.a]), top = Math.max(lay[n.a], ...f.map(b => lay[b])); n.rep = { [lay[n.a]]: n.a }; for (let L = lay[n.a] + 1; L < top; L++) { const d = `~${k}~${L}`; dum.add(d); rows[L].push(d); n.rep[L] = d; tie(n.rep[L - 1], d); } f.forEach(b => tie(n.rep[lay[b] - 1], b)); n.fwd = f; n.back = [...n.to].filter(b => lay[b] <= lay[n.a]); });
+  const half = u => dum.has(u) ? .5 : high(u) / 2, pos = order(rows, nb, half, 30), all = rows.flat(), min = Math.min(...all.map(u => pos[u] - half(u))), top = {};
+  let bottom = 0; rows.forEach(r => { let last = 0; r.forEach(u => { let t = Math.round((pos[u] - half(u) - min) * 2) / 2; if (t < last) t = last; top[u] = t; last = t + 2 * half(u); bottom = Math.max(bottom, last); }); });
+  // l'ordre des lignes d'entrée suit la provenance, pour limiter les croisements
+  const mid = u => top[u] + half(u); us.forEach(b => { const from = i => { const v = NL.filter(n => n.i === i && n.to.has(b)).map(n => mid(n.rep[lay[b] - 1] || n.a)); return v.reduce((s, x) => s + x, 0) / v.length; }; ins[b].sort((i, j) => one(b) ? from(i) - from(j) : from(j) - from(i)); });
+  const mc = (u, r) => one(u) ? top[u] + .5 : top[u] + .5 + r * rowH(u) + G * ins[u].length;
+  const inC = (u, i) => { const j = ins[u].indexOf(i); return one(u) ? [mc(u, 0) + T * (j + 1) / (ins[u].length + 1)] : Array.from({ length: rowsN(u) }, (_, r) => mc(u, r) - G * (j + 1)); };
+  const outC = (u, i) => { const j = outs[u].indexOf(i); return one(u) ? [mc(u, 0) + T * (j + 1) / (outs[u].length + 1)] : Array.from({ length: rowsN(u) }, (_, r) => mc(u, r) + T + G * (j + 1)); };
+  // canaux entre les couches : chaque trajet y reçoit sa propre voie
+  const ch = rows.map(() => []); ch[-1] = []; let lanes = 0; const use = (L, n, l, r, via) => { let e = ch[L].find(e => e.n === n); if (!e) ch[L].push(e = { n, l: [], r: [], via: [] }); e.l.push(...l); e.r.push(...r); if (via !== undefined) e.via.push(via); return e; };
+  for (const n of NL) {
+    for (const L in n.rep) { const u = n.rep[L], nx = n.rep[+L + 1], r = n.fwd.filter(b => lay[b] === +L + 1).flatMap(b => inC(b, n.i)); if (nx) r.push(mid(nx)); if (r.length) use(+L, n, dum.has(u) ? [mid(u)] : outC(u, n.i), r); }
+    if (n.back.length) { n.bc = bottom + .5 + G * lanes++; use(lay[n.a], n, ch[lay[n.a]].some(e => e.n === n) ? [] : outC(n.a, n.i), [], n.bc); for (const b of n.back) use(lay[b] - 1, n, [], inC(b, n.i), n.bc); }
+  }
+  const start = [], width = []; let at = 0;
+  const place = L => {
+    const S = ch[L]; S.forEach(e => { const c = [...e.l, ...e.r, ...e.via]; e.lo = Math.min(...c); e.hi = Math.max(...c); e.flat = !e.via.length && e.hi - e.lo < .02; });
+    const M = S.filter(e => !e.flat), pre = new Map(M.map(e => [e, M.filter(o => o !== e && o.l.some(x => e.r.some(y => Math.abs(x - y) < .3)))])), done = []; let left = M.sort((p, q) => p.lo - q.lo), max = 0;
+    while (left.length) { const e = left.find(e => pre.get(e).every(o => done.includes(o))) || left[0]; left = left.filter(o => o !== e); let t = Math.max(1, ...pre.get(e).filter(o => done.includes(o)).map(o => o.t + 1)); while (done.some(o => o.t === t && o.lo < e.hi + .4 && e.lo < o.hi + .4)) t++; e.t = t; max = Math.max(max, t); done.push(e); }
+    const w = Math.max(S.length ? 2 : L < 0 ? 0 : 1, (max + 1) * G), pad = (w - (max + 1) * G) / 2; M.forEach(e => e.a = at + pad + e.t * G); at += w;
+  };
+  place(-1); rows.forEach((r, L) => { start[L] = at; width[L] = Math.max(0, ...r.filter(u => !dum.has(u)).map(wide)); at += width[L]; place(L); });
+  // machines
+  const xy = (a, c) => plan.h ? [R2(ox + a), R2(oy + c)] : [R2(ox + c), R2(oy + a)];
+  us.forEach(u => U[u].forEach((n, k) => { const q = cols(u); n.ma = start[lay[u]] + (k % q) * (T + G); n.mc = mc(u, Math.floor(k / q)); [n.x, n.y] = xy(n.ma, n.mc); }));
+  const res = NL.map(n => {
+    const o = { i: n.i, seg: [], drop: [], dot: [], at: {}, chip: null }, seg = (a, c, b, d) => { if (Math.abs(a - b) + Math.abs(c - d) > .01) o.seg.push([...xy(a, c), ...xy(b, d)]); }, dot = (a, c) => o.dot.push(xy(a, c));
+    const row = (u, out) => { const L = out ? outs[u] : ins[u], j = L.indexOf(n.i), q = cols(u), e = start[lay[u]] + wide(u); (out ? outC : inC)(u, n.i).forEach((c, r) => {
+      const ms = U[u].slice(r * q, r * q + q); ms.forEach(m => o.at[m.id] = [m.x, m.y]); if (one(u)) { const a = out ? ms[0].ma + T : ms[0].ma; o.drop.push([ms[0].id, ...xy(a, c), ...xy(a, c)]); return; }
+      const p = m => m.ma + T * (j + 1) / (L.length + 1), first = p(ms[0]), last = p(ms[ms.length - 1]); if (out) seg(first, c, e, c); else seg(start[lay[u]], c, last, c);
+      ms.forEach((m, k) => { const a = p(m), z = out ? m.mc + T : m.mc; o.drop.push(out ? [m.id, ...xy(a, z), ...xy(a, c)] : [m.id, ...xy(a, c), ...xy(a, z)]); if (out ? k > 0 : k < ms.length - 1) dot(a, c); });
+    }); };
+    row(n.a, true); n.to.forEach(b => row(b, false));
+    for (const L in n.rep) if (dum.has(n.rep[L])) seg(start[L], mid(n.rep[L]), start[L] + width[L], mid(n.rep[L]));
+    for (let L = -1; L < rows.length; L++) for (const e of ch[L].filter(e => e.n === n)) {
+      const s = L < 0 ? 0 : start[L] + width[L], z = L + 1 < rows.length ? start[L + 1] : at, from = n.rep[L] === n.a ? start[L] + wide(n.a) : s;
+      if (e.flat) { seg(from, e.l[0], z, e.r[0]); if (!o.chip) o.chip = xy((s + z) / 2, e.l[0]); continue; }
+      const src = e.l.length ? e.l : e.via, m = src.reduce((x, y) => x + y, 0) / src.length; e.l.forEach(c => seg(from, c, e.a, c)); e.r.forEach(c => seg(e.a, c, z, c));
+      if (e.lo < m) seg(e.a, m, e.a, e.lo); if (e.hi > m) seg(e.a, m, e.a, e.hi); [...new Set([...e.l, ...e.r, ...e.via])].forEach(c => { if (c > e.lo + .01 && c < e.hi - .01) dot(e.a, c); });
+      if (e.via.length && L !== lay[n.a]) { const f = ch[lay[n.a]].find(x => x.n === n); seg(f.a, n.bc, e.a, n.bc); }
+      if (!o.chip) o.chip = e.l.length === 1 ? xy(plan.h ? (from + e.a) / 2 : e.a, plan.h ? e.l[0] : (e.lo + e.hi) / 2) : xy(e.a, (e.lo + e.hi) / 2);
+    }
+    return o;
+  });
+  us.forEach(u => U[u].forEach(n => { delete n.ma; delete n.mc; })); return res;
+}
+// Un lien est « tracé » si ses deux bouts font partie d'un même trajet de manifold.
+const covers = (r, l) => r.i === l.i && l.a in r.at && l.b in r.at;
+const neat = p => !p.eq && !!p.rt && p.links.every(l => p.rt.some(r => covers(r, l))) && p.nodes.every(n => { const r = p.rt.find(r => n.id in r.at); return !r || r.at[n.id][0] === n.x && r.at[n.id][1] === n.y; });
 
 const freeAt = (plan, x, y, skip) => !plan.nodes.some(n => n !== skip && Math.abs(n.x - x) < W && Math.abs(n.y - y) < W);
 function nearestFree(plan, x, y) {

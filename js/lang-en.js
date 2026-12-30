@@ -1,5 +1,15 @@
 // English interface. Keys are the French sentences used in the code; {} marks a value, {0} {1} reorder them.
 const EN = {
+"Branchements": "Connections",
+"Manifold": "Manifold",
+"Équilibré": "Balanced",
+"Affichage du plan": "Plan display",
+"Affichage": "Display",
+"Machines": "Machines",
+"Une ligne droite longe chaque rangée de machines. Propre et compact": "One straight line runs along each row of machines. Clean and compact",
+"Chaque machine reçoit sa part exacte par ses propres lignes. Plus chargé": "Each machine gets its exact share through its own lines. Busier",
+"Manifold : la ligne passe devant toutes les machines et chacune se sert. Les ratios restent justes, mais il faut quelques minutes pour que tout se remplisse. Équilibré : le débit est divisé d’avance avec des séparateurs et des groupeurs, donc tout démarre en même temps.": "Manifold: the line passes every machine and each one takes what it needs. Ratios stay right, but it takes a few minutes for everything to fill up. Balanced: the flow is split up front with splitters and mergers, so everything starts at the same time.",
+"Tu peux changer d’avis à tout moment avec le bouton Affichage, ou en gardant le doigt sur un bâtiment.": "You can change your mind any time with the Display button, or by holding your finger on a building.",
 "Plus de {} machines : je garde le plan épuré pour rester lisible.": "More than {} machines: keeping the clean plan so it stays readable.",
 "Regrouper": "Group",
 "Éclater": "Split",

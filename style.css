@@ -318,4 +318,5 @@ details{border-top:1px solid var(--ln);margin-top:14px}summary{display:flex;alig
 #auto.mid{left:calc(var(--nav) + var(--dock) + var(--il));right:0;margin:auto;top:50%;bottom:auto}
 .folded #auto:not(.mid){bottom:88px}#go{height:64px;font-size:20px}
 }
-@media(orientation:landscape) and (max-height:520px){#auto{bottom:62px;padding:12px}#auto.mid{translate:0 -46%;width:min(520px,calc(100vw - var(--nav) - var(--dock) - 24px))}#auto h2{font-size:18px}#auto>p{font-size:14px}.qks{margin-top:8px}.qks span{width:38px;height:38px}#auto>.bt{min-height:38px;margin-top:7px}#auto .or{display:none}.folded #auto:not(.mid){bottom:62px}#go{height:48px;font-size:16px}.sel #side [data-act=burst]{display:none}#side button{min-width:46px}#hud{right:calc(300px + var(--ir))}}
+@media(orientation:landscape) and (max-height:520px){#auto{bottom:62px;padding:12px}#auto.mid{translate:0 -46%;width:min(520px,calc(100vw - var(--nav) - var(--dock) - 24px))}#auto h2{font-size:18px}#auto>p{font-size:14px}.qks{margin-top:8px}.qks span{width:38px;height:38px}#auto>.bt{min-height:38px;margin-top:7px}#auto .or{display:none}.folded #auto:not(.mid){bottom:62px}#go{height:48px;font-size:16px}.sel #side [data-act=look]{display:none}#side button{min-width:46px}#hud{right:calc(300px + var(--ir))}}
+@media(orientation:portrait){body:has(#auto.mid:not([hidden])) #go{display:none}}
