@@ -26,7 +26,7 @@ function View3D(cv) {
 
   const VS = `#version 300 es
 precision highp float;precision highp sampler2D;uniform sampler2D uH;uniform vec3 uR,uU,uV,uE;uniform vec4 uP;uniform float uX;out vec2 vG;out float vZ;out float vD;
-void main(){ivec2 g=ivec2(gl_VertexID%${NX},gl_VertexID/${NX});float h=texelFetch(uH,g,0).r;vec3 p=vec3(${X0}.+float(g.x)*${CELL}.,${Y0}.+float(g.y)*${CELL}.,h*uX)-uE;float w=dot(p,uV);vG=vec2(g);vZ=h;vD=w;gl_Position=vec4(uP.x*dot(p,uR),uP.y*dot(p,uU),w*uP.z+uP.w,w);}`;
+void main(){ivec2 g=ivec2(gl_VertexID%${NX},gl_VertexID/${NX});float h=texelFetch(uH,g,0).r;vec2 G=vec2(g);if(g.y==0)G.y=(-3752.-(${Y0}.))/${CELL}.;if(g.y==${NY - 1})G.y=(3752.-(${Y0}.))/${CELL}.;vec3 p=vec3(${X0}.+G.x*${CELL}.,${Y0}.+G.y*${CELL}.,h*uX)-uE;float w=dot(p,uV);vG=G;vZ=h;vD=w;gl_Position=vec4(uP.x*dot(p,uR),uP.y*dot(p,uU),w*uP.z+uP.w,w);}`;
   // Dessin façon carte illustrée : à chaque pixel, un relief fin (dunes, rochers, collines) et une texture propre au biome. Décoratif entre les points connus.
   const KINDB = [0, 1, 0, 3, 1, 1, 2, 2, 2, 4, 5, 6, 7, 3, 0, 1, 3, 1, 3, 3, 2]; // 0 herbe, 1 forêt, 2 dunes, 3 roche, 4 jungle, 5 bambous, 6 titans, 7 marais
   const FS = `#version 300 es
@@ -43,7 +43,7 @@ float dh(vec2 m,int t,float px){
  return rg(m/(t==0?290.:240.))*(t==0?24.:30.);}
 // biome du pixel et écart à la frontière : part de chaque biome parmi les 9 cases voisines (poids doux), la frontière passe où les deux premières sont égales. Case 21 : mer ou vide.
 // x : biome, y : écart entre les deux premiers, z et w : part du biome choisi et de celui que la souris survole
-vec4 bio(vec2 g,vec4 b){int n=int(texelFetch(uZ,ivec2(g+.5),0).r*255.+.5);n=n>20?21:n;if(b.b*255.>34.)return vec4(n,1.,float(n)==uSel?1.:0.,float(n)==uHov?1.:0.);
+vec4 bio(vec2 g,vec4 b){g=clamp(g,vec2(0),vec2(${NX - 1}.,${NY - 1}.));int n=int(texelFetch(uZ,ivec2(g+.5),0).r*255.+.5);n=n>20?21:n;if(b.b*255.>34.)return vec4(n,1.,float(n)==uSel?1.:0.,float(n)==uHov?1.:0.);
  ivec2 c=ivec2(floor(g+.5)),M=ivec2(${NX - 1},${NY - 1});vec2 f=g-vec2(c);vec2 w[3]=vec2[3](.5*(.5-f)*(.5-f),.75-f*f,.5*(.5+f)*(.5+f));float W[22];for(int k=0;k<22;k++)W[k]=0.;int I[9];
  for(int k=0;k<9;k++){int i=int(texelFetch(uZ,clamp(c+ivec2(k%3-1,k/3-1),ivec2(0),M),0).r*255.+.5);I[k]=i>20?21:i;W[I[k]]+=w[k%3].x*w[k/3].y;}
  int a=21;float p=0.,q=0.;for(int k=0;k<9;k++)if(I[k]<21&&W[I[k]]>p){p=W[I[k]];a=I[k];}for(int k=0;k<9;k++)if(I[k]<21&&I[k]!=a)q=max(q,W[I[k]]);return vec4(a,p>0.?(p-q)/(p+q):1.,uSel<0.?0.:W[int(uSel)],uHov<0.?0.:W[int(uHov)]);}
@@ -55,7 +55,7 @@ vec2 trees(vec2 m,float z,float den){vec2 p=m/z,i=floor(p);float best=9.;vec2 bo
 void main(){vec2 t=(vG+.5)/vec2(${NX}.,${NY}.),m=vG*${CELL}.;vec4 n=texture(uN,t),b=texture(uB,t),zt=texture(uZ,t),bi=bio(vG,zt);int id=int(bi.x);
 float px=max(length(dFdx(m)),length(dFdy(m))),L=0.,ink=0.;vec3 c=vec3(0),bg=uDark>.5?vec3(.13,.25,.33):vec3(.22,.45,.58);
 // carte dessinée
-if(uOff<1.){id=uOff>0.?int(texelFetch(uB,ivec2(vG+.5),0).r*255.+.5):id;int ty=id>20?0:int(uK[id]+.5);float land=b.a,near=1.-smoothstep(3.,9.,px),e=max(px*1.2,5.);
+if(uOff<1.){id=uOff>0.?int(texelFetch(uB,ivec2(clamp(vG,vec2(0),vec2(${NX - 1}.,${NY - 1}.))+.5),0).r*255.+.5):id;int ty=id>20?0:int(uK[id]+.5);float land=b.a,near=1.-smoothstep(3.,9.,px),e=max(px*1.2,5.);
 vec2 g=(n.rg*2.-1.)*4.;float h0=dh(m,ty,px);vec2 gd=vec2(dh(m+vec2(e,0),ty,px)-h0,dh(m+vec2(0,e),ty,px)-h0)/e;
 vec2 s=g*1.35*uS*.5+gd*1.9;vec3 N=normalize(vec3(-s,1.));float steep=1.-N.z,gs=1.-normalize(vec3(-g*uS*.7,1.)).z;
 c=uC[id>20?21:id];vec3 c0=c;float gr=ns(m*.045)*.5+ns(m*.17)*.3+ns(m*.6)*.2*near,pat=ns(m/210.+5.);
@@ -71,11 +71,10 @@ c=mix(c,vec3(.09,.09,.10),ink);
 vec3 sea=mix(vec3(.20,.42,.55),vec3(.40,.68,.73),smoothstep(0.,.5,land))*(.95+.07*ns(m*.011)+.05*ns(m*.03));float cw=fwidth(land);sea=mix(sea,vec3(.88,.95,.95),smoothstep(.30,.45,land)*.6);
 L=smoothstep(.5-cw,.5+cw,land);c=mix(sea,c,L);c=mix(c,vec3(.08,.10,.12),(1.-smoothstep(cw*.6,cw*1.4,abs(land-.5)))*.75);
 if(uDark>.5)c*=.72;vec2 q9=abs(t-.5)*2.;c=mix(c,bg,smoothstep(.86,1.,max(q9.x,q9.y))*(1.-L));}
-// carte officielle : le vide noir et les bords de l'image se fondent dans la couleur de la mer
-if(uOff>0.){vec2 q=(vec2(${X0}.,${Y0}.)+m-vec2(-3246.988,-3750.))/7500.;vec3 p=texture(uT,q).rgb,sea=vec3(.292,.433,.465);float lum=max(p.r,max(p.g,p.b)),in_=smoothstep(.35,.65,zt.a);p=mix(sea,p,max(in_,smoothstep(.02,.5,lum)));
-vec2 q8=vec2(abs(q.x-.5)*2.,abs(t.y-.5)*2.);p=mix(p,sea,smoothstep(.93,.995,max(q8.x,q8.y)));
+// carte officielle telle quelle : le noir, au nord-est et au sud, est le vide, pas de l'eau
+if(uOff>0.){vec2 q=(vec2(${X0}.,${Y0}.)+m-vec2(-3246.988,-3750.))/7500.;vec3 p=texture(uT,q).rgb;float in_=smoothstep(.35,.65,zt.a);
 if(uRel>0.){float w=dot(normalize(vec3(-(n.rg*2.-1.)*5.*uRel,1.)),normalize(vec3(-.55,-.6,.62)));p*=mix(1.,.45+.95*max(w,0.),in_*.75);}
-if(uDark>.5)p*=.74;c=mix(c,p,uOff);bg=mix(bg,sea*(uDark>.5?.74:1.),uOff);L=mix(L,in_,uOff);ink*=1.-uOff;}
+if(uDark>.5)p*=.74;c=mix(c,p,uOff);L=mix(L,in_,uOff);ink*=1.-uOff;}
 // biome choisi ou survolé : voile doux, contour plus épais sur tout son tour, côte comprise
 float on=step(.5,zt.a),far=zt.g*255.,all=zt.b*255.,pw=sqrt(length(dFdx(m))*length(dFdy(m)))*uPx;int me=int(bi.x);
 bool sIn=uSel>-.5&&bi.z>.5,hIn=uHov>-.5&&bi.w>.5&&uHov!=uSel;
@@ -85,6 +84,7 @@ float ed=away(bi.y,far)/pw,k1=(1.-smoothstep(1.6,2.6,ed))*uBor*on,k2=(1.-smooths
 float dh_=hIn?away(bi.w*2.-1.,all)/pw:99.,ds=sIn?away(bi.z*2.-1.,all)/pw:99.;
 if(hIn){c=mix(c,vec3(.08,.09,.11),(1.-smoothstep(3.2,4.4,dh_))*.7);c=mix(c,vec3(1.),1.-smoothstep(2.4,3.2,dh_));}
 if(sIn){c=mix(c,vec3(.08,.09,.11),(1.-smoothstep(4.2,5.4,ds))*.75);c=mix(c,vec3(1.,.63,.24),1.-smoothstep(3.2,4.2,ds));}
+vec2 qe=(vec2(${X0}.,${Y0}.)+m-vec2(-3247.,-3750.))/7500.;if(qe.x<0.||qe.y<0.||qe.x>1.||qe.y>1.)discard;
 o=vec4(c,mix(uA*.4,uA,max(ink,max(k1,1.-L))));}`;
   const soft = (A, L = R.land) => { let B = A; for (let p = 0; p < 3; p++) { const C = B.slice(); for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) { const k = j * NX + i; if (L[k]) C[k] = (B[k] * 4 + 2 * (B[k - 1] + B[k + 1] + B[k - NX] + B[k + NX]) + B[k - NX - 1] + B[k - NX + 1] + B[k + NX - 1] + B[k + NX + 1]) / 16; } B = C; } return B; };
   // distance en mètres à la frontière entre deux biomes ; coast : la côte compte aussi
@@ -142,7 +142,7 @@ o=vec4(c,mix(uA*.4,uA,max(ink,max(k1,1.-L))));}`;
   const drawn = () => { if (Z !== R) { Z = R; setZ(); } off = null; mix = 0; };
   function drape(im) { drawn(); own = im; flat = null; if (gl && G) lay(im); }
   // Carte officielle. La première image sert aussi à caler les biomes ; la suivante, plus fine, ne fait que la remplacer.
-  function official(im) { const first = !off; if (!zd) { const z = fit(im); zd = zones(z); official.Z = z; } own = null; if (gl) lay(im); else { const c = document.createElement('canvas'), n = 1500, g = c.getContext('2d'); c.width = c.height = n; g.drawImage(im, 0, 0, n, n); const I = g.getImageData(0, 0, n, n), p = I.data; for (let k = 0; k < n * n; k++) { const q = k * 4, a = Math.min(1, Math.max(p[q], p[q + 1], p[q + 2]) / 128); if (a < 1 && official.Z.biome((k % n) * 5 - 3247, (k / n | 0) * 5 - 3750) < 0) for (let j = 0; j < 3; j++) p[q + j] = p[q + j] * a + [74, 110, 119][j] * (1 - a); } g.putImageData(I, 0, 0); official.c = c; } off = true; if (first) { Z = official.Z; setZ(); mix = gl ? 0 : 1; } flat = null; }
+  function official(im) { const first = !off; if (!zd) { const z = fit(im); zd = zones(z); official.Z = z; } own = null; if (gl) lay(im); else { const c = document.createElement('canvas'), n = 1500, g = c.getContext('2d'); c.width = c.height = n; g.drawImage(im, 0, 0, n, n); official.c = c; } off = true; if (first) { Z = official.Z; setZ(); mix = gl ? 0 : 1; } flat = null; }
   var view; try { if (!init()) gl = null; } catch (e) { console.warn(e); gl = null; }
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; }); cv.addEventListener('webglcontextrestored', () => { try { init(); view.redraw?.(); } catch { gl = null; } });
   if (!gl) { cam.tilt = F / 2; cam.flat = true; }
@@ -160,8 +160,8 @@ o=vec4(c,mix(uA*.4,uA,max(ink,max(k1,1.-L))));}`;
     project, plane, pick, hidden, limit, follow, drape, get gl() { return !!gl; }, scale: w => f / w,
     size(w, h, dpr) { W = w; H = h; f = h / (2 * Math.tan(19 * F / 180)) * Math.max(1, Math.min(1.5, w / h)) / 1.2; const a = Math.round(w * dpr), b = Math.round(h * dpr); if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; } aim(); },
     draw({ sel = -1, hov = -1, borders = true, dark = false } = {}) {
-      if (!gl) { const g = cv.getContext('2d'), k = cv.width / W; g.setTransform(k, 0, 0, k, 0, 0); g.fillStyle = off ? '#4a6e77' : '#46809e'; g.fillRect(0, 0, W, H); const s = f / cam.d, a = Math.cos(cam.yaw), b = Math.sin(cam.yaw); g.setTransform(k * s * a, k * s * b, -k * s * b, k * s * a, k * W / 2, k * H / 2); g.imageSmoothingQuality = 'high'; if (off) g.drawImage(official.c, -3247 - cam.x, -3750 - cam.y, 7500, 7500); if (flat?.k !== sel + '|' + hov + borders + !!off) { flat = off || sel >= 0 || hov >= 0 ? over2d(sel, hov, borders) : plan2d(); flat.k = sel + '|' + hov + borders + !!off; } if (!off && flat.over) g.drawImage(flat.base ||= plan2d(), X0 - cam.x, Y0 - cam.y, NX * CELL, NY * CELL); g.drawImage(flat, X0 - cam.x, Y0 - cam.y, NX * CELL, NY * CELL); if (own) g.drawImage(own, -3247 - cam.x, -3750 - cam.y, 7500, 7500); return; }
-      if (!G || gl.isContextLost()) return; const { U } = G, near = Math.max(3, cam.d * .02), far = 32000, b0 = dark ? [.13, .25, .33] : [.22, .45, .58], bg = b0.map((v, i) => v + ([.292, .433, .465][i] * (dark ? .74 : 1) - v) * mix);
+      if (!gl) { const g = cv.getContext('2d'), k = cv.width / W; g.setTransform(k, 0, 0, k, 0, 0); g.fillStyle = off ? '#1d212c' : '#46809e'; g.fillRect(0, 0, W, H); const s = f / cam.d, a = Math.cos(cam.yaw), b = Math.sin(cam.yaw); g.setTransform(k * s * a, k * s * b, -k * s * b, k * s * a, k * W / 2, k * H / 2); g.imageSmoothingQuality = 'high'; if (off) g.drawImage(official.c, -3247 - cam.x, -3750 - cam.y, 7500, 7500); if (flat?.k !== sel + '|' + hov + borders + !!off) { flat = off || sel >= 0 || hov >= 0 ? over2d(sel, hov, borders) : plan2d(); flat.k = sel + '|' + hov + borders + !!off; } if (!off && flat.over) g.drawImage(flat.base ||= plan2d(), X0 - cam.x, Y0 - cam.y, NX * CELL, NY * CELL); g.drawImage(flat, X0 - cam.x, Y0 - cam.y, NX * CELL, NY * CELL); if (own) g.drawImage(own, -3247 - cam.x, -3750 - cam.y, 7500, 7500); return; }
+      if (!G || gl.isContextLost()) return; const { U } = G, near = Math.max(3, cam.d * .02), far = 32000, bg = [.114, .129, .173];
       gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(...bg, 1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
       gl.uniform3fv(U.uR, cs[0]); gl.uniform3fv(U.uU, cs[1]); gl.uniform3fv(U.uV, cs[2]); gl.uniform3fv(U.uE, cs[3]); gl.uniform4f(U.uP, 2 * f / W, 2 * f / H, (far + near) / (far - near), -2 * far * near / (far - near));
       gl.uniform1f(U.uX, cam.ex); gl.uniform1f(U.uS, cam.lock ? 2 : cam.ex); gl.uniform1f(U.uA, cam.under ? .5 : 1); gl.uniform1f(U.uSel, sel); gl.uniform1f(U.uHov, hov); gl.uniform1f(U.uOff, mix); gl.uniform1f(U.uPx, cv.width / W); gl.uniform1f(U.uRel, cam.lock ? 0 : cam.ex); gl.uniform1f(U.uBor, borders ? 1 : 0); gl.uniform1f(U.uOwn, own ? 1 : 0); gl.uniform1f(U.uDark, dark ? 1 : 0);

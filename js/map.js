@@ -94,14 +94,15 @@ function home() { cancelAnimationFrame(fly); goal = null; const c = cam(); if (!
 function size() { dpr = Math.min(2, devicePixelRatio || 1); const w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = w * dpr; cv.height = h * dpr; } V.size(w, h, Math.min(dpr, 1.75)); }
 function paint() { if (!raf && V && S.view === 'map') raf = requestAnimationFrame(() => { raf = 0; const more = V.follow(); V.limit(); if (V.off && V.mix < 1) V.mix = Math.min(1, (performance.now() - bgT) / 450); render(); finer(); const z = mpos && !pts.size ? hovAt(...mpos) : hov; if (more || z !== hov || V.off && V.mix < 1) { hov = z; paint(); } }); }
 const three = () => V.gl && !!M.three, setMode = () => { const c = cam(); c.lock = V.gl && !M.three; c.ex = c.lock ? 0 : M.ex || 2; if (!c.lock && c.tilt > 1.45) c.tilt = 58 * Math.PI / 180; };
-const ico = () => M.ico || (touch ? 105 : 80), rad = d => Math.max(5, Math.min(21, (touch ? 7 : 4.5) + V.scale(d) * 70) * ico() / 100); // plus gros au doigt
+// 100 = taille conseillée. L'ancienne glissière allait de 40 à 140 et son minimum était déjà la bonne taille : on repart de là.
+const ico = () => (M.ico2 ?? 100) * (touch ? .75 : .4), rad = d => Math.max((touch ? 6.5 : 5) * (M.ico2 ?? 100) / 100, Math.min(21, (touch ? 7 : 4.5) + V.scale(d) * 70) * ico() / 100); // plus gros au doigt
 const bname = b => local2(b.en, b.fr);
 // Bord carré du monde : l'océan s'arrête là, comme sur la carte du jeu. Au-delà, un fond sombre et uni.
 const EDGE = [-3247, -3750, 4253, 3750];
 function frame(w, h) {
   const [a, b, c, d] = EDGE, z = TER.SEA, n = 40, L = []; for (const [x0, y0, x1, y1] of [[a, b, c, b], [c, b, c, d], [c, d, a, d], [a, d, a, b]]) for (let k = 0; k < n; k++) { const p = V.project(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, z); L.push(p); }
   const all = L.every(Boolean), trace = () => { cx.beginPath(); let on = false; for (const p of all ? [...L, L[0]] : [...L, L[0]]) { if (!p) { on = false; continue; } on ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); on = true; } };
-  if (all) { cx.beginPath(); cx.rect(-2, -2, w + 4, h + 4); L.forEach((p, k) => k ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])); cx.closePath(); cx.fillStyle = '#1d212c'; cx.fill('evenodd'); }
+  if (all && !V.gl) { cx.beginPath(); cx.rect(-2, -2, w + 4, h + 4); L.forEach((p, k) => k ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])); cx.closePath(); cx.fillStyle = '#1d212c'; cx.fill('evenodd'); }
   trace(); cx.lineJoin = 'round'; cx.strokeStyle = '#0009'; cx.lineWidth = 6; cx.stroke(); cx.strokeStyle = '#e9edf4'; cx.lineWidth = 2.5; cx.stroke();
 }
 function render() {
@@ -120,7 +121,7 @@ function render() {
     if (Math.abs(o.z - g) > 6 && (o.k > 0 || c.under && o.k < 0) && o.r > 9) { const q = P2(o.x, o.y, g); if (q) { cx.globalAlpha = o.a; cx.setLineDash(o.k < 0 ? [4, 4] : []); cx.beginPath(); cx.moveTo(q[0], q[1]); cx.lineTo(X, Y); cx.lineWidth = 2; cx.strokeStyle = '#26282c'; cx.stroke(); cx.setLineDash([]); } }
     const seen = o.a > .15; if (!free) o.a *= .5; cx.globalAlpha = o.a; cx.drawImage(o.t === 'n' ? sprite(NODES[o.i][0], PC[NODES[o.i][1]], o.r >= 13 ? NODES[o.i][1] + 1 : 0) : sprite(o.t, FIND[o.t][1] || '#fff', 0), X - o.r, Y - o.r, o.r * 2, o.r * 2);
     if (o.k < 0) { cx.beginPath(); cx.arc(X, Y, o.r + 2, 0, 7); cx.setLineDash([3, 3]); cx.lineWidth = 2; cx.strokeStyle = '#fff'; cx.stroke(); cx.setLineDash([]); }
-    if (free && o.set?.length > 1 && o.a > .3) { const t = '' + free, F = Math.max(11, o.r * .78), z = F * 1.25, tw = Math.max(z, F * (.55 + t.length * .52)), x = X + o.r * .8, y = Y - o.r * .75; cx.fillStyle = '#26282c'; cx.beginPath(); cx.roundRect(x - tw / 2, y - z / 2, tw, z, z / 2); cx.fill(); cx.fillStyle = '#fff'; cx.font = `700 ${F}px "Saira Semi Condensed",sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(t, x, y + F * .06); }
+    if (free && o.set?.length > 1 && o.a > .3) { const t = '' + free, F = Math.max(touch ? 10 : 8.5, o.r * .78), z = F * 1.25, tw = Math.max(z, F * (.55 + t.length * .52)), x = X + o.r * .8, y = Y - o.r * .75; cx.fillStyle = '#26282c'; cx.beginPath(); cx.roundRect(x - tw / 2, y - z / 2, tw, z, z / 2); cx.fill(); cx.fillStyle = '#fff'; cx.font = `700 ${F}px "Saira Semi Condensed",sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(t, x, y + F * .06); }
     if (!free && seen) { const q = Math.max(6, o.r * .5), x = X + o.r * .68, y = Y + o.r * .62; cx.globalAlpha = Math.min(1, o.a * 2); cx.beginPath(); cx.arc(x, y, q, 0, 7); cx.fillStyle = '#1f8a45'; cx.fill(); cx.lineWidth = q * .2; cx.strokeStyle = '#fff'; cx.stroke(); cx.beginPath(); cx.moveTo(x - q * .45, y + q * .03); cx.lineTo(x - q * .1, y + q * .38); cx.lineTo(x + q * .48, y - q * .33); cx.lineWidth = q * .32; cx.lineCap = cx.lineJoin = 'round'; cx.stroke(); cx.lineCap = 'butt'; } // déjà pris : coche verte
     if (seen) hits.push([o, X, Y]); o.X = X; o.Y = Y;
   }
@@ -147,7 +148,7 @@ function drawLegend() {
   $('#leg').innerHTML = `<header><h2>${_`Légende`}</h2><button class="x" data-act="m-leg" aria-label="${_`Fermer`}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <div class="prs">${PRE().map(([id, t, k, f]) => `<button data-act="m-pre" data-v="${id}" class="${same(KINDS.filter(on), k) && same(M.finds, f) ? 'on' : ''}">${t}</button>`).join('')}</div>
   ${grp('ore', _`Minerais`, GRP.ore, on, res)}${grp('fluid', _`Fluides et énergie`, GRP.fluid, on, res)}${grp('find', _`À ramasser`, Object.keys(FIND), fon, f => row(f, 'm-find', fon(f), fname(f), gotN(f) ? `${gotN(f)}/${FINDS[f].length}` : FINDS[f].length))}
-  <h3>${_`Taille des icônes`}</h3><label class="rng"><i></i><input id="m-ico" type="range" min="40" max="140" step="5" value="${ico()}" aria-label="${_`Taille des icônes`}"><i class="g"></i></label>
+  <h3>${_`Taille des icônes`}</h3><label class="rng"><i></i><input id="m-ico" type="range" min="60" max="180" step="5" value="${M.ico2 ?? 100}" aria-label="${_`Taille des icônes`}"><i class="g"></i></label>
   <h3>${_`Pureté`} ${inf('pur')}</h3>${[2, 1, 0].map(p => `<div class="lg${M.pur[p] ? ' on' : ''}"><button data-act="m-pur" data-v="${p}" aria-pressed="${!!M.pur[p]}"><i class="cb"></i><span class="dt" style="--c:${PC[p]}">${'<i></i>'.repeat(p + 1)}</span><span>${pname(p)}</span></button></div>`).join('')}
   <button class="sw${M.free ? ' on' : ''}" data-act="m-free" aria-pressed="${!!M.free}"><span>${_`Masquer ce qui est déjà pris`}<small>${_`Filons exploités et objets récupérés`}</small></span></button>
   <h3>${_`Ma base`}</h3><button class="bt wide" style="margin:0" data-act="m-place">${S.me.base ? _`Changer l’emplacement de ma base` : _`Placer ma base`}</button>
@@ -236,12 +237,13 @@ const zoomBy = k => { const g = { ...goal }, d = Math.max(90, Math.min(26000, (g
 let wmax = null; App.worldMax = () => { if (wmax) return wmax; const mk = S.set.mk; S.set.mk = 3; wmax = Object.fromEntries(Object.entries(App.world()).filter(([i]) => i !== 'Water').map(([i, e]) => [i, e.max])); S.set.mk = mk; return wmax; };
 App.world = () => { const o = {}, c = M.clock; M.clock = 100; NODES.forEach((n, i) => { if (n[0] === 'Geyser') return; const e = o[n[0]] ||= { max: 0, n: 0, used: 0, un: 0 }; e.max += rate(i); e.n++; if (M.used.includes(i)) { e.un++; e.used += rate(i); } }); M.clock = c; return o; };
 App.nearest = item => { const b = S.me.base; if (!b || S.me.map !== 1) return null; let r = null; NODES.forEach((n, i) => { if (n[0] !== item || M.used.includes(i)) return; const d = Math.hypot(n[2] - b[0], n[3] - b[1]); if (!r || d < r.d) r = { i, d, p: n[1] }; }); return r; };
-page.addEventListener('input', e => { if (e.target.id === 'm-ico') { M.ico = +e.target.value; local(); paint(); } });
+page.addEventListener('input', e => { if (e.target.id === 'm-ico') { M.ico2 = +e.target.value; local(); paint(); } });
 let placing = null; App.placeBase = cb => { placing = cb || (() => {}); cur = zone = -1; fsel = route = null; if (!roomy()) legend = false; App.go('map'); };
 App.near = (item, q) => { const b = S.me.base, used = new Set(M.used), seen = new Set(), L = []; if (!b || S.me.map !== 1) return null; NODES.forEach((n, i) => { if (n[0] !== item || used.has(i) || seen.has(i)) return; const g = group(i); g.forEach(k => seen.add(k)); L.push([Math.hypot(n[2] - b[0], n[3] - b[1]), outs(g)]); }); L.sort((a, b) => a[0] - b[0]); let got = 0, k = 0; while (k < L.length && got < q - .01) got += L[k++][1]; return k ? { d: Math.round(L[k - 1][0]), k, ok: got >= q - .01 } : null; };
 // Ce qu'un appui à cet endroit toucherait ; la souris montre à l'avance le biome visé.
 const hit = (x, y) => { let best = null, d = 1e9; for (const [o, X, Y, hh] of hits) { const q = o.zone !== undefined ? (Math.abs(X - x) < o.r && Math.abs(Y - y) < hh + 4 ? 18 : 1e9) : Math.hypot(X - x, Y - y); if (q < d && q < Math.max(22, (o.r || 0) + 6)) { d = q; best = o; } } return best; };
-const hovAt = (x, y) => { if (placing || route) return -1; const b = hit(x, y); if (b) return b.zone ?? -1; const g = V.pick(x, y); return g ? V.Z.biome(g[0], g[1]) : -1; };
+App.hov = () => hov; App.mapReady = () => !!V && bgS === 'off' && !page.classList.contains('wait');
+const hovAt = (x, y) => { if (placing || route) return -1; const g = V.pick(x, y), b = hit(x, y); if (b?.zone >= 0) return b.zone; return g ? V.Z.biome(g[0], g[1]) : -1; };
 cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || !V || pts.size) return; mpos = at(e); const z = hovAt(...mpos); cv.style.cursor = z >= 0 || hit(...mpos) ? 'pointer' : ''; if (z !== hov) { hov = z; paint(); } });
 cv.addEventListener('pointerleave', () => { mpos = null; if (hov >= 0) { hov = -1; if (V) paint(); } });
 function tap(x, y) { const f0 = fsel; fsel = null; try { tap_(x, y, f0); } finally { if (f0 && !fsel) { drawCard(); paint(); } } }
