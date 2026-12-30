@@ -152,18 +152,18 @@ function act(fn, free, same) { // same : seules des places ou des états changen
 
 // ---- Vue ----
 const V = { x: 0, y: 0, s: 1 }, field = $('#field'), world = $('#world');
-// Sol : des calques qui glissent et s'étirent, sans que rien ne soit repeint à chaque image. Le damier n'est redessiné que quand le zoom a changé d'un tiers.
+// Sol : des calques qui glissent et s'étirent, repeints seulement quand le zoom a changé d'un tiers.
+const layer = (e, size, x, y, a) => { // un motif qui se répète tous les « size » pixels, ancré au terrain, d'opacité a
+  const c = e.style; c.visibility = a > .01 ? '' : 'hidden'; if (!(a > .01)) return; c.opacity = a; if (!(size / e.g > .75 && size / e.g < 1.33)) { e.g = size; c.backgroundSize = `${size}px ${size}px`; }
+  const at = v => (v % size - size) % size; c.transform = `translate(${at(x)}px,${at(y)}px) scale(${size / e.g})`;
+};
+// Damier : de loin, quand les carrés deviennent minuscules, un damier trois fois plus grand prend doucement le relais. Il y a toujours des carrés.
 function floor() {
-  const c = $('#bfloor'), e = c.style, g = CELL * 2 * V.s, at = v => (v % g - g) % g; if (!(g / c.g > .75 && g / c.g < 1.35)) { c.g = g; e.backgroundSize = `${g}px ${g}px`; }
-  e.visibility = g < 9 ? 'hidden' : ''; e.transform = `translate(${at(V.x)}px,${at(V.y)}px) scale(${g / c.g})`;
+  const g = CELL * 2 * V.s, o = Math.max(0, Math.log(34 / g) / Math.log(3)), n = Math.floor(o), f = Math.min(1, (o - n) / .4);
+  for (const [i, a] of [[n, 1 - f], [n + 1, f]]) layer($(i & 1 ? '#bfloor2' : '#bfloor'), g * 3 ** i, V.x, V.y, a);
 }
-// Gazon : il tient au terrain et n'est jamais repeint, ni quand la vue glisse ni quand elle zoome. Ses brins gardent à peu près la même finesse : quand ils deviennent trop gros, une couche deux fois plus fine prend doucement le relais.
-function turf(L, x, y, s) {
-  if (!(s > 0)) return; const o = Math.log2(s) + .4, n = Math.floor(o), f = Math.max(0, (o - n) * 5 - 4) * Math.PI / 2;
-  for (const [i, a] of [[n, Math.cos(f)], [n + 1, Math.sin(f)]]) {
-    const e = L[i & 1].style, k = s / 2 ** i, at = v => (v % (320 * k) - 320 * k) % (320 * k); e.visibility = a ? '' : 'hidden'; e.opacity = a; if (a) e.transform = `translate(${at(x)}px,${at(y)}px) scale(${k})`;
-  }
-}
+// Gazon : il rapetisse exactement comme les carrés, et s'efface avant eux quand les brins deviennent trop fins pour se voir.
+const turf = (L, x, y, s) => { if (s > 0) layer(L[0], 320 * s, x, y, Math.max(0, Math.min(1, (s - .22) / .36))); };
 App.turf = turf; const lawn = field.getElementsByClassName('turf');
 function view() {
   world.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.s})`;
@@ -677,7 +677,7 @@ const sysDark = matchMedia('(prefers-color-scheme: dark)');
 function theme() { const d = S.set.theme === 'dark' || S.set.theme === 'auto' && sysDark.matches; document.documentElement.dataset.theme = d ? 'dark' : 'light'; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d ? '#17191c' : '#25272b'; $('#themeb').setAttribute('aria-label', d ? _`Passer en mode clair` : _`Passer en mode sombre`); }
 sysDark.addEventListener?.('change', () => theme());
 // ---- Tout est-il à jour ? La version de l'app, les recettes connues, les recettes nouvelles. Trois lignes qui se cochent : ça se voit même sans animation. ----
-const BUILD = 84, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
+const BUILD = 85, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
 let ck = { n: 3, last: null, fail: false }; // n : lignes déjà vérifiées ; last : numéro de la version en ligne (0 : inconnu)
 const newest = async () => { if (!HOSTED) return 0; try { const r = await fetch('sw.js', { cache: 'no-store', signal: AbortSignal.timeout?.(1e4) }), m = r.ok && /atelier-(\d+)/.exec(await r.text()); return m ? +m[1] : 0; } catch { return 0; } };
 function wikiBox() {
