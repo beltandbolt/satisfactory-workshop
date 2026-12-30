@@ -154,7 +154,7 @@ const sndSvg = () => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 App.sndIcon = () => { const b = $('#sndb'); b.innerHTML = sndSvg(); b.setAttribute('aria-label', _`Son au survol de la souris`); };
 Object.assign(A, {
   // Prochaine étape : Progression s'ouvre sur le jalon ou la recherche à cocher
-  'g-see': d => { shut(); const t = d.m && TREES().find(t => t[3].test(d.m)); if (t) openI.add('t' + t[0]); if (d.m) (me.fold ||= { gear: 1 }).open = 0; go('progress'); const e = d.m && document.querySelector(`#progress [data-act="iv-m"][data-v="${d.m}"]`), b = e?.closest('.rs') ? e : e?.closest('.ig'), f = e?.closest('details'); if (f) f.open = true; if (b) { b.scrollIntoView({ block: 'center' }); b.classList.add('see0'); } else $('#progress').scrollTop = 0; },
+  'g-see': d => { shut(); const t = d.m && TREES().find(t => t[3].test(d.m)); if (t) openI.add('t' + t[0]); if (d.m) (me.fold ||= { gear: 1 }).open = 0; go('progress'); const e = d.m ? document.querySelector(`#progress [data-act="iv-m"][data-v="${d.m}"]`) : null, b = e?.closest('.rs') ? e : e?.closest('.ig'), f = e?.closest('details'); if (f) f.open = true; if (b) { b.scrollIntoView({ block: 'center' }); b.classList.add('see0'); } else $('#progress').scrollTop = 0; },
   inv: () => { shut(); invSheet(); }, 'iv-x': () => { shut(); App.render(); App.show[S.view]?.(); },
   'iv-o': d => { openI.has(d.v) ? openI.delete(d.v) : openI.add(d.v); reInv(); },
   'iv-i': d => { if (me.own[d.v]) { delete me.own[d.v]; delete me.qty[d.v]; } else { me.own[d.v] = 1; const L = Object.values(MS).filter(m => allOf(m).includes(d.v)); if (S.prog.limit && L.length && !L.some(m => S.prog.ms.includes(m.id))) setMs(L[0].id, true); } reInv(); },

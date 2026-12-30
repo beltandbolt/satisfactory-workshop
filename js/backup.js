@@ -12,6 +12,7 @@ const BACKUP = (() => {
     switch (t) {
       case 'N': return typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e15 ? v : undefined;
       case 'B': return typeof v === 'boolean' ? v : v === 1 || v === 0 ? !!v : undefined;
+      case 'P': return Array.isArray(v) && v.length > 2 ? [fit(v[0], 'N') ?? null, fit(v[1], 'N') ?? null, !!v[2]] : undefined; // place et état d'une machine d'un groupe ; la place peut manquer
       case 'K': return okKey(v) ? v : undefined;
       case 'V': return typeof v === 'boolean' ? v : typeof v === 'number' ? fit(v, 'N') : fit(v, 'K');
       case 'T': return text(v);
@@ -23,7 +24,7 @@ const BACKUP = (() => {
   }
   function each(v, type, d = 0) { if (!obj(v)) return undefined; const o = {}; let n = 0; for (const k of Object.keys(v)) { const t = type(k); if (!t || !okKey(k) || n++ > 5000) continue; const x = fit(v[k], t, d); if (x !== undefined) o[k] = x; } return o; }
   const Q = ['N', 5], KIT = { belt: int(0, BELTS.length - 1), pipe: int(0, PIPES.length - 1), mk: int(1, 3) };
-  const NODE = { id: 'K', k: 'K', r: 'K', item: 'K', n: 'N', c: 'N', x: 'N', y: 'N', rate: 'N', pur: 'K', done: 'B', main: 'B', g: 'K', x1: 'B', x0: 'B', fr: 'N', bs: 'N', ex: 'N', md: 'N', ps: [['V', 3], 2e4], mv: Q, lim: ['V', 3], rot: 'N', ov: 'K', pi: ['K', 8], po: ['K', 8] };
+  const NODE = { id: 'K', k: 'K', r: 'K', item: 'K', n: 'N', c: 'N', x: 'N', y: 'N', rate: 'N', pur: 'K', done: 'B', main: 'B', g: 'K', x1: 'B', x0: 'B', fr: 'N', bs: 'N', ex: 'N', md: 'N', ps: ['P', 2e4], mv: Q, lim: ['V', 3], rot: 'N', ov: 'K', pi: ['K', 8], po: ['K', 8] };
   const LINK = { id: 'K', a: 'K', b: 'K', i: 'K', q: 'N', ap: 'K', bp: 'K', pts: [Q, 400], mk: 'N', par: 'N' }, RT = { i: 'K', seg: [Q], drop: [['V', 5]], dot: [Q], chip: Q };
   const PLAN = { id: 'K', saved: 'B', demo: 'B', ph: 'N', name: 'T', t: 'N', st: 'K', man: 'B', h: 'B', x: 'B', eq: 'B', wide: 'B', ln: v => typeof v === 'string' && v.length < 1e6 && /^[\w,|;:.-]*$/.test(v), b: Q, gear: KIT, pow: 'X' };
   const PROG = { phase: int(0, PHASES.length - 1), limit: 'B', cre: 'B', off: ['K'], ms: [has(MS)], hours: 'A', margin: v => amount(v) && v <= 1000, mem: [has(MS)], mam2: 'N', auto: [has(MS)] };
@@ -37,7 +38,7 @@ const BACKUP = (() => {
     if (!obj(p) || !Array.isArray(p.nodes) || !Array.isArray(p.links) || p.nodes.length > MAXN || p.links.length > MAXL) return null;
     const q = fit(p, PLAN); q.nodes = fit(p.nodes, [NODE, MAXN]); q.links = fit(p.links, [LINK, MAXL]).filter(l => (!l.pts || l.pts.every(e => e.length > 1)) && ['ap', 'bp'].every(k => !(k in l) || PT.test(l[k])));
     if (Array.isArray(p.rt)) { q.rt = fit(p.rt, [RT, MAXL]).filter(r => r.i && r.seg); p.rt.length === q.rt.length && q.rt.forEach((r, k) => { if (obj(p.rt[k].at)) r.at = each(p.rt[k].at, () => Q); for (const j of ['drop', 'dot']) r[j] ||= []; r.chip ??= null; }); if (p.rt.length !== q.rt.length) delete q.rt; }
-    for (const n of q.nodes) if (n.ps && n.ps.some(e => e.length < 2)) delete n.ps; if (q.b && q.b.length !== 2) delete q.b; if (!['plan', 'wip', 'done'].includes(q.st)) delete q.st; return STORE.fixPlan(q);
+    if (q.b && q.b.length !== 2) delete q.b; if (!['plan', 'wip', 'done'].includes(q.st)) delete q.st; return STORE.fixPlan(q);
   }
   // Règles qui touchent plusieurs valeurs à la fois
   const sane = o => { const { calc: c, map: m, me } = o; if (c?.have) c.have = c.have.filter(h => part(h[0]) && amount(h[1])); if (c && c.mix && !obj(c.mix)) c.mix = null; if (c && c.mem && !obj(c.mem)) delete c.mem; for (const k in c?.mem || {}) if (!obj(c.mem[k])) delete c.mem[k]; for (const i in c?.rec || {}) if (!has(RATE)(c.rec[i])) delete c.rec[i]; if (m?.pur && m.pur.length !== 3) delete m.pur; if (m?.got) { if (!obj(m.got)) delete m.got; else for (const k in m.got) if (!Array.isArray(m.got[k])) delete m.got[k]; } if (me?.base && me.base.length !== 2) delete me.base; return o; };
