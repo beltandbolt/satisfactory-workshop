@@ -29,7 +29,7 @@ const mamAlts = () => (S.prog.limit ? S.prog.ms : Object.keys(MS)).flatMap(id =>
 const used = () => new Set([...S.set.alts, ...mamAlts()]), mine = () => S.prog.limit ? used() : new Set(Object.values(RATE).filter(r => r.alt).map(r => r.id)), stdSet = () => { const m = mamAlts(); return m.length ? new Set(m) : null; };
 let lkKey = '', lkVal = {};
 // ---- Parties : chacune a ses usines, sa phase, ses déblocages, sa carte et sa base ----
-const PART = ['plans', 'cur', 'prog', 'tpl', 'tr', 'calc', 'map', 'me'], GEAR = ['belt', 'pipe', 'mk', 'alts'], gkey = id => KEY + '-' + id;
+const PART = ['plans', 'cur', 'prog', 'tpl', 'tr', 'calc', 'map', 'me'], GEAR = ['belt', 'pipe', 'mk', 'alts', 'lb', 'lp'], gkey = id => KEY + '-' + id;
 const gname = (id = S.game) => { const k = S.games.findIndex(g => g.id === id); return S.games[k]?.name || _`Partie ${k + 1}`; };
 const pack = () => ({ ...Object.fromEntries(PART.map(k => [k, S[k]])), gear: Object.fromEntries(GEAR.map(k => [k, S.set[k]])) });
 const stash = id => STORE.stash(id, DEF);
@@ -86,6 +86,7 @@ const restore = s => { [P.nodes, P.links, P.man, P.h, P.x, P.eq, P.rt] = JSON.pa
 // Après chaque geste, les groupes éclatés sont redéployés : une machine de plus = un dessin de plus.
 const MAXX = 300;
 function spread(p) {
+  if (p.man) return; // à la main, une icône ×3 reste une icône
   if (p.x && machines(p, S.set.mk) > MAXX) { fold(p); p.x = false; p.nodes.forEach(n => delete n.ps); toast(_`Plus de ${MAXX} machines : je garde le plan épuré pour rester lisible.`); return; }
   const had = new Set(p.nodes.map(n => n.id)), r = unfold(p, S.set.mk); if (!r) return; if (r === 'tidy') tidy(p); p.nodes.forEach(n => had.has(n.id) || fresh.add(n.id));
 }
@@ -103,7 +104,7 @@ const V = { x: 0, y: 0, s: 1 }, field = $('#field'), world = $('#world');
 function view() {
   world.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.s})`;
   const g = CELL * 2 * V.s; field.style.backgroundSize = `${g}px ${g}px`; field.style.backgroundPosition = `${V.x}px ${V.y}px`;
-  world.classList.toggle('far', V.s < (world.classList.contains('far') ? .54 : .48));
+  world.classList.toggle('far', V.s < (world.classList.contains('far') ? .54 : .48)); if (P.man) MAN.onView();
 }
 const toWorld = (x, y) => [(x - V.x) / V.s, (y - V.y) / V.s];
 function zoom(k, x, y) { const s = Math.min(1.6, Math.max(.07, V.s * k)), f = s / V.s; V.x = x - (x - V.x) * f; V.y = y - (y - V.y) * f; V.s = s; view(); }
@@ -111,8 +112,8 @@ const land = () => innerWidth > innerHeight;
 const box4 = e => { const r = $(e).getBoundingClientRect(); return r.width && r.height ? r : null; };
 // partie du terrain qui n'est couverte par aucun panneau
 function area() {
-  const nav = box4('#nav'), dock = box4('#dock'), insp = box4('#insp'), hud = $('#hud').getBoundingClientRect(), cta = box4('#go');
-  if (land()) return { l: Math.max(nav.right, dock ? dock.right : 0), r: insp ? insp.left : innerWidth, t: Math.max(hud.bottom, 50), b: (P.man && cta && !insp ? cta.top : innerHeight) - 8 }; // à la main, rien ne doit rester sous les boutons
+  const nav = box4('#nav'), dock = box4('#dock'), insp = box4('#insp'), hud = $('#hud').getBoundingClientRect(), cta = box4('#go'), sd = box4('#side'), col = sd && sd.height > sd.width ? sd.left - 4 : 1e9; // outils en colonne à côté de la fiche
+  if (land()) return { l: Math.max(nav.right, dock ? dock.right : 0), r: insp ? Math.min(insp.left, col) : innerWidth, t: Math.max(hud.bottom, 50), b: (P.man && cta && !insp ? cta.top : innerHeight) - (document.body.classList.contains('step') ? 72 : 8) }; // à la main, rien ne doit rester sous les boutons ni sous la barre d'étape
   return { l: 0, r: innerWidth, t: Math.max(hud.bottom, 90) + 4, b: Math.min(insp ? insp.top : 1e9, dock ? dock.top : 1e9, cta && !insp ? cta.top : 1e9, nav.top) };
 }
 function fit() {
@@ -281,7 +282,7 @@ function inspect() {
     if (n.k !== 'sink' && n.item !== 'Water' && !hb) more = `<button class="bt" data-act="haul" data-i="${n.item}" data-q="${n.k === 'src' ? n.rate : n.rate || s.got[n.item] || 0}">${_`Calculer le transport`}</button>`;
   }
   if (el.dataset.n !== n.id) el.scrollTop = 0; el.dataset.n = n.id;
-  el.innerHTML = h.replace('<div class="ctl">', feed + '<div class="ctl">') + (n.k === 'sink' ? '' : lock) + boom + `<a class="wk" target="_blank" rel="noopener" href="${WIKI.url(ITEMS[r ? main : n.item]?.[0] || MACH[r.m][0])}">${_`Voir sur le wiki`} ↗</a>` + `<div class="bts">${more}<button class="bt${n.done ? ' on' : ''}" data-act="done">${n.done ? _`Construit` : _`Marquer construit`}</button><button class="bt" data-act="dup">${_`Dupliquer`}</button><button class="bt del" data-act="del">${_`Démolir`}</button></div>`;
+  el.innerHTML = h.replace('<div class="ctl">', feed + '<div class="ctl">') + (n.k === 'sink' ? '' : lock) + boom + `<a class="wk" target="_blank" rel="noopener" href="${WIKI.url(ITEMS[r ? main : n.item]?.[0] || MACH[r.m][0])}">${_`Voir sur le wiki`} ↗</a>` + `<div class="bts">${more}<button class="bt${n.done ? ' on' : ''}" data-act="done">${n.done ? _`Construit` : _`Marquer construit`}</button><button class="bt" data-act="dup">${_`Dupliquer`}</button><button class="bt del" data-act="del">${_`Démolir`}</button></div>`; if (P.man) MAN.relier(el, n);
 }
 function setField(id, v) {
   if (!C.N[sel] || !(v > 0)) return render();
@@ -613,7 +614,7 @@ $('#q-dock').oninput = e => { dq = e.target.value.trim(); dock(); };
 function drop(t, id, x, y) {
   if (isShut(t + ':' + id)) return toast(lockMsg(t + ':' + id));
   if (t === 'l') { if (!P.man) { act(MAN.convert); S.set.man = true; toast(_`Mode manuel : chaque convoyeur est à vous.`); } if (id === 'out' || id === 'sink') return pick(id === 'out' ? _`Que livre ce conteneur ?` : _`Que recevra le broyeur ?`, inputs.filter(i => i !== 'Power' && !(id === 'sink' && (fluid(i) || !ITEMS[i][2]))), i => { shut(); const n = { id: uid(), k: id, item: i, rate: 0, x, y, rot: P.h ? 0 : 1 }; act(() => { [n.x, n.y] = MAN.near(n, x, y); fresh.add(n.id); P.nodes.push(n); }, true); select(n.id); }); return MAN.place(id, x, y); }
-  if (!P.nodes.length && !P.links.length && S.set.man !== false) P.man = true;
+  if (!P.nodes.length && !P.links.length && S.set.man !== false) { P.man = true; P.x = false; }
   let n; const r = t === 'i' && !(id in RAW) && !NATURE.includes(id) && recipesFor(id)[0];
   if (t === 'r') n = newRecipe(id, 1, x, y); else if (r) n = newRecipe(r.id, 1, x, y); else n = { id: uid(), k: 'src', item: id, rate: fluid(id) ? 120 : 60, x, y };
   [n.x, n.y] = P.man ? MAN.near(n, x, y) : nearestFree(P, x, y); if (P.man) n.rot = P.h ? 0 : 1; fresh.add(n.id); sel = n.id;
@@ -780,7 +781,7 @@ let lastI = '';
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-lk]'); if (!b) return; e.preventDefault(); e.stopPropagation(); toast(lockMsg(b.dataset.lk === '*' ? sol?.miss || [] : b.dataset.lk)); }, true);
 document.addEventListener('click', e => {
   const st = e.target.closest('[data-step]'); if (st) return step(st);
-  const t = e.target.closest('.tile'); if (t) { if (t.dataset.skip) return; return t.closest('#tray') ? drop(t.dataset.t, t.dataset.id, ...middle()) : onPick?.(t.dataset.id); }
+  const t = e.target.closest('.tile'); if (t) { if (t.dataset.skip) return; return t.closest('#tray') ? MAN.tile(t.dataset.t, t.dataset.id) || drop(t.dataset.t, t.dataset.id, ...middle()) : onPick?.(t.dataset.id); }
   if (e.target.id === 'veil') return close(); if (!e.target.closest('.inf')) $('#info').hidden = true; if (!e.target.closest('#catm,#catb')) $('#catm').hidden = true;
   const b = e.target.closest('[data-act]'); if (b && !b.disabled) { if (b.dataset.act !== 'p-del') sure = null; A[b.dataset.act](b.dataset, b); }
 });
@@ -808,7 +809,7 @@ let wasW = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidt
 App.back = () => {
   if (!$('#tour').hidden) { A['tour-x'](); return true; } if (!$('#info').hidden) { $('#info').hidden = true; return true; }
   if (!$('#hello').hidden) { A['h-skip'](); return true; } if (!sheet.hidden) { close(); return true; }
-  if (S.view === 'build' && (sel || MAN.selL || MAN.pend)) { MAN.pend = null; select(null); return true; } if (S.view !== 'build') { go('build'); return true; } return false;
+  if (S.view === 'build' && (sel || MAN.selL || MAN.busy())) { if (P.man && MAN.busy()) MAN.cancel(); else select(null); return true; } if (S.view !== 'build') { go('build'); return true; } return false;
 };
 App.ed = { $, CELL, SZ, V, esc, nf, name, mname, unit, toast, act, render, select, seg, toWorld, view, calm, buzz, inTrash, fit, fresh, MAXX, get P() { return P; }, get C() { return C; }, set C(v) { C = v; }, get sel() { return sel; }, set sel(v) { sel = v; }, line: lineC, marks, setCat: v => { cat = v; dock(); } };
 Object.assign(App, { pcs, used, closed, shutR, lkc, lka, lit, lacks, opens, openTxt, lkTag, mineQ, best, base: stdSet, last: () => last, sol: () => sol, recRow, swapOf: () => { const n = C.N[sel], i = mainOut(n); return { n, i, q: C.st[n.id].make[i] }; }, handOf, whence, HANDSVG, myMs, msKey, setCalc: o => setCalc(o), pickNode: id => select(id), sheetName: () => sheet.hidden ? '' : sheet.dataset.t, gname, ST, stOf, setSt, stPick, openPlan: p => openPlan(p), calcSet: o => Object.assign(S.calc, o), unsel: () => select(null), keep: (...l) => { l.filter(Boolean).forEach(p => { p.t = Date.now(); if (cloud) cloud(p); }); local(); }, opts, inf, S, $, A, esc, nf, plain, name, mname, unit, mw, low, local, render, fit, go, open, close, shut, toast, seg, stepper, li, tile, found, craft, mine, lk, calc, sizing, preview, later, real, gear, recipesFor, dock, land, norm, slim, idbPut: (u, id) => tx(s => s.put(u, id)), pickItem: pick });
