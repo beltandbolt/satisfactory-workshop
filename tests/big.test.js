@@ -21,3 +21,7 @@ jobs.forEach(([g, want, h], k) => {
   if (k % 4 === 0) { const e = size(q); Object.assign(e, { x: true, eq: true }); M.expand(e); const r = M.expand({ h, x: true, eq: true, rt: [], ...JSON.parse(JSON.stringify(M.shrink(e))) }); assert.deepEqual(pos(r), pos(e), id + ' équilibré'); } ok++;
 });
 console.log('OK', ok, 'usines géantes, jusqu’à', top, 'machines, plus lent', slow, 'ms, forme compacte', fat, 'caractères au plus,', segs, 'segments, superpositions', over); assert(over <= segs * .002, 'trop de superpositions');
+{ // une machine posée à la main s'écarte quand l'usine se range autrement ; annuler puis rétablir la remet au même endroit
+  const go = { Motor: 60 }, p = { nodes: [], links: [], h: true, x: true, rt: [] }; M.build(p, M.solve({ goals: go }), go); M.expand(p, 2); assert(M.lot(p)); const [a] = p.nodes.slice(200); p.nodes.push({ ...a, id: 'main', g: undefined, x1: undefined, fr: 1, x: a.x + 1, y: a.y + 1 }); Object.assign(p, M.shrink(p)); M.expand(p, 2); assert(!M.overlap(p.nodes), 'machine posée recouverte');
+  const at = pos(p), s = JSON.stringify(M.shrink(p)), q = { h: true, x: true, rt: [], ...JSON.parse(s) }; M.expand(q, 2); assert.deepEqual(pos(q), at);
+}

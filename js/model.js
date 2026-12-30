@@ -181,6 +181,7 @@ function expand(plan, mk = 2, keep = true) {
     if (!n.fr) HOME.set(n, [n.x, n.y]); const o = O[n.g || n.id]; if (!o) continue; if (o.mv) { if (keep) [n.x, n.y] = o.mv; continue; }
     const j = n.g ? K[n.g] = (K[n.g] ?? -1) + 1 : 0, s = o.ps[j]; if (!s) { n.done = o.ps.every(e => e[2]); continue; } n.done = !!s[2]; if (keep && s[0] != null) [n.x, n.y] = s;
   }
+  for (const n of plan.nodes) if (n.fr) [n.x, n.y] = nearestFree({ nodes: plan.nodes.filter(m => m !== n) }, n.x, n.y); // posé à la main : il s'écarte si le rangement lui passe dessus
   return plan;
 }
 const lite = p => { if (!lot(p)) return p; const { rt, ...q } = p; return { ...q, ...shrink(p) }; }; // ce qui part en sauvegarde

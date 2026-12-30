@@ -154,7 +154,7 @@ BIG.wait = (n, fn) => {
 };
 document.fonts?.addEventListener?.('loadingdone', () => { stamps.clear(); if (BIG.on) fresh(); }); // la police arrive après la page
 
-new MutationObserver(() => { if (BIG.on) BIG.draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); // clair ou sombre : les cartes changent de teinte
+new MutationObserver(() => { if (BIG.on && S.view === 'build') BIG.draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); // clair ou sombre : les cartes changent de teinte
 
 // ---- Mode manuel : au-delà de LOT machines, il garde une icône par étape ----
 const convert = MAN.convert, man = App.A.man; let kept = false;
