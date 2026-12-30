@@ -265,7 +265,7 @@ function inspect() {
     const alts = recipesFor(main).length;
     h = head(mach(r.m), 'm:' + r.m, esc(mname(r.m)), `${esc(rname(n.r))}${altTag(r)}<br>${r.gen ? _`Produit ${mw(-s.mw)}` : _`Consomme ${mw(s.mw)}`}`) + `
     ${many ? `<p class="nt">${_`Une des ${grp.length} machines du groupe. Les réglages changent tout le groupe.`}</p>` : ''}<div class="ctl"><label>${_`Bâtiments`}${stepper('f-n', sum(m => m.n), _`Nombre de bâtiments`)}</label><label>${r.gen ? _`Puissance (MW)` : _`Production` + unit(main)}${stepper('f-q', plain(sum(m => r.gen ? -C.st[m.id].mw : C.st[m.id].make[main] || 0)), _`Production`)}</label></div>
-    <label class="fld" style="margin-top:8px">${_`Cadence`} ${nf(n.c)} % ${inf('clock')}${n.c > 100.05 ? ` · ${_`${Math.ceil((n.c - 100) / 50 - 1e-3)} éclat(s) par machine`}` : ''}<input id="f-c" type="range" min="1" max="250" step="1" value="${Math.round(n.c)}"></label>
+    ${r.geo != null ? '' : `<label class="fld" style="margin-top:8px">${_`Cadence`} ${nf(n.c)} % ${inf('clock')}${n.c > 100.05 ? ` · ${_`${Math.ceil((n.c - 100) / 50 - 1e-3)} éclat(s) par machine`}` : ''}<input id="f-c" type="range" min="1" max="250" step="1" value="${Math.round(n.c)}"></label>`}
     <div class="io"><div><h3>${_`Entrées`}</h3>${io(s.need, s.got, s.miss, 'in') || `<p>${_`Aucune`}</p>`}</div><div><h3>${_`Sorties`}</h3>${io(s.make, s.used, {}, 'out') || `<p>${mw(-s.mw)}</p>`}</div></div>
     ${Object.keys(r.loop).map(i => `<p class="nt">${_`Renvoie ${nf(r.loop[i] * amount(n))}${unit(i)} de ${low(i)} en boucle vers son entrée (déjà déduit).`}</p>`).join('')}`;
     if (alts > 1 && !r.gen) more = `<button class="bt" data-act="swap">${_`Autre recette (${alts - 1})`}</button>`;

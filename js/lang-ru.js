@@ -1588,6 +1588,7 @@ const RU = {
 "Aucune usine enregistrée : 0 coupon.":"Нет сохранённых заводов: 0 купонов.",
 "Surplus que personne n’attend : {} points/min de plus s’ils étaient broyés.":"Излишки, которых никто не ждёт: ещё {} очков/мин, если их утилизировать.",
 "Relier ces surplus à un broyeur":"Подключить излишки к утилизатору",
+"de courant, déjà compté":"энергии, уже учтено",
 "Avant les prochaines usines":"Перед следующими заводами",
 "Centrale {} sur {}":"Электростанция {} из {}",
 "Bâtir la centrale qui alimente tout":"Построить электростанцию на всё",

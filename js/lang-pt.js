@@ -1588,6 +1588,7 @@ const PT = {
 "Aucune usine enregistrée : 0 coupon.":"Nenhuma fábrica salva: 0 cupons.",
 "Surplus que personne n’attend : {} points/min de plus s’ils étaient broyés.":"Excedente que ninguém espera: mais {} pontos/min se fosse triturado.",
 "Relier ces surplus à un broyeur":"Ligar este excedente a um triturador",
+"de courant, déjà compté":"de energia, já contada",
 "Avant les prochaines usines":"Antes das próximas fábricas",
 "Centrale {} sur {}":"Usina {} de {}",
 "Bâtir la centrale qui alimente tout":"Construir a usina que alimenta tudo",

@@ -1588,6 +1588,7 @@ const DE = {
 "Aucune usine enregistrée : 0 coupon.":"Keine gespeicherte Fabrik: 0 Coupons.",
 "Surplus que personne n’attend : {} points/min de plus s’ils étaient broyés.":"Überschüsse, auf die niemand wartet: {} Punkte/min mehr, würden sie geschreddert.",
 "Relier ces surplus à un broyeur":"Überschüsse an Schredder anschließen",
+"de courant, déjà compté":"Strom, bereits eingerechnet",
 "Avant les prochaines usines":"Vor den nächsten Fabriken",
 "Centrale {} sur {}":"Kraftwerk {} von {}",
 "Bâtir la centrale qui alimente tout":"Kraftwerk für alles bauen",

@@ -38,7 +38,7 @@ function ledger() {
   return { make, take, cap, built, who, gap: i => (take[i] || 0) - (make[i] || 0) };
 }
 const TOL = .05; // un manque de moins de 5 % ne justifie pas une usine de plus
-const few = (gap, of) => !(gap > Math.max(.01, of * (App.nut.on() ? .01 : TOL)));
+const few = (gap, of) => !(gap > Math.max(.01, of * (App.nut.on() ? .03 : TOL)));
 let sgK = '', sgV = [];
 const powerOn = () => SOURCES.some(id => RATE[id] && !App.shutR(id)); // une centrale automatique est-elle débloquée ?
 function sugg() {
@@ -78,15 +78,15 @@ function nextOpen() {
   for (const i of [...wanted(), ...App.LINES[S.prog.phase]].filter(i => !fluid(i) && !canMake(i))) { const s = solve({ goals: { [i]: 1 }, alts: App.mineQ().alts }); App.lacks(s).flatMap(App.opens).forEach(o => L.add(o)); }
   return [...L].sort((a, b) => late(a) - late(b))[0] || null;
 }
-const ename = i => i === 'Power' ? _`Centrale électrique` : name(i);
-const nextCard = () => { const e = App.next(), a = App.after(); return e ? `<button class="tip2" data-act="b-next" data-i="${e.i}"><span class="pic">${icon(e.i)}</span><span><small>${_`Prochaine usine conseillée`}</small><b>${esc(ename(e.i))} · ${nf(e.q)}${unit(e.i)}</b></span></button>` : a ? `<button class="tip2" data-act="view" data-v="progress"><span><small>${esc(a[1])}</small><b>${esc(a[0])}</b></span></button>` : ''; };
+const eqty = e => e.i === 'Power' ? mw(e.q) : nf(e.q) + unit(e.i), ename = i => i === 'Power' ? _`Centrale électrique` : name(i);
+const nextCard = () => { const e = App.next(), a = App.after(); return e ? `<button class="tip2" data-act="b-next" data-i="${e.i}"><span class="pic">${icon(e.i)}</span><span><small>${_`Prochaine usine conseillée`}</small><b>${esc(ename(e.i))} · ${eqty(e)}</b></span></button>` : a ? `<button class="tip2" data-act="view" data-v="progress"><span><small>${esc(a[1])}</small><b>${esc(a[0])}</b></span></button>` : ''; };
 App.nextCard = nextCard;
 // L'étape d'après, même quand aucune usine n'est à proposer : [titre, détail]
 App.after = () => { if (me.goal === 'free' || App.next()) return null; const o = nextOpen(); if (o) return [App.openTxt(o), _`À débloquer pour continuer`]; return S.prog.cre || S.prog.phase > 3 ? null : [_`Phase ${S.prog.phase + 2}`, _`Toutes les pièces de la phase ${S.prog.phase + 1} sont en route. Bravo !`]; };
 // Usine terminée à l'écran : l'étape suivante s'affiche à côté des boutons.
 let nxT; App.nextBar = P => { clearTimeout(nxT); const b = $('#nxt'); if (!(P.saved && P.nodes.length && App.stOf(P) === 'done')) { b.hidden = true; return; } nxT = setTimeout(() => {
   const e = App.next(), a = e ? null : App.after(); b.hidden = !e && !a; if (b.hidden) return; b.dataset.act = e ? 'b-next' : 'view'; b.dataset.v = 'progress'; b.dataset.i = e ? e.i : '';
-  b.innerHTML = e ? `<span class="pic">${icon(e.i)}</span><span><small>${_`Usine suivante`}</small><b>${esc(ename(e.i))} ${nf(e.q)}${unit(e.i)}</b></span>` : `<span><small>${_`Prochaine étape`}</small><b>${esc(a[0])}</b></span>`;
+  b.innerHTML = e ? `<span class="pic">${icon(e.i)}</span><span><small>${_`Usine suivante`}</small><b>${esc(ename(e.i))} ${eqty(e)}</b></span>` : `<span><small>${_`Prochaine étape`}</small><b>${esc(a[0])}</b></span>`;
 }, 80); };
 App.propose = () => {
   const L = sugg(), n = L.slice(0, land() ? 5 : 6), lack = kept().reduce((s, p) => { const t = compute(p, S.set).tot; return s + t.use - t.gen; }, -App.infraMW()), wip = kept().filter(p => App.stOf(p) === 'wip');
@@ -94,7 +94,7 @@ App.propose = () => {
   const o = n.length ? null : nextOpen(), some = Object.keys(byState()).length; // rien à proposer : des jalons manquent, ou tout est fait
   const lab = e => { if (e.i === 'Power') return `<em>${_`Avant les prochaines usines`}</em>`; if (e.low) return `<em>${e.low[2] ? _`Avec vos projets : ${nf(e.low[0])}. Il en faut ${nf(e.low[1])}` : _`Tu en fais ${nf(e.low[0])}, il en faut ${nf(e.low[1])}`}</em>`; if (e.for) return `<em>${_`Attendu par ${esc(e.for)}`}</em>`; const { D, miss } = source(e.i, e.q); return miss.length ? `<em>${_`Demande aussi : ${miss.slice(0, 2).map(x => esc(name(x))).join(', ')}`}${miss.length > 2 ? '…' : ''}</em>` : `<em class="ok">${D.length ? _`Tu as tout ce qu’il faut` : _`Aucune autre usine requise`}</em>`; };
   return `<h2>${_`Choisis une pièce, l’usine se bâtit toute seule`}</h2><p>${o ? `${some ? _`Tout ce que vous avez débloqué est déjà en route.` : _`Aucune pièce réalisable pour l’instant.`} ${_`Pour continuer, débloquez : ${esc(App.openTxt(o))}. Cochez-le ensuite dans Progression.`}` : S.prog.cre ? n.length ? _`Toutes phases confondues, dans l’ordre logique de construction. Ce que vous avez déjà est retiré.` : _`Toutes les pièces du jeu sont en route. Bravo !` : n.length ? _`Phase ${S.prog.phase + 1}, dans l’ordre conseillé. Ce que tu as déjà est retiré.` : _`Toutes les pièces de la phase ${S.prog.phase + 1} sont en route. Bravo !`}</p>
-  <div class="qks">${n.map((e, k) => `<button data-act="sg" data-i="${e.i}" data-q="${e.q}"><i class="nb">${k + 1}</i><span>${icon(e.i)}</span><b>${esc(ename(e.i))}</b><small>${nf(e.q)}${unit(e.i)}</small>${lab(e)}${e.i === 'Power' ? e.n > 1 ? `<em class="nsh">${_`Centrale ${Math.min(e.n, Math.floor(e.had / e.one + .01) + 1)} sur ${e.n}`}</em>` : '' : App.nut.on() ? `<em class="nsh">${App.nut.tag(App.nut.ph(), e.i, null, e.had)}</em>` : ''}</button>`).join('')}</div>
+  <div class="qks">${n.map((e, k) => `<button data-act="sg" data-i="${e.i}" data-q="${e.q}"><i class="nb">${k + 1}</i><span>${icon(e.i)}</span><b>${esc(ename(e.i))}</b><small>${eqty(e)}</small>${lab(e)}${e.i === 'Power' ? e.n > 1 ? `<em class="nsh">${_`Centrale ${Math.min(e.n, Math.floor(e.had / e.one + .01) + 1)} sur ${e.n}`}</em>` : '' : App.nut.on() ? `<em class="nsh">${App.nut.tag(App.nut.ph(), e.i, null, e.had)}</em>` : ''}</button>`).join('')}</div>
   <div class="bts" style="margin-top:9px">${lack > 1 && n[0]?.i !== 'Power' ? `<button class="bt" data-act="pw">${icon('Power')}${_`Il manque ${mw(lack)}`}</button>` : ''}${wip.length ? `<button class="bt" data-act="b-wip">${_`${wip.length} en cours`}</button>` : ''}${n.length ? '' : `<button class="bt" data-act="view" data-v="progress">${o ? _`Progression` : _`Changer de phase`}</button>`}<button class="bt" data-act="calc">${_`Autre pièce ou autre quantité`}</button></div>`;
 };
 // Avant de bâtir : ce qui vient d'une autre usine, ce qui se fabrique sur place
@@ -107,7 +107,7 @@ function sgSheet() {
   ${soon.length ? `<p class="nt">${_`En projet, à bâtir d’abord : ${soon.map(x => esc(name(x))).join(', ')}.`}</p>` : ''}${miss.length ? `<div class="warn"><b>${_`Il te faudra aussi une autre usine`}</b><p>${_`Pour faire tourner celle-ci, bâtis à côté : ${miss.map(([x, g]) => `${esc(name(x))} ${nf(g)}${unit(x)}`).join(', ')}. L’app te la proposera ensuite en premier.`}</p>${miss.filter(e => canMake(e[0])).slice(0, 2).map(([x, g]) => `<button class="bt" data-act="sg" data-i="${x}" data-q="${st[x] ? whole(x, g) : Math.max(whole(x, g), App.rate(x))}">${_`Commencer par : ${esc(name(x))}`}</button>`).join('')}</div>` : `<p class="nt">${first.length && !ext.length ? _`Ordre conseillé : bâtir d’abord ${first.map(x => esc(name(x))).join(', ')}. À défaut, tout est fabriqué ici, à partir des minerais.` : ext.length ? _`Les pièces des autres usines arrivent toutes faites, par convoyeur ou par train.` : _`Tout est fabriqué ici, à partir des minerais. Aucune autre usine n’est requise.`}</p>`}`, `<button class="cta" data-act="sg-go">${_`Bâtir l’usine`}</button>`, 'sg');
 }
 Object.assign(A, {
-  sg: d => { if (d.i === 'Power') return App.plant(+d.q, App.nut.on() ? App.nut.mix(App.nut.ph()) : null); const i = d.i, st = byState(), D = depsOf(i); sg = { i, q: +d.q, D, out: Object.fromEntries(D.filter(x => given(st, x)).map(x => [x, 1])) }; if (!D.length) return A.quick(d); sgSheet(); },
+  sg: d => { if (d.i === 'Power') return App.plant(+d.q, App.nut.on() && sugg().find(e => e.i === 'Power')?.n !== 0 ? App.nut.mix(App.nut.ph()) : null); const i = d.i, st = byState(), D = depsOf(i); sg = { i, q: +d.q, D, out: Object.fromEntries(D.filter(x => given(st, x)).map(x => [x, 1])) }; if (!D.length) return A.quick(d); sgSheet(); },
   'sg-src': d => { if (d.v) sg.out[d.i] = 1; else delete sg.out[d.i]; sgSheet(); if (d.v) $('#sheet .warn')?.scrollIntoView({ block: 'nearest' }); },
   'sg-go': () => { const L = sg.D.filter(x => sg.out[x] && sg.use[x] > .001); shut(); A.quick({ i: sg.i, q: sg.q, have: L.map(x => [x, Math.ceil(sg.use[x] * 1.01)]), ban: makes(L) }); },
   'b-wip': () => { me.f = 'wip'; setView('list'); go('base'); },

@@ -48,7 +48,7 @@ function nutUnit(goal, ex, rs, q) {
    2) Retouche : chaque pièce peut céder jusqu'à 20 % de sa part, et aucune ne dépasse 3 fois la sienne, pour vider les filons encore entamés. À exploitation égale, l'écart le plus petit l'emporte.
    pow = { cols : une centrale par source, ramenée à 1 MW net ; geo : MW des geysers }, absent tant qu'aucune centrale automatique n'est débloquée.
    Une pièce = une usine telle que l'app la bâtit : les grosses pièces (deps) viennent d'autres usines, tout le reste se fait sur place. Ce qui dépasse les besoins des autres usines va au broyeur. */
-const GIVE = .8, MOST = 3, ROUND = 1.01; // ROUND : les bâtiments entiers consomment un peu plus que le calcul au plus juste
+const GIVE = .8, MOST = 3, ROUND = 1.02; // ROUND : les bâtiments entiers consomment un peu plus que le calcul au plus juste
 function nutPlan({ cap, ext, g, D, L, alts, deps, pow }) {
   const rs = Object.values(RATE).filter(r => !L.locked.has(r.id) && !oreSwap(r) && (r.gen ? r.m === 'GeneratorNuclear' || r.id === 'Gen_LiquidFuel' : !r.alt || !!alts?.has(r.id)));
   const can = new Set([...Object.keys(cap), 'Water']); for (let c = true; c;) { c = false; for (const r of rs) if (Object.keys(r.in).every(i => can.has(i))) for (const i in r.out) if (!can.has(i)) { can.add(i); c = true; } }
@@ -104,7 +104,7 @@ function nutPlan({ cap, ext, g, D, L, alts, deps, pow }) {
   }
   // 2) retouche : k × (GIVE + y), y au plus petit
   const each = [...I.map((_i, j) => k.map((v, h) => h === j ? v : 0)), k.map(() => 0)], floor = k.map(v => Math.max(v * GIVE, Math.min(v, 1))), f = fit(each, floor, [v => I.forEach((_i, j) => v[j] = fuel(j) ? 0 : U.reduce((s, u) => s + u[j] * k[j], 0)), v => v[n] = -1], row => { I.forEach((_i, j) => row(r => { r[j] = 1; r[n] = -1; }, 0)); I.forEach((_i, j) => fuel(j) && row(r => r[j] = 1, 1 - GIVE)); row(r => r[n] = 1, MOST - GIVE); }); if (!f) return null;
-  const o = { of, cost, net: {}, all: {}, sink: {}, raw: {}, more: {}, fair: {}, miss: Object.keys(D).filter(i => !of[i]), points: 0, mw: 0, own, gens: {}, burn: {}, geo: own ? f.geo : 0 };
+  const o = { of, cost, net: {}, all: {}, sink: {}, raw: {}, more: {}, fair: {}, miss: Object.keys(D).filter(i => !of[i]), points: 0, mw: 0, own, gens: {}, burn: {}, geo: own ? Math.min(f.geo, pow.geo) : 0 };
   const add = (i, q) => { o.all[i] = (o.all[i] || 0) + q; for (const j in of[i].use) add(j, of[i].use[j] * q); }, dig = (raw, q) => { for (const r in raw) if (r !== 'Water') o.raw[r] = (o.raw[r] || 0) + raw[r] * q; };
   I.forEach((i, j) => { const y = f.x[j]; const v = o.more[i] = floor[j] + k[j] * y; o.net[i] = D[i] * v; o.fair[i] = v / k[j]; o.mw += E[j] * 1e3 * v; add(i, o.net[i]); });
   const put = (i, q) => { if (ITEMS[i][2] > 0) { o.sink[i] = (o.sink[i] || 0) + q; o.points += q * ITEMS[i][2]; } }; for (const i in o.net) put(i, o.net[i]);
@@ -142,7 +142,7 @@ const powered = () => { let g = App.infraMW(); for (const q of saved()) { const 
 const N = App.nut = {
   mix: mixOf,
   // Prochaine centrale, avant l'usine `e` qui en aurait besoin : { q, had } en MW, ou null
-  power: (e, lack) => { const p = ph(), P = plan(p); if (!mixOf(p)) return null; const got = powered(), one = P.mw / plants(p), ask = e ? Math.max(0, P.of[e.i]?.mw || 0) * e.q : 0; const more = got < P.mw * .995; if (more ? lack < 1 && ask <= -lack : lack < P.mw * .01) return null; return { q: Math.ceil(more ? Math.min(Math.max(one, 0), P.mw - got) : lack), had: got, n: plants(p), one }; },
+  power: (e, lack) => { const p = ph(), P = plan(p); if (!mixOf(p)) return null; const got = powered(), one = P.mw / plants(p), ask = e ? Math.max(0, P.of[e.i]?.mw || 0) * e.q : 0; const more = got < P.mw * .995; if (more ? lack < 1 && ask <= -lack : lack < 1 || !App.canPower(lack)) return null; return { q: Math.ceil(more ? Math.min(Math.max(one, 0), P.mw - got) : lack), had: got, n: more ? plants(p) : 0, one }; }, // le plan bâti, il manque parfois un appoint : proposé seulement si la carte a encore de quoi
   icon: NUTICON, plan, ph, on: () => S.tpl.size === 3 && !!plan(ph()),
   // Tout ce que la planète doit sortir de cette pièce, arrondi à la machine, sans dépasser les filons
   total: (p, i) => round(i, plan(p)?.all[i] || 0),
@@ -220,7 +220,7 @@ N.box = () => {
   const t = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`, fold = (k, s, b) => `<details data-n="${k}" ${openD.has(k) ? 'open' : ''}><summary>${s}</summary>${b}</details>`;
   return `<section class="nutb"><header>${svg(NUTICON)}<div><h2>${_`Écrou d’or`}</h2><p>${S.prog.cre ? _`Toutes les pièces, ${filons(P)} filons, ${big(P.points)} points/min.` : _`Toutes les pièces de la phase ${p + 1}, ${filons(P)} filons, ${big(P.points)} points/min.`}</p></div></header>
   <div class="nbr" role="img" aria-label="${nf(w(T.all))} %"><i style="width:${w(T.all)}%"></i><u style="width:${w(T.done)}%"></u></div><div class="nky"><span class="b">${_`Construit : ${nf(Math.round(T.done))} points/min`}</span><span>${_`Prévu : ${nf(Math.round(T.all))} points/min`}</span></div>
-  <div class="kp">${t(pct(share), _`de la planète exploités`)}${t(mw(P.mw), _`de courant à prévoir`)}</div>
+  <div class="kp">${t(pct(share), _`de la planète exploités`)}${t(mw(P.mw), P.own ? _`de courant, déjà compté` : _`de courant à prévoir`)}</div>
   ${over.length ? `<p class="wr">${_`Prévu au-delà de la planète : ${over.map(r => `${esc(name(r))} ${pct(use[r] / P.cap[r])}`).join(', ')}. Elle n’en contient pas plus.`}</p>` : ''}
   <button class="bt wide" data-act="coup">${_`Voir le détail des coupons`}</button>
   ${fold('raw', _`Part de chaque minerai`, `<div class="nrs">${R.sort((a, b) => P.raw[b] / P.cap[b] - P.raw[a] / P.cap[a]).map(r => { const x = Math.min(1, P.raw[r] / P.cap[r]); return `<div>${icon(r)}<span>${esc(name(r))}</span><span class="bar"><i style="width:${x * 100}%"></i></span><b>${pct(Math.round(x * 1000) / 1000)}</b>${P.burn[r] > P.cap[r] * .005 ? `<small>${_`dont ${pct(Math.round(P.burn[r] / P.cap[r] * 1000) / 1000)} brûlés`}</small>` : ''}</div>`; }).join('')}</div>${rest.length ? `<p class="nt">${_`Reste en partie dans le sol : ${rest.map(r => esc(name(r))).join(', ')}. Les pièces qui s’en servent attendent d’autres minerais, déjà épuisés.`}</p>` : ''}${idle.length ? `<p class="nt">${_`Pas encore utile à cette phase : ${idle.map(r => esc(name(r))).join(', ')}.`}</p>` : ''}`)}

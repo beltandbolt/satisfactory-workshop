@@ -1344,6 +1344,7 @@ const EN = {
 "Aucune usine enregistrée : 0 coupon.":"No factory saved: 0 coupons.",
 "Surplus que personne n’attend : {} points/min de plus s’ils étaient broyés.":"Surplus nobody is waiting for: {} more points/min if it went into the Sink.",
 "Relier ces surplus à un broyeur":"Connect this surplus to a Sink",
+"de courant, déjà compté":"of power, already counted",
 "Avant les prochaines usines":"Before the next factories",
 "Centrale {} sur {}":"Plant {} of {}",
 "Bâtir la centrale qui alimente tout":"Build the plant that powers everything",

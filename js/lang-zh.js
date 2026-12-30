@@ -1588,6 +1588,7 @@ const ZH = {
 "Aucune usine enregistrée : 0 coupon.":"没有已保存的工厂：0 张优惠券。",
 "Surplus que personne n’attend : {} points/min de plus s’ils étaient broyés.":"无人需要的多余零件：若投入回收器，每分钟可再得 {} 点。",
 "Relier ces surplus à un broyeur":"将这些多余零件接入回收器",
+"de courant, déjà compté":"电力，已计入",
 "Avant les prochaines usines":"先于后续工厂建造",
 "Centrale {} sur {}":"第 {} 座电站，共 {} 座",
 "Bâtir la centrale qui alimente tout":"建造供应全部电力的电站",

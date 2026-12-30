@@ -1588,6 +1588,7 @@ const ES = {
 "Aucune usine enregistrée : 0 coupon.":"Ninguna fábrica guardada: 0 cupones.",
 "Surplus que personne n’attend : {} points/min de plus s’ils étaient broyés.":"Excedente que nadie espera: {} puntos/min más si se triturara.",
 "Relier ces surplus à un broyeur":"Conectar este excedente a un triturador",
+"de courant, déjà compté":"de electricidad, ya contada",
 "Avant les prochaines usines":"Antes de las próximas fábricas",
 "Centrale {} sur {}":"Central {} de {}",
 "Bâtir la centrale qui alimente tout":"Construir la central que lo alimenta todo",
