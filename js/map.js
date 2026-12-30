@@ -20,17 +20,20 @@ gc = $('#m3');
 
 // Pastilles dessinées une fois puis recopiées.
 const spr = {};
+// Fond coloré : les vrais minerais se ressemblent beaucoup en petit.
+const TONE = { OreIron: '#f3a593', OreCopper: '#ffc078', OreGold: '#ffe45e', Stone: '#efe6cc', Coal: '#aeb4bd', RawQuartz: '#fbd3ea', Sulfur: '#f4f08a', OreBauxite: '#e3a07c', OreUranium: '#a9e8a0', SAM: '#d3b0f2', LiquidOil: '#c3b2d6', Water: '#a5dcf7', NitrogenGas: '#d6ecf2' }, tone = i => hasGame() && !PICS[i] ? TONE[i] || '#fff' : '#fff';
 function sprite(id, ring, pips) {
   const k = id + ring + pips; if (spr[k]) return spr[k];
   const c = document.createElement('canvas'), g = c.getContext('2d'), z = 96; c.width = c.height = z; c.ok = false;
-  const f = FIND[id], base = () => { g.clearRect(0, 0, z, z); g.beginPath(); g.arc(48, 48, 41, 0, 7); g.fillStyle = f && f[1] || '#fff'; g.fill(); g.lineWidth = 9; g.strokeStyle = ring; g.stroke(); g.lineWidth = 3; g.strokeStyle = '#26282c'; g.beginPath(); g.arc(48, 48, 46, 0, 7); g.stroke(); };
+  const f = FIND[id], base = () => { g.clearRect(0, 0, z, z); g.beginPath(); g.arc(48, 48, 41, 0, 7); g.fillStyle = f && f[1] || tone(id); g.fill(); g.lineWidth = 9; g.strokeStyle = ring; g.stroke(); g.lineWidth = 3; g.strokeStyle = '#26282c'; g.beginPath(); g.arc(48, 48, 46, 0, 7); g.stroke(); };
   const dots = () => { for (let i = 0; i < pips; i++) { g.beginPath(); g.arc(48 + (i - (pips - 1) / 2) * 17, 84, 8, 0, 7); g.fillStyle = ring; g.fill(); g.lineWidth = 3; g.strokeStyle = '#26282c'; g.stroke(); } };
-  base(); if (f && f[1]) { g.fillStyle = '#fff'; g.font = '800 48px "Saira Semi Condensed",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(f[2], 48, 51); }
-  else { const i = f ? f[0] : id, im = new Image(); im.onload = () => { base(); g.drawImage(im, 20, 16, 56, 56); dots(); paint(); }; im.src = PICS[i] || 'data:image/svg+xml,' + encodeURIComponent(i === 'Geyser' ? GEY : `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">${itemSvg(i)}</svg>`); }
+  const i = f && !picOf(id) ? f[0] : id, own_ = picOf(i); base(); if (f && f[1] && !own_) { g.fillStyle = '#fff'; g.font = '800 48px "Saira Semi Condensed",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(f[2], 48, 51); }
+  else { const im = new Image(); im.onload = () => { base(); own_ ? g.drawImage(im, 13, 10, 70, 70) : g.drawImage(im, 20, 16, 56, 56); dots(); paint(); }; im.src = own_ || 'data:image/svg+xml,' + encodeURIComponent(i === 'Geyser' ? GEY : `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">${itemSvg(i)}</svg>`); }
   dots(); return spr[k] = c;
 }
 const GEY = '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" fill="none" stroke="#26282c" stroke-width="2.500" stroke-linejoin="round"><path d="M8 56l12-16h24l12 16z" fill="#b08a63"/><path d="M26 42c-4-10 2-14 0-24 6 4 6 8 6 8s2-10 8-14c-2 10 4 18-2 30z" fill="#9fd9f2"/></svg>';
-const icn = k => { const i = k.replace('*', ''); return i === 'Geyser' ? `<img class="ic" alt="" src="data:image/svg+xml,${encodeURIComponent(GEY)}">` : FIND[i]?.[1] ? `<i class="ltr" style="background:${FIND[i][1]}">${FIND[i][2]}</i>` : icon(FIND[i]?.[0] || i); };
+const icn = k => { const i = k.replace('*', ''); if (hasGame() && TONE[i] && !PICS[i]) return `<i class="tn" style="background:${TONE[i]}">${icon(i)}</i>`; return i === 'Geyser' ? `<img class="ic" alt="" src="data:image/svg+xml,${encodeURIComponent(GEY)}">` : FIND[i]?.[1] && !picOf(i) ? `<i class="ltr" style="background:${FIND[i][1]}">${FIND[i][2]}</i>` : icon(FIND[i]?.[0] || i); };
+App.redrawMap = () => { for (const k in spr) delete spr[k]; };
 
 const cam = () => V.cam, sc = () => V.scale(cam().d), P2 = (x, y, z) => V.project(x, y, z);
 function home() {

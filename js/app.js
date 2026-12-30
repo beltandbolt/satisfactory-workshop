@@ -15,7 +15,7 @@ const DEF = { plans: [], cur: null, gone: {}, view: 'build', set: { lang: myLang
   prog: { phase: 0, limit: false, off: [], ms: MILES.filter(m => m[3] === 't').map(m => m[0]), hours: {}, margin: 25 }, tpl: { tab: 'p0', size: 1 }, tr: { item: 'IronPlate', rate: 1200, by: 'time', rt: 10, m: 2000 }, map: { hide: [], pur: [1, 1, 1], finds: [], sel: [], used: [], clock: 100 }, me: { done: false, seen: false, goal: '', start: '', base: null, own: {}, qty: {}, inf: {}, toured: false } };
 let S = structuredClone(DEF); S.game = 'a'; S.games = [{ id: 'a', name: '' }];
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.plans) S = { ...S, ...o, set: { ...DEF.set, ...o.set }, calc: { ...DEF.calc, ...o.calc }, prog: { ...DEF.prog, ...o.prog }, tpl: { ...DEF.tpl, ...o.tpl }, tr: { ...DEF.tr, ...o.tr }, map: { ...DEF.map, ...o.map }, me: { ...DEF.me, ...o.me } }; } catch {}
-LANG = LANGS[S.set.lang] ? S.set.lang : 'fr';
+LANG = LANGS[S.set.lang] ? S.set.lang : 'fr'; REALPICS = S.set.pics !== 'draw';
 let P, C, sel = null, fresh = new Set(), undo = [], redo = [], cloud = null, tSave;
 const name = i => i === 'Power' ? tr('Électricité') : i === 'Geyser' ? tr('Geyser') : local2(ITEMS[i][0], META[i][0]);
 const mname = m => local2(MACH[m][1], MACH[m][0]);
@@ -431,8 +431,8 @@ ${matchMedia('(hover:hover)').matches ? `<h3>${_`Son au survol de la souris`}</h
   <h3>${_`Mon équipement`}</h3>${gear()}
   <h3>${_`Aide`}</h3><div class="bts" style="margin:0 0 8px"><button class="bt" data-act="h-visit">${_`Tutoriel`}</button><button class="bt" data-act="h-again">${_`Refaire les questions de départ`}</button></div><button class="sw${s.tips ? ' on' : ''}" data-act="s-tips"><span>${_`Afficher les conseils`}<small>${_`Une ligne en haut du terrain te dit quoi faire ensuite`}</small></span></button>
   <h3>${_`Recettes`}</h3><div id="wk">${wikiBox()}</div>
-  <h3>${_`Vraies images du jeu`}</h3><p>${_`Choisis des images sur ton appareil. Chacune est reconnue par son nom de fichier, en français ou en anglais (Iron_Plate.png, Refinery.png). Elles restent sur cet appareil.`}</p><label class="bt pk2">${np ? _`Importer des images (${np} en place)` : _`Importer des images`}<input type="file" id="pics" accept="image/*" multiple hidden></label>${np ? `<button class="bt del" data-act="pics-rm" style="width:100%;margin-top:8px">${_`Revenir aux dessins`}</button>` : ''}
-  <p style="margin-top:22px;font-size:14px">${_`Recettes vérifiées avec satisfactory.wiki.gg (contenu CC BY-NC-SA). Projet de fan, sans lien avec Coffee Stain Studios. Satisfactory et ses marques leur appartiennent. Positions des ressources : satisfactory_node_heatmap et satisfactory-logistics (licence MIT).`}</p>`, '', 'settings');
+  <h3>${_`Images`}</h3>${typeof GAMEPICS === 'undefined' ? '' : opts('s-pics', [['game', _`Images du jeu`, _`Les vraies icônes de Satisfactory`], ['draw', _`Dessins`, _`Des icônes simplifiées, faites pour cet outil`]], REALPICS ? 'game' : 'draw')}<p>${_`Choisis des images sur ton appareil. Chacune est reconnue par son nom de fichier, en français ou en anglais (Iron_Plate.png, Refinery.png). Elles restent sur cet appareil.`}</p><label class="bt pk2">${np ? _`Importer des images (${np} en place)` : _`Importer des images`}<input type="file" id="pics" accept="image/*" multiple hidden></label>${np ? `<button class="bt del" data-act="pics-rm" style="width:100%;margin-top:8px">${_`Revenir aux dessins`}</button>` : ''}
+  <p style="margin-top:22px;font-size:14px">${typeof GAMEPICS === 'undefined' ? '' : _`Images des pièces et des bâtiments : © Coffee Stain Studios, tirées du wiki.` + ' '}${_`Recettes vérifiées avec satisfactory.wiki.gg (contenu CC BY-NC-SA). Projet de fan, sans lien avec Coffee Stain Studios. Satisfactory et ses marques leur appartiennent. Positions des ressources : satisfactory_node_heatmap et satisfactory-logistics (licence MIT).`}</p>`, '', 'settings');
 }
 const gear = () => `<div class="gear"><div class="fld">${_`Meilleur convoyeur`} ${inf('gear')}${seg('s-belt', BELTS.map((b, i) => [i, `Mk.${i + 1}<br><small>${b}</small>`]), S.set.belt)}</div><div class="fld">${_`Meilleur tuyau`}${seg('s-pipe', PIPES.map((b, i) => [i, `Mk.${i + 1}<br><small>${b} m³</small>`]), S.set.pipe)}</div><div class="fld">${_`Foreuse`}${seg('s-mk', [1, 2, 3].map(v => [v, `Mk.${v}<br><small>${30 * 2 ** v}</small>`]), S.set.mk)}</div></div>`;
 
@@ -586,6 +586,7 @@ const A = {
   undo: () => { if (undo.length) { redo.push(snap()); restore(undo.pop()); save(); render(); } }, redo: () => { if (redo.length) { undo.push(snap()); restore(redo.pop()); save(); render(); } },
   tidy: () => { if (P.nodes.length) { act(() => { P.h = land(); autolink(P); tidy(P); }); fit(); } }, cat: d => { cat = d.v; dq = $('#q-dock').value = ''; $('#catm').hidden = true; dock(); $('#tray').scrollTo(0, 0); },
   's-map': () => { S.me.map = S.me.map === 0 ? 1 : 0; local(); if (S.view === 'map') App.show.map(); settings(); },
+  's-pics': d => { S.set.pics = d.v; REALPICS = d.v !== 'draw'; local(); App.redrawMap?.(); refresh(); },
   's-snd': d => { S.set.snd = +d.v; local(); App.tick?.(); settings(); },
   'wk-go': () => { wkMsg = _`Vérification…`; $('#wk').innerHTML = wikiBox(); wikiGo(true); }, 'wk-use': () => { WIKI.apply(); local(); location.reload(); },
   lock: () => { S.set.lock = !S.set.lock; local(); render(); },

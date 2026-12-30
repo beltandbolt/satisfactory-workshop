@@ -4,6 +4,7 @@ plugins { id 'com.android.application' }
 def web = layout.buildDirectory.dir('web')
 def copyWeb = tasks.register('copyWeb', Sync) {
     from(rootProject.file('..')) { include 'index.html', 'style.css', 'js/**', 'icon-192.png', 'licenses/**'
+        exclude 'js/pics.js' // la version Android garde les dessins originaux
         filesMatching('index.html') { filter { l -> l.replaceAll('<link rel="stylesheet" href="https://fonts[^>]*>', '<link rel="stylesheet" href="fonts.css">').replaceAll('<link rel="preconnect"[^>]*>', '') } } }
     from(rootProject.file('fonts')) { into 'fonts' }
     from(rootProject.file('fonts.css'))

@@ -29,7 +29,9 @@ Aucune compilation. Servir le dossier (`python3 -m http.server`) et ouvrir la pa
 - Recettes et jalons : [greeny/SatisfactoryTools](https://github.com/greeny/SatisfactoryTools) (code MIT)
 - Positions des ressources : [rockfactory/satisfactory-logistics](https://github.com/rockfactory/satisfactory-logistics), MIT © 2024 Leonardo Ascione, issues de [Hirashi3630/satisfactory_node_heatmap](https://github.com/Hirashi3630/satisfactory_node_heatmap) (MIT)
 
-Projet de fan, sans lien avec Coffee Stain Studios. Aucune image du jeu n'est incluse ; chacun peut importer les siennes dans les réglages.
+Projet de fan, sans lien avec Coffee Stain Studios. 
+
+Les fichiers de `img/` sont des images de Satisfactory, © Coffee Stain Studios, tirées du wiki. Aucune licence de ce projet ne les couvre. Elles servent seulement à un outil de fans gratuit. Sans `img/` et `js/pics.js`, l'app reprend ses propres dessins, comme la version Android.
 
 ## Recettes et wiki
 

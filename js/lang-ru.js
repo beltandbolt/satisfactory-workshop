@@ -1,5 +1,11 @@
 // Русский. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const RU = {
+"Images":"Изображения",
+"Images du jeu":"Изображения из игры",
+"Les vraies icônes de Satisfactory":"Настоящие значки Satisfactory",
+"Dessins":"Рисунки",
+"Des icônes simplifiées, faites pour cet outil":"Упрощённые значки, созданные для этого инструмента",
+"Images des pièces et des bâtiments : © Coffee Stain Studios, tirées du wiki.":"Изображения деталей и зданий: © Coffee Stain Studios, взяты из вики.",
 "Toucher une ressource":"Нажать на ресурс",
 "Pureté, débit et altitude":"Чистота, поток и высота",
 "Toucher un biome":"Нажать на биом",

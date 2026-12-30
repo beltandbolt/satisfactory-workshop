@@ -144,6 +144,21 @@ DRAW.MinerMk2 = DRAW.MinerMk3 = DRAW.MinerMk1; DRAW.FrackingSmasher = DRAW.Frack
 
 // Images personnelles importées par le joueur (IndexedDB) : elles remplacent les dessins.
 const PICS = {};
-const icon = id => PICS[id] ? `<img class="ic" src="${PICS[id]}" alt="">` : `<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-${id}"/></svg>`;
-const mach = id => PICS['m:' + id] ? `<img class="ic" src="${PICS['m:' + id]}" alt="">` : `<svg class="ic" viewBox="0 0 96 96" aria-hidden="true"><use href="#m-${id}"/></svg>`;
+// Ordre : image importée, image du jeu (js/pics.js, si présent et choisi), dessin original.
+let REALPICS = true;
+const hasGame = () => REALPICS && typeof GAMEPICS !== 'undefined';
+// Pièce ou bâtiment sans image connue : une case qui le dit, avec son nom (jamais un dessin inventé).
+const labelOf = id => { try { return id.startsWith('m:') ? local2(MACH[id.slice(2)][1], MACH[id.slice(2)][0]) : local2(ITEMS[id][0], META[id]?.[0] || ITEMS[id][0]); } catch { return id.replace(/^m:/, ''); } };
+const noPic = id => {
+  const L = ['']; for (const w of labelOf(id).split(' ')) { if (L[L.length - 1] && (L[L.length - 1] + ' ' + w).length > 12) L.push(w); else L[L.length - 1] += (L[L.length - 1] ? ' ' : '') + w; } const T = L.slice(0, 3), z = Math.min(13, 104 / Math.max(...T.map(t => t.length)) * 1.7), x = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112"><rect x="3" y="3" width="106" height="106" rx="14" fill="#f3f4f6" stroke="#8b919b" stroke-width="3" stroke-dasharray="8 6"/><g fill="none" stroke="#8b919b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M38 18h36v28H38zM38 40l11-10 9 8 6-5 10 8M34 14l44 36"/></g>${T.map((t, k) => `<text x="56" y="${70 + k * 14 + (3 - T.length) * 6}" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="${z}" fill="#33363c">${x(t)}</text>`).join('')}</svg>`);
+};
+const SIGNS = ['Power', 'Geyser']; // symboles de l'app, pas des objets du jeu
+const picOf = id => PICS[id] || (!hasGame() ? '' : GAMEPICS.has(id) ? 'img/' + id.replace(':', '_') + '.webp' : SIGNS.includes(id) ? '' : noPic(id));
+const icon = id => { const p = picOf(id); return p ? `<img class="ic" src="${p}" data-pic="${id}" alt="" decoding="async">` : `<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-${id}"/></svg>`; };
+const mach = id => { const p = picOf('m:' + id); return p ? `<img class="ic mi" src="${p}" data-pic="m:${id}" alt="" decoding="async">` : `<svg class="ic" viewBox="0 0 96 96" aria-hidden="true"><use href="#m-${id}"/></svg>`; };
+// À l'intérieur d'un SVG : box = attributs de position
+const inSvg = (id, box) => { const p = picOf(id); return p ? `<image href="${p}" ${box}/>` : `<use href="#${id.startsWith('m:') ? 'm-' + id.slice(2) : 'i-' + id}" ${box}/>`; };
+// Fichier introuvable : même case, une seule fois.
+if (typeof document !== 'undefined') document.addEventListener('error', e => { const t = e.target; if (t.dataset?.pic && !t.dataset.ko) { t.dataset.ko = 1; t.src = noPic(t.dataset.pic); } }, true);
 const symbols = () => `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${[...Object.keys(META), 'Power'].map(i => `<symbol id="i-${i}" viewBox="0 0 64 64">${itemSvg(i)}</symbol>`).join('')}${Object.keys(DRAW).map(i => `<symbol id="m-${i}" viewBox="0 0 96 96">${DRAW[i]()}</symbol>`).join('')}</svg>`;

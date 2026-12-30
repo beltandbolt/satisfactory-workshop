@@ -1,5 +1,11 @@
 // Deutsch. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const DE = {
+"Images":"Bilder",
+"Images du jeu":"Bilder aus dem Spiel",
+"Les vraies icônes de Satisfactory":"Die echten Satisfactory-Symbole",
+"Dessins":"Zeichnungen",
+"Des icônes simplifiées, faites pour cet outil":"Vereinfachte Symbole, für dieses Werkzeug gezeichnet",
+"Images des pièces et des bâtiments : © Coffee Stain Studios, tirées du wiki.":"Bilder der Teile und Gebäude: © Coffee Stain Studios, aus dem Wiki.",
 "Toucher une ressource":"Ressource antippen",
 "Pureté, débit et altitude":"Reinheit, Rate und Höhe",
 "Toucher un biome":"Biom antippen",

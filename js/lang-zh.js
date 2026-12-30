@@ -1,5 +1,11 @@
 // 简体中文. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const ZH = {
+"Images":"图片",
+"Images du jeu":"游戏图片",
+"Les vraies icônes de Satisfactory":"Satisfactory 原版图标",
+"Dessins":"手绘图标",
+"Des icônes simplifiées, faites pour cet outil":"为本工具绘制的简化图标",
+"Images des pièces et des bâtiments : © Coffee Stain Studios, tirées du wiki.":"零件和建筑图片：© Coffee Stain Studios，取自维基。",
 "Toucher une ressource":"点按资源",
 "Pureté, débit et altitude":"纯度、速率和海拔",
 "Toucher un biome":"点按生态区",

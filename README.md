@@ -46,4 +46,6 @@ To compare recipes with the wiki by hand, download [Template:DocsRecipes.json](h
 - Resource positions: [rockfactory/satisfactory-logistics](https://github.com/rockfactory/satisfactory-logistics), MIT © 2024 Leonardo Ascione, from [Hirashi3630/satisfactory_node_heatmap](https://github.com/Hirashi3630/satisfactory_node_heatmap) (MIT)
 - Android font: Saira Semi Condensed (SIL OFL)
 
-Fan project, not affiliated with Coffee Stain Studios. No game images are included; you can import your own in Settings.
+Fan project, not affiliated with Coffee Stain Studios. 
+
+The files in `img/` are Satisfactory images, © Coffee Stain Studios, taken from the wiki. No license in this project covers them. They are here for a free fan tool only. Remove `img/` and `js/pics.js` and the app falls back to its own drawings, as the Android version does.

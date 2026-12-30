@@ -1,5 +1,11 @@
 // English interface. Keys are the French sentences used in the code; {} marks a value, {0} {1} reorder them.
 const EN = {
+"Images":"Images",
+"Images du jeu":"Game images",
+"Les vraies icônes de Satisfactory":"The real Satisfactory icons",
+"Dessins":"Drawings",
+"Des icônes simplifiées, faites pour cet outil":"Simplified icons made for this tool",
+"Images des pièces et des bâtiments : © Coffee Stain Studios, tirées du wiki.":"Part and building images: © Coffee Stain Studios, taken from the wiki.",
 "Toucher une ressource":"Tap a resource",
 "Pureté, débit et altitude":"Purity, rate and altitude",
 "Toucher un biome":"Tap a biome",
