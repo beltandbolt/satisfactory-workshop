@@ -29,7 +29,7 @@ let lkKey = '', lkVal = {};
 // ---- Parties : chacune a ses usines, sa phase, ses déblocages, sa carte et sa base ----
 const PART = ['plans', 'cur', 'prog', 'tpl', 'tr', 'calc', 'map', 'me'], GEAR = ['belt', 'pipe', 'mk', 'alts'], gkey = id => KEY + '-' + id;
 const gname = (id = S.game) => { const k = S.games.findIndex(g => g.id === id); return S.games[k]?.name || _`Partie ${k + 1}`; };
-const pack = () => ({ ...Object.fromEntries(PART.map(k => [k, S[k]])), gear: Object.fromEntries(GEAR.map(k => [k, S.set[k]])) });
+const pack = () => ({ ...Object.fromEntries(PART.map(k => [k, S[k]])), plans: S.plans.map(lite), gear: Object.fromEntries(GEAR.map(k => [k, S.set[k]])) });
 const stash = id => STORE.stash(id, DEF);
 function game(id) {
   if (id === S.game) return true; const was = JSON.stringify(pack()); try { localStorage.setItem(gkey(S.game), was); } catch { toast(_`Plus assez de place sur cet appareil pour changer de partie.`); return false; }
@@ -71,40 +71,63 @@ function lackBox(refs) {
   return `<div class="lkb"><b>${_`Déblocages manquants`}</b><p>${_`Les chiffres servent à planifier. La construction exige :`}</p><ul>${L.slice(0, 7).map(([o, n]) => `<li><b>${esc(openTxt(o))}</b>${o[0] === '$' ? '' : `<small>${esc([...n].slice(0, 5).join(', '))}${n.size > 5 ? '…' : ''}</small>`}</li>`).join('')}${L.length > 7 ? `<li>${_`et ${L.length - 7} de plus`}</li>` : ''}</ul><button class="bt wide" data-act="to-prog">${_`Ouvrir Progression`}</button></div>`;
 }
 const local = () => STORE.write(S, DEF);
-function save() { P.t = Date.now(); const ok = local(); if (cloud) { clearTimeout(tSave); tSave = setTimeout(() => cloud(P), 1200); } return ok || !!cloud; }
+let rev = 0; // change à chaque retouche de l'usine : dit s'il faut recalculer et redessiner
+function save() { rev++; P.t = Date.now(); const ok = local(); if (cloud) { clearTimeout(tSave); tSave = setTimeout(() => cloud(P), 1200); } return ok || !!cloud; }
 // Un autre onglet a changé la sauvegarde : l'usine ouverte est remplacée si la sienne est plus récente, puis l'écran suit.
-let tM; STORE.on({ state: () => ({ S, D: DEF }), cloud: () => cloud, merged: () => { const q = S.plans.find(p => p.id === P?.id); if (q && q !== P) { P = q; sel = null; undo = []; redo = []; } clearTimeout(tM); tM = setTimeout(() => { if (!S.plans.includes(P)) { if (!S.plans.length) S.plans.push(mkPlan(NEW())); openPlan(S.plans[0]); } REALPICS = S.set.pics !== 'draw'; theme(); refresh(); }, 30); } });
+let tM; STORE.on({ state: () => ({ S, D: DEF }), cloud: () => cloud, merged: () => { const q = S.plans.find(p => p.id === P?.id); if (q && q !== P) { P = q; wake(); sel = null; undo = []; redo = []; } clearTimeout(tM); tM = setTimeout(() => { if (!S.plans.includes(P)) { if (!S.plans.length) S.plans.push(mkPlan(NEW())); openPlan(S.plans[0]); } REALPICS = S.set.pics !== 'draw'; theme(); refresh(); }, 30); } });
 const mkPlan = n => ({ id: uid(), gm: S.game, saved: false, ph: S.prog.phase, name: n, nodes: [], links: [], t: Date.now() });
 const NEW = () => tr('Nouvelle usine');
 const pnm = n => ['Nouvelle usine', ...[EN, ES, PT, DE, RU, ZH].map(D => D['Nouvelle usine'])].includes(n) ? NEW() : n; // une usine jamais nommée suit la langue
-function openPlan(p) { P = p; if (!p.man && !p.eq && !p.rt && p.links.length) tidy(p); // plans d'avant les manifolds
-  S.cur = p.id; sel = null; undo = []; redo = []; local(); render(); fit(); }
-const snap = () => JSON.stringify([P.nodes, P.links, !!P.man, !!P.h, !!P.x, !!P.eq, P.rt || []]);
-const restore = s => { [P.nodes, P.links, P.man, P.h, P.x, P.eq, P.rt] = JSON.parse(s); };
+function openPlan(p) { if (P && P !== p) { rest(); asleep = null; } P = p; if (!p.man && !p.eq && !p.rt && p.links.length && drawn(p, S.set.mk) <= LOT) tidy(p); // plans d'avant les manifolds
+  wake(); S.cur = p.id; sel = null; undo = []; redo = []; local(); render(); fit(); }
+// Une usine géante n'est gardée que par groupes dans l'historique et sur l'appareil (voir model.js).
+let snapC = null;
+const snap = () => { snapC = lot(P) ? shrink(P) : null; const { nodes, links } = snapC || P; return JSON.stringify([nodes, links, !!P.man, !!P.h, !!P.x, !!P.eq, snapC ? null : P.rt || []]); };
+const restore = s => {
+  const [nodes, links, man, h, x, eq, rt] = JSON.parse(s), c = { nodes, links }; rev++;
+  if (!rt && lot(P) && sig(shrink(P), P, true) === sig(c, { h, x, eq }, true)) { putBack(P, c); return true; } // vrai : seules des places ou des états ont changé
+  Object.assign(P, { nodes, links, man, h, x, eq, rt: rt || [] }); if (!rt) expand(P, S.set.mk);
+};
+// Hors de l'onglet Usine, une usine géante se replie : les autres pages la lisent vite. Rien n'a changé au retour ? Les machines reviennent telles quelles.
+let asleep = null; const shutUp = p => p.nodes.some(n => !n.g && (p.x && !n.x0 || n.x1) && count(n, S.set.mk) > 1); // reste-t-il un groupe à éclater ?
+function rest() { if (!lot(P)) return; const c = shrink(P); asleep = { p: P, nodes: P.nodes, links: P.links, rt: P.rt, k: sig(c, P, true) }; P.nodes = c.nodes; P.links = c.links; delete P.rt; rev++; }
+function wake() {
+  if (S.view !== 'build') return; const z = asleep, mk = S.set.mk; asleep = null; if (P.man || drawn(P, mk) <= LOT || !shutUp(P)) return; rev++;
+  const c = { nodes: P.nodes, links: P.links }; if (z?.p === P && z.k === sig(c, P, true)) { P.nodes = z.nodes; P.links = z.links; P.rt = z.rt; putBack(P, c); } else expand(P, mk);
+}
+const melt = p => { if (!lot(p)) return fold(p); const to = {}; p.nodes.forEach(n => { if (n.g) to[n.id] = n.g; }); Object.assign(p, shrink(p)); return to; }; // replie tout
+const lay = p => lot(p) ? Object.assign(p, shrink(p, true)) : tidy(p); // range tout ; une usine géante se range en se redéployant
+// Au-delà, l'app prévient avant d'éclater : ce que l'appareil supporte sans ralentir.
+const heavy = () => (navigator.deviceMemory || 8) < 4 || matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 600 ? 5000 : 12000;
 // Après chaque geste, les groupes éclatés sont redéployés : une machine de plus = un dessin de plus.
-const MAXX = 300;
-function spread(p) {
-  if (p.x && machines(p, S.set.mk) > MAXX) { fold(p); p.x = false; p.nodes.forEach(n => delete n.ps); toast(_`Plus de ${MAXX} machines : je garde le plan épuré pour rester lisible.`); return; }
-  const had = new Set(p.nodes.map(n => n.id)), r = unfold(p, S.set.mk); if (!r) return; if (r === 'tidy') tidy(p); p.nodes.forEach(n => had.has(n.id) || fresh.add(n.id));
+const MAXX = LOT, form = p => [p.nodes.length, p.links.length, !!p.h, !!p.x, !!p.eq].join();
+function spread(p, was) { // was : { k, f } structure d'une usine géante avant le geste
+  const mk = S.set.mk, m = p.man ? 0 : drawn(p, mk);
+  if (m > LOT && (shutUp(p) || p.nodes.some(n => n.g))) {
+    if (was && was.f === form(p) && !shutUp(p)) return;
+    if (!was && m > heavy() && !spread.ok) { fold(p); p.x = false; p.nodes.forEach(n => { delete n.ps; delete n.x1; }); toast(_`${nf(m)} machines : une icône par étape est conservée.`, ['burst', _`Tout éclater`]); return; }
+    Object.assign(p, shrink(p)); expand(p, mk, !!was && was.k === sig(p, p)); fresh.clear(); return;
+  }
+  const had = new Set(p.nodes.map(n => n.id)), r = unfold(p, mk); if (!r) return; if (r === 'tidy') tidy(p); p.nodes.forEach(n => had.has(n.id) || fresh.add(n.id));
 }
 // Un réglage touche tout le groupe : on replie, on applique, act() redéploie.
-const whole_ = fn => act(() => { if (P.nodes.some(n => n.g)) { const to = fold(P); sel = to[sel] || sel; C = compute(P, S.set); } return fn(); });
+const whole_ = fn => act(() => { if (P.nodes.some(n => n.g)) { const to = melt(P); sel = to[sel] || sel; C = compute(P, S.set); } return fn(); });
 const shape = p => p.nodes.map(n => n.id).join() + '|' + p.links.map(l => l.a + l.b + l.i).join();
-function act(fn, free) {
-  const s = snap(), ids = new Set(P.nodes.map(n => n.id)), ok = !free && !P.man && P.nodes.length > 1 && neat(P), k = shape(P), x0 = Math.min(...P.nodes.map(n => n.x)), y0 = Math.min(...P.nodes.map(n => n.y)), r = fn(); spread(P); fresh.forEach(id => ids.has(id) && fresh.delete(id));
+function act(fn, free, same) { // same : seules des places ou des états changent, le calcul reste bon
+  const s = snap(), was = snapC && { k: sig(snapC, P), f: form(P) }, ids = new Set(P.nodes.map(n => n.id)), ok = !free && !was && !P.man && P.nodes.length > 1 && neat(P), k = was ? '' : shape(P), x0 = Math.min(...P.nodes.map(n => n.x)), y0 = Math.min(...P.nodes.map(n => n.y)), hand = P.man, r = fn(); if (hand && !P.man && machines(P, S.set.mk) > LOT) P.x = false; spread(P, was); fresh.forEach(id => ids.has(id) && fresh.delete(id));
   // une usine bien rangée le reste
-  if (ok && !P.man && !P.eq && shape(P) !== k && !neat(P)) tidy(P, P.nodes, x0, y0);
-  if (sel && !P.nodes.some(n => n.id === sel)) sel = P.nodes.some(n => n.id === sel + '_0') ? sel + '_0' : null; if (snap() !== s) { undo.push(s); if (undo.length > 80) undo.shift(); redo = []; save(); } render(); return r; }
+  if (ok && !P.man && !P.eq && !lot(P) && shape(P) !== k && !neat(P)) tidy(P, P.nodes, x0, y0);
+  if (sel && !P.nodes.some(n => n.id === sel)) sel = P.nodes.some(n => n.id === sel + '_0') ? sel + '_0' : null; if (snap() !== s) { undo.push(s); if (undo.length > 80) undo.shift(); redo = []; save(); } render(same); return r; }
 
 // ---- Vue ----
 const V = { x: 0, y: 0, s: 1 }, field = $('#field'), world = $('#world');
 function view() {
   world.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.s})`;
-  const g = CELL * 2 * V.s; field.style.backgroundSize = `${g}px ${g}px`; field.style.backgroundPosition = `${V.x}px ${V.y}px`;
-  world.classList.toggle('far', V.s < (world.classList.contains('far') ? .54 : .48));
+  const g = CELL * 2 * V.s; if (!BIG.on) field.style.backgroundSize = `${g}px ${g}px`, field.style.backgroundPosition = `${V.x}px ${V.y}px`;
+  world.classList.toggle('far', V.s < (world.classList.contains('far') ? .54 : .48)); BIG.view();
 }
 const toWorld = (x, y) => [(x - V.x) / V.s, (y - V.y) / V.s];
-function zoom(k, x, y) { const s = Math.min(1.6, Math.max(.07, V.s * k)), f = s / V.s; V.x = x - (x - V.x) * f; V.y = y - (y - V.y) * f; V.s = s; view(); }
+function zoom(k, x, y) { const s = Math.min(1.6, Math.max(Math.min(.07, V.min || 1), V.s * k)), f = s / V.s; V.x = x - (x - V.x) * f; V.y = y - (y - V.y) * f; V.s = s; view(); }
 const land = () => innerWidth > innerHeight;
 const box4 = e => { const r = $(e).getBoundingClientRect(); return r.width && r.height ? r : null; };
 // partie du terrain qui n'est couverte par aucun panneau
@@ -117,7 +140,7 @@ function fit() {
   if (S.view !== 'build') return; const A = area(), w = A.r - A.l - (land() ? 0 : Math.max(62, innerWidth - (box4('#side')?.left ?? innerWidth))), h = A.b - A.t;
   if (!P.nodes.length) { V.s = Math.min(.8, w / 480); V.x = A.l + w / 2 - SZ / 2 * V.s; V.y = A.t + h / 2 - SZ / 2 * V.s; return view(); }
   const rt = P.man ? P.links.flatMap(l => l.pts.map(p => [0, 0, p[0], p[1]])) : !P.eq && P.nodes.length < 400 ? (P.rt || []).flatMap(r => r.seg) : [], xs = P.nodes.map(n => n.x * CELL).concat(rt.map(s => s[2] * CELL - SZ / 2)), ys = P.nodes.map(n => n.y * CELL).concat(rt.map(s => s[3] * CELL - SZ / 2)), mx = P.man ? 40 : P.h ? 74 : 24, x0 = Math.min(...xs) - mx, x1 = Math.max(...xs) + SZ + mx, y0 = Math.min(...ys) - 30, y1 = Math.max(...ys) + SZ + (P.h ? 24 : 76);
-  V.s = Math.max(.07, Math.min(1, (w - 16) / (x1 - x0), h / (y1 - y0)));
+  V.s = Math.min(1, (w - 16) / (x1 - x0), h / (y1 - y0)); V.min = P.nodes.length > LOT ? V.s * .8 : 0; if (!V.min) V.s = Math.max(.07, V.s);
   const room = w;
   V.x = A.l + (room - (x1 - x0) * V.s) / 2 - x0 * V.s; V.y = A.t + (h - (y1 - y0) * V.s) / 2 - y0 * V.s; view();
 }
@@ -149,55 +172,70 @@ const BELTC = '#7d8697', PIPEC = '#3f9fdc', lineC = i => i !== '*' && fluid(i) ?
 const mkOf = (i, q) => { const f = fluid(i), T = f ? PIPES : BELTS, own = S.set[f ? 'pipe' : 'belt'], one = q / lanes(i, q), k = T.findIndex(c => c >= one - 1e-3); return `Mk.${(k < 0 ? own : Math.min(k, own)) + 1}`; };
 // Écrit le modèle à intervalles réguliers sur chaque tronçon droit, jamais au milieu : l'étiquette du débit s'y trouve.
 const marks = (segs, txt) => segs.map(([a, b, c, d]) => { const L = Math.abs(a - c) + Math.abs(b - d); if (L < 96) return ''; const n = Math.max(1, Math.round(L / 330)), v = Math.abs(a - c) < 1; let o = ''; for (let k = 0; k < n; k++) { const t = (k + .25) / n, x = a + (c - a) * t, y = b + (d - b) * t; o += `<text class="mkt" x="${x}" y="${y}"${v ? ` transform="rotate(-90 ${x} ${y})"` : ''}>${txt}</text>`; } return o; }).join('');
+const chipOf = (l, q, [x, y]) => { const ln = lanes(l.i, q); return `<button class="chip${q < .005 ? ' dry' : ln > 1 ? ' over' : ''}" data-link="${l.id}" style="left:${x}px;top:${y}px" aria-label="${esc(name(l.i))} ${nf(q)}">${icon(l.i)}${nf(q)}${ln > 1 ? ` · ${_`${ln} lignes`}` : ''}</button>`; }; // débit, posé sur la ligne
 // Un trajet de manifold : une seule ligne par produit, à angle droit, qui longe les machines.
 function drawNet(r, k) {
-  const c = v => v * CELL, ls = P.links.filter(l => covers(r, l)); if (!ls.length) return ['', '', ls]; const q = ls.reduce((s, l) => s + C.flow[l.id], 0), ln = lanes(r.i, q), live = new Set(ls.flatMap(l => [l.a, l.b]));
+  const c = v => v * CELL, ls = P.links.filter(l => covers(r, l)); if (!ls.length) return ['', '', ls]; const q = ls.reduce((s, l) => s + C.flow[l.id], 0), live = new Set(ls.flatMap(l => [l.a, l.b]));
   let d = r.seg.map(s => `M${c(s[0])} ${c(s[1])}L${c(s[2])} ${c(s[3])}`).join('');
   for (const [id, x, y, x2, y2] of r.drop) { const n = C.N[id], a = r.at[id]; if (!n || !live.has(id)) continue; const out = ls.some(l => l.a === id); if (n.x === a[0] && n.y === a[1]) { if (x !== x2 || y !== y2) d += `M${c(x)} ${c(y)}L${c(x2)} ${c(y2)}`; } else { const [px, py] = out ? [x2, y2] : [x, y], mx = c(n.x) + SZ / 2, my = c(n.y) + SZ / 2; d += out ? `M${mx} ${my}H${c(px)}V${c(py)}` : `M${c(px)} ${c(py)}V${my}H${mx}`; } }
   const f = lineC(r.i), dots = r.dot.map(([x, y]) => `<rect x="${c(x) - 6}" y="${c(y) - 6}" width="12" height="12" rx="3" fill="${tint(f, .45)}" stroke="${INK}" stroke-width="2.500"/>`).join('');
-  return [`<path d="${d}" stroke="${INK}" stroke-width="13"/><path d="${d}" stroke="${f}" stroke-width="8"/><path class="flow" d="${d}" stroke="${tint(f, .6)}" stroke-width="3.500"/>${dots}${marks(r.seg.map(e => e.map(c)), mkOf(r.i, q))}`, r.chip ? `<button class="chip${q < .005 ? ' dry' : ln > 1 ? ' over' : ''}" data-link="${ls[0].id}" style="left:${c(r.chip[0])}px;top:${c(r.chip[1])}px" aria-label="${esc(name(r.i))} ${nf(q)}">${icon(r.i)}${nf(q)}${ln > 1 ? ` · ${_`${ln} lignes`}` : ''}</button>` : '', ls];
+  return [`<path d="${d}" stroke="${INK}" stroke-width="13"/><path d="${d}" stroke="${f}" stroke-width="8"/><path class="flow" d="${d}" stroke="${tint(f, .6)}" stroke-width="3.500"/>${dots}${marks(r.seg.map(e => e.map(c)), mkOf(r.i, q))}`, r.chip ? chipOf(ls[0], q, r.chip.map(c)) : '', ls];
+}
+// Lien hors manifold : un coude, avec la place de son étiquette
+function elbow(l) {
+  const a = C.N[l.a], b = C.N[l.b], H = P.h, p = H ? [a.x * CELL + SZ, a.y * CELL + SZ / 2, b.x * CELL, b.y * CELL + SZ / 2] : [a.y * CELL + SZ, a.x * CELL + SZ / 2, b.y * CELL, b.x * CELL + SZ / 2], m = (p[0] + p[2]) / 2, far = Math.max(p[1], p[3]) + SZ * .75;
+  const pts = p[2] > p[0] + 20 ? [[p[0], p[1]], [m, p[1]], [m, p[3]], [p[2], p[3]]] : [[p[0], p[1]], [p[0] + 30, p[1]], [p[0] + 30, far], [p[2] - 30, far], [p[2] - 30, p[3]], [p[2], p[3]]], xy = pts.map(v => H ? v : [v[1], v[0]]);
+  return { xy, z: pts.length > 4 ? [(xy[2][0] + xy[3][0]) / 2, (xy[2][1] + xy[3][1]) / 2] : [(xy[1][0] + xy[2][0]) / 2, (xy[1][1] + xy[2][1]) / 2] };
+}
+// Mode équilibré : décalage de chaque lien au départ et à l'arrivée
+function shifts() {
+  const off = {}, side = (key, other) => { const g = {}; P.links.forEach(l => (g[l[key]] ||= []).push(l)); for (const k in g) g[k].sort((p, q) => P.h ? C.N[p[other]].y - C.N[q[other]].y : C.N[p[other]].x - C.N[q[other]].x).forEach((l, i, a) => (off[l.id] ||= {})[key] = (i - (a.length - 1) / 2) * Math.min(26, 104 / a.length)); };
+  side('a', 'b'); side('b', 'a'); return off;
 }
 function drawLinks() {
   world.classList.toggle('man', !!P.man); if (P.man) { MAN.draw(); world.classList.toggle('still', P.nodes.length > 60); world.classList.toggle('h', !!P.h); return; } $('#ports').innerHTML = '';
   if (!P.eq) {
     let svg = '', chips = ''; const seen = new Set(); (P.rt || []).forEach((r, k) => { const [s, h, ls] = drawNet(r, k); svg += s; chips += h; ls.forEach(l => seen.add(l.id)); });
-    P.links.forEach((l, k) => { if (seen.has(l.id)) return; const a = C.N[l.a], b = C.N[l.b], q = C.flow[l.id], H = P.h, ln = lanes(l.i, q), p = H ? [a.x * CELL + SZ, a.y * CELL + SZ / 2, b.x * CELL, b.y * CELL + SZ / 2] : [a.y * CELL + SZ, a.x * CELL + SZ / 2, b.y * CELL, b.x * CELL + SZ / 2], m = (p[0] + p[2]) / 2, far = Math.max(p[1], p[3]) + SZ * .75;
-      const pts = p[2] > p[0] + 20 ? [[p[0], p[1]], [m, p[1]], [m, p[3]], [p[2], p[3]]] : [[p[0], p[1]], [p[0] + 30, p[1]], [p[0] + 30, far], [p[2] - 30, far], [p[2] - 30, p[3]], [p[2], p[3]]], xy = pts.map(v => H ? v : [v[1], v[0]]), d = 'M' + xy.map(v => v.join(' ')).join('L'), f = lineC(l.i), z = pts.length > 4 ? [(xy[2][0] + xy[3][0]) / 2, (xy[2][1] + xy[3][1]) / 2] : [(xy[1][0] + xy[2][0]) / 2, (xy[1][1] + xy[2][1]) / 2];
+    P.links.forEach((l, k) => { if (seen.has(l.id)) return; const q = C.flow[l.id], { xy, z } = elbow(l), d = 'M' + xy.map(v => v.join(' ')).join('L'), f = lineC(l.i);
       svg += `<path d="${d}" stroke="${INK}" stroke-width="13"/><path d="${d}" stroke="${f}" stroke-width="8"/><path class="flow" d="${d}" stroke="${tint(f, .6)}" stroke-width="3.500"/>` + marks(xy.slice(1).map((v, k) => [...xy[k], ...v]), mkOf(l.i, q));
-      chips += `<button class="chip${q < .005 ? ' dry' : ln > 1 ? ' over' : ''}" data-link="${l.id}" style="left:${z[0]}px;top:${z[1]}px" aria-label="${esc(name(l.i))} ${nf(q)}">${icon(l.i)}${nf(q)}${ln > 1 ? ` · ${_`${ln} lignes`}` : ''}</button>`; });
+      chips += chipOf(l, q, z); });
     $('#belts').innerHTML = svg + '<path id="wire" d=""/>'; $('#chips').innerHTML = chips; world.classList.toggle('still', P.nodes.length > 40); world.classList.toggle('h', !!P.h); return;
   }
-  const off = {}, spread = (key, other) => { const g = {}; P.links.forEach(l => (g[l[key]] ||= []).push(l)); for (const k in g) g[k].sort((p, q) => P.h ? C.N[p[other]].y - C.N[q[other]].y : C.N[p[other]].x - C.N[q[other]].x).forEach((l, i, a) => (off[l.id] ||= {})[key] = (i - (a.length - 1) / 2) * Math.min(26, 104 / a.length)); };
-  spread('a', 'b'); spread('b', 'a');
+  const off = shifts();
   let svg = '', chips = ''; const n = {};
   for (const l of P.links) {
-    const q = C.flow[l.id], c = curve(C.N[l.a], C.N[l.b], off[l.id].a, off[l.id].b), fl = fluid(l.i), k = n[l.b] = (n[l.b] || 0) + 1, [x, y] = c.at([.5, .36, .64][k % 3]), ln = lanes(l.i, q);
+    const q = C.flow[l.id], c = curve(C.N[l.a], C.N[l.b], off[l.id].a, off[l.id].b), fl = fluid(l.i), k = n[l.b] = (n[l.b] || 0) + 1, [x, y] = c.at([.5, .36, .64][k % 3]);
     svg += `<path d="${c.d}" stroke="${INK}" stroke-width="${fl ? 15 : 17}"/><path d="${c.d}" stroke="${lineC(l.i)}" stroke-width="${fl ? 10 : 12}"/><path class="flow" d="${c.d}" stroke="${tint(lineC(l.i), .6)}" stroke-width="4"/>` + [.2, .8].map(t => { const [x, y] = c.at(t); return `<text class="mkt" x="${x}" y="${y}">${mkOf(l.i, q)}</text>`; }).join('');
-    chips += `<button class="chip${q < .005 ? ' dry' : ln > 1 ? ' over' : ''}" data-link="${l.id}" style="left:${x}px;top:${y}px" aria-label="${esc(name(l.i))} ${nf(q)}">${icon(l.i)}${nf(q)}${ln > 1 ? ` · ${_`${ln} lignes`}` : ''}</button>`;
+    chips += chipOf(l, q, [x, y]);
   }
   $('#belts').innerHTML = svg + '<path id="wire" d=""/>'; $('#chips').innerHTML = chips;
   world.classList.toggle('still', P.links.length > 45); world.classList.toggle('h', !!P.h);
 }
-function nodeHtml(n) {
-  if (isLogi(n)) return MAN.nodeHtml(n);
+// Ce qu'un bâtiment affiche
+function face(n) {
   const s = C.st[n.id], main = mainOut(n), gen = n.k === 'r' && RATE[n.r].gen, miss = Object.keys(s.miss), it = gen ? Object.keys(RATE[n.r].in)[0] : main;
   const rate = gen ? mw(-s.mw) : n.k === 'r' ? nf(s.make[main] || 0) + unit(main) : n.k === 'src' ? nf(n.rate) + unit(n.item) : n.k === 'sink' ? nf(s.points) + _` pts/min` : nf(s.got[n.item] || 0) + unit(n.item);
   const lab = gen ? mname(RATE[n.r].m) : n.k === 'sink' ? mname('ResourceSink') : n.k === 'out' ? _`Livraison` : name(main);
   const ct = n.k === 'r' ? n.n : n.k === 'src' && s.ext ? Math.ceil(s.ext.n - 1e-3) : 0;
+  return { s, it, rate, lab, ct, miss, left: Object.keys(s.left) };
+}
+function nodeHtml(n) {
+  if (isLogi(n)) return MAN.nodeHtml(n);
+  const { s, it, rate, lab, ct, miss, left } = face(n);
   const bub = (i, c) => `<button class="bub ${c}" data-bub="${c === 'miss' ? 'in' : 'out'}" data-n="${n.id}" data-i="${i}" aria-label="${c === 'miss' ? _`Il manque` : _`Disponible :`} ${esc(name(i))}">${icon(i)}<b>${c === 'miss' ? '−' + nf(s.miss[i]) : '+' + nf(s.left[i])}</b></button>`;
-  const left = Object.keys(s.left);
   return `<div class="node ${n.k}${P.man && n.rot & 1 ? ' rv' : ''}${sel === n.id ? ' sel' : ''}${miss.length ? ' bad' : ''}${n.done ? ' done' : ''}${fresh.has(n.id) ? ' pop' : ''}" data-node="${n.id}" role="button" tabindex="0" aria-label="${esc(lab)} ${rate}" style="left:${n.x * CELL}px;top:${n.y * CELL}px${fresh.has(n.id) ? `;animation-delay:${Math.min(1400, Math.round((P.h ? n.x * 3 + n.y : n.y * 3 + n.x) * grow))}ms` : ''}"><div class="sp">${mach(sprite(n))}</div><div class="it">${icon(it)}</div>${ct ? `<div class="ct"${ct < 2 ? " data-one" : ""}>×${ct}</div>` : byHand(n) ? `<div class="ct hnd" title="${_`Dépôt manuel`}">${HANDSVG}<span>${_`À la main`}</span></div>` : ''}<div class="lb"><span>${esc(lab)}</span><b>${rate.replace(/( ?m³)?\/min$/, '<u>$&</u>')}</b></div>${miss.length && !P.man ? `<div class="bubs up">${miss.map(i => bub(i, 'miss')).join('')}</div>` : ''}${left.length && !P.man ? `<div class="bubs dn">${left.map(i => bub(i, s.block.includes(i) ? 'block' : '')).join('')}</div>` : ''}</div>`;
 }
 let grow = 0;
-function render() {
-  const born = fresh.size; if (born) { const u = P.nodes.map(n => P.h ? n.x * 3 + n.y : n.y * 3 + n.x), lo = Math.min(...u); grow = born > 3 && lo >= 0 ? 1100 / Math.max(1, Math.max(...u)) : 0; }
-  C = compute(P, S.set); if (sel && !C.N[sel]) sel = null;
-  $('#nodes').innerHTML = P.nodes.map(nodeHtml).join(''); drawLinks(); fresh.clear(); if (born > 3) { world.classList.remove('grow'); void world.offsetWidth; world.classList.add('grow'); }
+const burst_ = () => P.nodes.some(n => n.g) && !P.nodes.some(n => count(n, S.set.mk) > 1); // tout est-il éclaté ?
+function render(same) {
+  const giant = !P.man && P.nodes.length > LOT, key = P.id + '|' + rev + '|' + S.set.mk; if (giant) fresh.clear(); const born = fresh.size; if (born) { const u = P.nodes.map(n => P.h ? n.x * 3 + n.y : n.y * 3 + n.x), lo = Math.min(...u); grow = born > 3 && lo >= 0 ? 1100 / Math.max(1, Math.max(...u)) : 0; }
+  if (!giant || !C || C.key !== key && !same) C = compute(P, S.set); C.key = key; if (sel && !C.N[sel]) sel = null;
+  if (giant) BIG.draw(); else { BIG.off(); $('#nodes').innerHTML = P.nodes.map(nodeHtml).join(''); drawLinks(); if (!P.man && machines(P, S.set.mk) > LOT) BIG.warm(); } fresh.clear(); if (born > 3) { world.classList.remove('grow'); void world.offsetWidth; world.classList.add('grow'); }
   $('#pname').textContent = pnm(P.name); $('#gn').textContent = S.games.length > 1 ? gname() : ''; world.classList.toggle('xx', P.nodes.some(n => n.g)); auto();
   const net = C.tot.gen - C.tot.use, e = C.issues.length;
   $('#stats').innerHTML = P.nodes.length ? `<button data-act="report">${icon('Power')}${C.tot.gen ? (net >= 0 ? _`${mw(net)} en trop` : _`${mw(-net)} manquants`) : _`${mw(C.tot.use)} requis`}</button>${e ? `<button class="warn" data-act="issues">${_`${e} à régler`}</button>` : `<button class="fine" data-act="issues">${_`Équilibrée`}</button>`}` : '';
   const tip = !S.set.tips || !P.nodes.length ? '' : C.issues.some(i => i.t === 'miss') ? _`Bulle rouge : il manque une pièce. Touche-la pour choisir comment la produire.` : e ? _`Bulle jaune : un sous-produit est coincé. Touche-la pour lui trouver un usage.` : !sel ? (matchMedia('(hover:hover)').matches ? _`Cliquez un bâtiment ou un convoyeur pour le régler. Glissez un bâtiment pour le déplacer.` : _`Touche un bâtiment pour le régler. Garde le doigt dessus pour le déplacer.`) : '';
-  const mt = P.man && MAN.tip(); $('#hint').hidden = P.man ? !mt : !tip; $('#hint').innerHTML = P.man ? mt : tip && `<span>${tip}</span><button data-act="notips">${_`Masquer`}</button>`; $('#manb').classList.toggle('on', !!P.man); $('#manb').setAttribute('aria-pressed', !!P.man); $('#manb span').textContent = P.man ? _`Manuel` : _`Auto`;
+  const mt = P.man && MAN.tip(); $('#hint').hidden = P.man ? !mt : !tip; $('#hint').innerHTML = P.man ? mt : tip && `<span>${tip}</span><button data-act="notips">${_`Masquer`}</button>`; $('#manb').classList.toggle('on', !!P.man); $('#manb').setAttribute('aria-pressed', !!P.man); $('#manb span').textContent = P.man ? _`Manuel` : _`Auto`; const bb = $('#burstb'), all = burst_(); bb.hidden = P.man || !all && !P.nodes.some(n => count(n, S.set.mk) > 1); bb.classList.toggle('on', all); bb.setAttribute('aria-pressed', all); $('#burstb span').textContent = all ? _`Tout regrouper` : _`Tout éclater`; bb.setAttribute('aria-label', $('#burstb span').textContent); bb.querySelector('path').setAttribute('d', all ? 'M8 8h8v8H8zM3 3l4 4M21 3l-4 4M3 21l4-4M21 21l-4-4' : 'M9.500 9.500h5v5h-5zM8 3H3v5M3 3l5 5M16 3h5v5M21 3l-5 5M8 21H3v-5M3 21l5-5M16 21h5v-5M21 21l-5-5');
   $('[data-act=undo]').disabled = !undo.length; $('[data-act=redo]').disabled = !redo.length;
   document.body.classList.toggle('sel', !!sel || !!(P.man && MAN.selL)); inspect();
 }
@@ -257,7 +295,7 @@ function inspect() {
   const s = C.st[n.id], r = n.k === 'r' && RATE[n.r], main = mainOut(n), grp = n.g ? P.nodes.filter(m => m.g === n.g) : [n], many = grp.length > 1, sum = f => grp.reduce((t, m) => t + f(m), 0), num = count(n, S.set.mk);
   const io = (o, got, bad, dir) => Object.keys(o).map(i => `<button class="${i in bad ? 'ko' : ''}" data-act="${dir}" data-n="${n.id}" data-i="${i}">${icon(i)}<span><b>${o[i] === Infinity ? nf(got[i] || 0) : i in bad && dir === 'in' ? `${nf(got[i] || 0)} / ${nf(o[i])}` : nf(o[i])}${unit(i)}</b>${esc(name(i))}</span></button>`).join('');
   const lock = `<button class="sw${S.set.lock ? ' on' : ''}" data-act="lock" aria-pressed="${S.set.lock}"><span>${_`Garder les ratios`}<small>${S.set.lock ? _`Toute la chaîne suit quand tu changes un chiffre` : _`Seul ce bâtiment change`}</small></span></button>`;
-  const boom = P.man ? MAN.extra(n) : many ? `<button class="bt wide" data-act="burst1">${_`Regrouper les ${grp.length} machines en une icône`}</button>` : num > 1 ? `<button class="bt wide" data-act="burst1">${_`Éclater en ${num} machines séparées`}</button>` : '';
+  const boom = P.man ? MAN.extra(n) : many ? `<div class="bts x2"><button class="bt" data-act="burst1">${_`Regrouper ces ${nf(grp.length)}`}</button><button class="bt" data-act="burst" data-v="0">${_`Tout regrouper`}</button></div>` : num > 1 ? `<div class="bts x2"><button class="bt" data-act="burst1">${_`Éclater ces ${nf(num)}`}</button><button class="bt" data-act="burst" data-v="1">${_`Tout éclater`}</button></div>` : '';
   const feed = Object.keys(s.miss).length ? `<button class="cta" data-act="feed">${_`Construire tout ce qu’il lui faut`}</button>` : '';
   const head = (p, k, t, d) => `<div class="hd"><button class="pic" data-act="pic" data-i="${k}" aria-label="${_`Changer l’image`}">${p}</button><div><h2>${t}</h2><p>${d}</p></div><button class="x" data-act="desel" aria-label="${_`Fermer`}">${X}</button></div>`;
   let h, more = '';
@@ -300,7 +338,7 @@ const sheet = $('#sheet'); let onPick = null, back = null;
 function open(title, body, foot = '', id = title) { $('#toast').classList.remove('on'); const same = !sheet.hidden && sheet.dataset.t === id, y = same ? sheet.querySelector('.bd').scrollTop : 0; sheet.dataset.t = id; sheet.innerHTML = `<header>${back ? `<button class="bt bk" data-act="close">${_`Retour`}</button>` : ''}<h2>${esc(title)}</h2><button class="x" data-act="close" aria-label="${_`Fermer`}">${X}</button></header><div class="bd">${body}</div>${foot ? `<div class="ft">${foot}</div>` : ''}`; sheet.hidden = $('#veil').hidden = false; sheet.classList.toggle('kill', same); sheet.classList.remove('nw'); sheet.querySelector('.bd').scrollTop = y; }
 function close() { if (liveT) live(); if (back) { const b = back; back = null; return b(); } sheet.hidden = $('#veil').hidden = true; $('#info').hidden = true; sheet.dataset.t = ''; }
 const shut = () => { back = null; close(); };
-let tT; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('on'), 3200); };
+let tT; const toast = (m, b) => { const t = $('#toast'); t.textContent = m; if (b) t.insertAdjacentHTML('beforeend', `<button data-act="${b[0]}" data-v="1">${b[1]}</button>`); t.classList.toggle('tb', !!b); t.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('on'), b ? 9000 : 3200); };
 const ing = o => `<span class="ing">${Object.entries(o).filter(([i]) => i !== 'Power').map(([i, q]) => `<span>${icon(i)}${nf(q)}</span>`).join('')}</span>`;
 const li = (pic, t, sub, right, data, ref) => `<button class="li${ref ? lkc(ref) : ''}" ${data}${ref ? lka(ref) : ''}><span class="pic">${pic}</span><div><b>${t}</b>${sub}</div>${right ? `<em>${right}</em>` : ''}</button>`;
 const score = (r, i) => (r.alt ? 10 : 0) + (Object.keys(r.out)[0] === i ? 0 : 5) + (r.id.startsWith('Unpack') ? 6 : 0) + (oreSwap(r) ? 8 : 0) + (shutR(r.id) ? 20 : 0) - (r.name === ITEMS[i]?.[0] ? 1 : 0);
@@ -456,12 +494,12 @@ function preview(o) {
 function place(asNew) {
   if (!sol || sol.miss?.length) return; const { s, goals } = sol, T = { nodes: [], links: [] };
   build(T, s, goals); App.grind?.(T, goals);
-  if (asNew && P.nodes.length) { const p = mkPlan(''); S.plans.unshift(p); P = p; S.cur = p.id; undo = []; redo = []; }
+  if (asNew && P.nodes.length) { rest(); asleep = null; const p = mkPlan(''); S.plans.unshift(p); P = p; S.cur = p.id; undo = []; redo = []; }
   if (!P.nodes.length) { P.man = false; P.links = []; P.name = sol.name().slice(0, 60); P.h = land(); P.x = S.set.x; P.eq = S.set.eq; }
-  S.set.hello = true; T.x = P.man || P.x; T.h = P.h; T.eq = !P.man && P.eq; T.wide = P.man; spread(T); fresh.clear();
+  S.set.hello = true; const huge = !P.man && machines(T, S.set.mk) > LOT; T.x = !huge && (P.man || P.x); if (huge && !P.nodes.length) P.x = false; T.h = P.h; T.eq = !P.man && P.eq; T.wide = P.man; spread(T); fresh.clear();
   T.h = P.h; sel = null; T.nodes.forEach(n => fresh.add(n.id)); shut(); go('build');
   act(() => { const ox = P.nodes.length ? Math.max(...P.nodes.map(n => n.x)) + 6 : 0, oy = P.nodes.length ? Math.min(...P.nodes.map(n => n.y)) : 0; tidy(T, T.nodes, ox, oy); if (P.man) toManual(T, S.set); if (T.x !== P.x && !P.nodes.length) P.x = T.x; P.nodes.push(...T.nodes); P.links.push(...T.links); P.rt = P.man ? [] : [...(P.rt || []), ...(T.rt || [])]; }, true);
-  fit(); if ($('#toast').className !== 'on') toast(_`${real(P)} machines placées et reliées. Touche-en une pour l’ajuster.`);
+  fit(); if (!$('#toast').classList.contains('on')) huge && !lot(P) ? toast(_`${nf(real(P))} machines placées et reliées, une icône par étape.`, ['burst', _`Tout éclater`]) : toast(_`${real(P)} machines placées et reliées. Touche-en une pour l’ajuster.`);
 }
 
 // Bulles : il manque / il reste
@@ -497,7 +535,7 @@ function extend(only) {
 }
 function finish(only) { // complète puis range
   if (P.man) return MAN.finish(only);
-  const r = act(() => { if (P.nodes.some(n => n.g)) only = fold(P)[only] || only; const s = snap(), r = extend(only); if (!r.ok) { restore(s); return r; } if (r.add.length) { r.add.forEach(n => fresh.add(n.id)); tidy(P); } return r; });
+  const r = act(() => { if (P.nodes.some(n => n.g)) only = melt(P)[only] || only; const s = snap(), r = extend(only); if (!r.ok) { restore(s); return r; } if (r.add.length) { r.add.forEach(n => fresh.add(n.id)); lay(P); } return r; });
   toast(!r.ok ? _`Impossible avec tes recettes débloquées. Touche une bulle rouge pour choisir une alternative.` : r.add.length ? _`${r.add.length} blocs ajoutés, ratios ajustés` : _`Tout est relié`); fit();
 }
 
@@ -516,7 +554,7 @@ function report() {
   ${Object.keys(T.raw).length ? `<h3>${_`Arrivées par minute`}</h3>${mini(T.raw)}` : ''}${Object.keys(T.make).length ? `<h3>${_`Livré par minute`}</h3>${mini(T.make)}` : ''}`);
 }
 function issues() {
-  open(C.issues.length ? _`À régler` : _`Usine équilibrée`, (C.issues.length ? `<button class="cta" data-act="fixall" style="margin-bottom:8px">${_`Compléter toute l’usine`}</button>` : `<p style="margin-bottom:12px">${_`Chaque machine reçoit tout ce qu’il lui faut.`}</p>`) + C.issues.map(e => e.t === 'mix' ? li(e.i === '*' ? mach('PipeJunction') : icon(e.i), _`Mauvaise pièce sur un convoyeur`, `<small>${e.i === '*' ? _`Deux fluides se mélangent dans le même réseau` : _`${esc(name(e.i))} arrive à une entrée qui attend autre chose`}</small>`, '', `data-act="e-see" data-v="${e.l}"`) : li(icon(e.i), e.t === 'miss' ? _`Il manque ${nf(e.q)}${unit(e.i)}` : _`${nf(e.q)}${unit(e.i)} sans débouché`, `<small>${esc(name(e.i))} · ${e.t === 'miss' ? _`pour : ${low(mainOut(C.N[e.id]))}` : _`sous-produit de : ${low(mainOut(C.N[e.id]))}`}</small>`, '', `data-act="goto" data-n="${e.id}"`)).join('') + (P.man ? '' : `<button class="bt" data-act="balance" style="margin-top:14px;width:100%">${_`Ajuster l’amont au plus juste`}</button><p style="margin-top:6px">${_`Garde tes produits finis et redimensionne tout ce qui les alimente.`}</p>`));
+  open(C.issues.length ? _`À régler` : _`Usine équilibrée`, (C.issues.length ? `<button class="cta" data-act="fixall" style="margin-bottom:8px">${_`Compléter toute l’usine`}</button>` : `<p style="margin-bottom:12px">${_`Chaque machine reçoit tout ce qu’il lui faut.`}</p>`) + (lot(P) ? [...C.issues.reduce((m, e) => { const k = (C.N[e.id].g || e.id) + e.t + e.i, o = m.get(k); o ? o.q += e.q : m.set(k, { ...e }); return m; }, new Map()).values()] : C.issues).map(e => e.t === 'mix' ? li(e.i === '*' ? mach('PipeJunction') : icon(e.i), _`Mauvaise pièce sur un convoyeur`, `<small>${e.i === '*' ? _`Deux fluides se mélangent dans le même réseau` : _`${esc(name(e.i))} arrive à une entrée qui attend autre chose`}</small>`, '', `data-act="e-see" data-v="${e.l}"`) : li(icon(e.i), e.t === 'miss' ? _`Il manque ${nf(e.q)}${unit(e.i)}` : _`${nf(e.q)}${unit(e.i)} sans débouché`, `<small>${esc(name(e.i))} · ${e.t === 'miss' ? _`pour : ${low(mainOut(C.N[e.id]))}` : _`sous-produit de : ${low(mainOut(C.N[e.id]))}`}</small>`, '', `data-act="goto" data-n="${e.id}"`)).join('') + (P.man ? '' : `<button class="bt" data-act="balance" style="margin-top:14px;width:100%">${_`Ajuster l’amont au plus juste`}</button><p style="margin-top:6px">${_`Garde tes produits finis et redimensionne tout ce qui les alimente.`}</p>`));
 }
 // Mes usines
 let sure = null;
@@ -524,10 +562,10 @@ function plans() {
   open(_`Mes usines`, `<button class="li go" data-act="games"><div><b>${esc(gname())}</b><small>${_`Changer de partie ou en commencer une autre`}</small></div></button><label class="fld">${_`Nom de cette usine`}<input class="txt" id="p-name" value="${esc(P.name)}" maxlength="60" autocomplete="off"></label><h3>${_`Toutes tes usines`}</h3>${S.plans.map(p => { const i = p.nodes.find(n => n.k === 'out') || p.nodes[0]; return `<div class="li"><button class="pic" data-act="p-open" data-v="${p.id}" aria-label="${_`Ouvrir`}">${i ? icon(i.k === 'r' && RATE[i.r].gen ? 'Power' : mainOut(i)) : mach('ConstructorMk1')}</button><button data-act="p-open" data-v="${p.id}" style="flex:1;text-align:left"><b>${esc(p.name)}</b><small>${p.id === P.id ? _`Ouverte` + ' · ' : ''}${_`${real(p)} machines`}</small></button><button class="bt del" style="flex:none" data-act="p-del" data-v="${p.id}">${sure === p.id ? _`Confirmer` : _`Supprimer`}</button></div>`; }).join('')}
   <div class="bts"><button class="bt" data-act="p-dup">${_`Dupliquer celle-ci`}</button><button class="bt" data-act="p-share">${_`Code de partage`}</button></div>`, `<button class="bt" data-act="p-new">${_`Nouvelle usine vide`}</button><button class="cta" data-act="p-all">${_`Voir toutes mes usines ensemble`}</button>`);
 }
-const enc = p => btoa(unescape(encodeURIComponent(JSON.stringify({ n: p.name, d: p.nodes, l: p.man ? p.links.map(({ id, i, fl, rev, fluid, ...l }) => l) : p.links, h: !!p.h, x: !!p.x, eq: !!p.eq, man: !!p.man })))), dec = s => JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
+const enc = p => btoa(unescape(encodeURIComponent(JSON.stringify({ n: (p = lite(p)).name, d: p.nodes, l: p.man ? p.links.map(({ id, i, fl, rev, fluid, ...l }) => l) : p.links, h: !!p.h, x: !!p.x, eq: !!p.eq, man: !!p.man })))), dec = s => JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
 const clean = o => { // un code vient d'ailleurs : on ne garde que ce qu'on connaît
   const f = v => Math.max(-9999, Math.min(1e7, +v || 0)), sid = v => String(v).replace(/[^\w-]/g, '').slice(0, 20).replace(/^(?=__|(constructor|toString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable|toLocaleString)$)/, 'x'), p = mkPlan(String(o.n || _`Usine reçue`).slice(0, 60)); p.h = !!o.h; p.x = !!o.x; p.eq = !!o.eq; p.man = !!o.man; const pt = (v, re) => re.test(String(v)) ? { v: String(v) } : null, PRT = /^([io]:\w{1,60}|s[0-3])$/, its = a => Array.isArray(a) ? a.filter(i => Object.hasOwn(ITEMS, i)).slice(0, 8) : undefined;
-  p.nodes = o.d.filter(n => n.k === 'r' ? Object.hasOwn(RATE, n.r) : ['src', 'out', 'sink'].includes(n.k) ? Object.hasOwn(ITEMS, n.item) : p.man && ['split', 'merge', 'tee'].includes(n.k)).map(n => ({ id: sid(n.id), k: n.k, x: p.man ? r2(f(n.x)) : Math.round(f(n.x)), y: p.man ? r2(f(n.y)) : Math.round(f(n.y)), ...(p.man ? { rot: Math.round(f(n.rot)) & 3, ...(its(n.pi) ? { pi: its(n.pi) } : {}), ...(its(n.po) ? { po: its(n.po) } : {}), ...(/^s[0-3]$/.test(n.ov) ? { ov: n.ov } : {}) } : {}), done: !!n.done, ...(n.g ? { g: sid(n.g) } : {}), ...(n.x1 ? { x1: true } : {}), ...(n.x0 ? { x0: true } : {}), ...(n.k === 'r' ? { r: n.r, n: Math.max(1, Math.round(f(n.n))), c: Math.max(1e-4, Math.min(250, f(n.c))) } : ['split', 'merge', 'tee'].includes(n.k) ? {} : { item: n.item, rate: Math.max(0, f(n.rate)), pur: n.pur in PURITY ? n.pur : 'norm' }) }));
+  p.nodes = o.d.filter(n => n.k === 'r' ? Object.hasOwn(RATE, n.r) : ['src', 'out', 'sink'].includes(n.k) ? Object.hasOwn(ITEMS, n.item) : p.man && ['split', 'merge', 'tee'].includes(n.k)).map(n => ({ id: sid(n.id), k: n.k, x: p.man ? r2(f(n.x)) : Math.round(f(n.x)), y: p.man ? r2(f(n.y)) : Math.round(f(n.y)), ...(p.man ? { rot: Math.round(f(n.rot)) & 3, ...(its(n.pi) ? { pi: its(n.pi) } : {}), ...(its(n.po) ? { po: its(n.po) } : {}), ...(/^s[0-3]$/.test(n.ov) ? { ov: n.ov } : {}) } : {}), done: !!n.done, ...(n.g ? { g: sid(n.g) } : {}), ...(n.x1 ? { x1: true } : {}), ...(n.x0 ? { x0: true } : {}), ...(!p.man && Array.isArray(n.ps) ? { ps: n.ps.slice(0, 2e4).map(q => [f(q?.[0]), f(q?.[1]), !!q?.[2]]) } : {}), ...(!p.man && Array.isArray(n.mv) ? { mv: [f(n.mv[0]), f(n.mv[1])] } : {}), ...(n.fr ? { fr: 1 } : {}), ...(n.k === 'r' ? { r: n.r, n: Math.max(1, Math.round(f(n.n))), c: Math.max(1e-4, Math.min(250, f(n.c))) } : ['split', 'merge', 'tee'].includes(n.k) ? {} : { item: n.item, rate: Math.max(0, f(n.rate)), pur: n.pur in PURITY ? n.pur : 'norm' }) }));
   if (p.man) { p.links = o.l.filter(l => Array.isArray(l.pts) && l.pts.length > 1).map(l => ({ id: uid(), a: l.a ? sid(l.a) : null, b: l.b ? sid(l.b) : null, ...(l.a && pt(l.ap, PRT) ? { ap: l.ap } : {}), ...(l.b && pt(l.bp, PRT) ? { bp: l.bp } : {}), pts: l.pts.slice(0, 200).map(q => [r2(f(q?.[0])), r2(f(q?.[1]))]), ...(l.mk >= 0 && l.mk < 6 ? { mk: Math.round(l.mk) } : {}), ...(l.par > 1 ? { par: Math.min(99, Math.round(l.par)) } : {}) })); for (const l of p.links) for (const s of ['a', 'b']) if (l[s]) { const n = p.nodes.find(n => n.id === l[s]); if (!n || !portOf(n, l[s + 'p'])) { l[s] = null; delete l[s + 'p']; } } return p; }
   p.links = o.l.filter(l => Object.hasOwn(ITEMS, l.i)).map(l => ({ id: uid(), a: sid(l.a), b: sid(l.b), i: l.i, ...(l.q > 0 ? { q: f(l.q) } : {}) })); return p; };
 let ks = 'plan'; const keepSheet = () => { back = null; open(_`Enregistrer dans Ma base`, `<label class="fld">${_`Nom de cette usine`}<input class="txt" id="k-name" value="${esc(P.name)}" maxlength="60" autocomplete="off"></label><h3>${_`Phase du jeu`}</h3>${seg('k-ph', PHASES.map((_x, k) => [k, _`Phase ${k + 1}`]), P.ph ?? S.prog.phase)}<h3>${_`Où en est cette usine dans le jeu ?`}</h3>${stPick('k-st', ks)}`, `<button class="cta" data-act="k-ok">${_`Enregistrer`}</button>`, 'keep'); if (P.ph == null) P.ph = S.prog.phase; };
@@ -582,7 +620,7 @@ function labels() {
   document.querySelectorAll('[data-t]:not(.tile)').forEach(e => { if (e !== sheet) e.textContent = tr(e.dataset.t); }); document.querySelectorAll('[data-ta]').forEach(e => e.setAttribute('aria-label', tr(e.dataset.ta)));
   App.sndIcon?.(); $('#langb select').innerHTML = langOpts(); $('#langb b').textContent = LANG.toUpperCase(); $('#langb span').textContent = LANGS[LANG].label; $('#langb select').setAttribute('aria-label', _`Changer de langue`); $('#q-dock').placeholder = _`Chercher`;
 }
-function go(v) { if (v !== S.view) $('#toast').classList.remove('on'); S.view = v; document.body.dataset.view = v; document.querySelectorAll('#nav button').forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-current', b.dataset.v === v); }); $('#catm').hidden = true; local(); if (v === 'build') { render(); fit(); } else App.show?.[v]?.(); }
+function go(v) { if (v !== S.view) $('#toast').classList.remove('on'); S.view = v; v === 'build' ? wake() : rest(); document.body.dataset.view = v; document.querySelectorAll('#nav button').forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-current', b.dataset.v === v); }); $('#catm').hidden = true; local(); if (v === 'build') { render(); fit(); } else App.show?.[v]?.(); }
 
 // ---- Barre de pièces ----
 let cat = 'brut', dq = '';
@@ -602,7 +640,7 @@ function drop(t, id, x, y) {
   let n; const r = t === 'i' && !(id in RAW) && !NATURE.includes(id) && recipesFor(id)[0];
   if (t === 'r') n = newRecipe(id, 1, x, y); else if (r) n = newRecipe(r.id, 1, x, y); else n = { id: uid(), k: 'src', item: id, rate: fluid(id) ? 120 : 60, x, y };
   [n.x, n.y] = P.man ? MAN.near(n, x, y) : nearestFree(P, x, y); if (P.man) n.rot = P.h ? 0 : 1; fresh.add(n.id); sel = n.id;
-  act(() => { P.nodes.push(n); autolink(P, new Set([n.id])); }, P.nodes.length > 1 && !P.nodes.every(m => !P.links.length)); reveal(n);
+  if (lot(P)) n.fr = 1; act(() => { P.nodes.push(n); autolink(P, new Set([n.id])); }, P.nodes.length > 1 && !P.nodes.every(m => !P.links.length)); reveal(n);
 }
 
 // ---- Gestes ----
@@ -610,7 +648,7 @@ const pts = new Map(); let G = null, hold; const calm = () => { if (!world.class
 const cellOf = (x, y) => { const [a, b] = toWorld(x, y); return [Math.round(a / CELL - W / 2), Math.round(b / CELL - W / 2)]; };
 const mark = (x, y) => { const c = $('#cell'); c.hidden = false; c.style.left = x * CELL + 'px'; c.style.top = y * CELL + 'px'; };
 const buzz = () => { try { navigator.vibrate?.(12); } catch {} };
-function lift(id, x, y) { G = { t: 'node', id, el: document.querySelector(`[data-node="${id}"]`), n: C.N[id], x, y }; G.el.classList.add('lift'); $('#trash').hidden = false; document.body.classList.add('lifting'); buzz(); }
+function lift(id, x, y) { G = { t: 'node', id, el: document.querySelector(`[data-node="${id}"]`), n: C.N[id], x, y }; G.el.classList.add('lift'); BIG.lift(id); $('#trash').hidden = false; document.body.classList.add('lifting'); buzz(); }
 const inTrash = (x, y) => { const r = $('#trash').getBoundingClientRect(); return y > r.top && x > r.left && x < r.right; };
 // Le navigateur ne doit rien interpréter lui-même (appui long, élan), sinon il avale parfois le toucher suivant.
 field.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
@@ -618,9 +656,9 @@ field.addEventListener('pointerdown', e => {
   if (e.button > 0) return; if (document.activeElement?.matches('input')) document.activeElement.blur(); field.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
   if (pts.size === 2) { clearTimeout(hold); if (G?.t === 'man') MAN.cancel(); if (G?.t === 'node') { document.body.classList.remove('lifting'); $('#cell').hidden = $('#trash').hidden = true; render(); } G = { t: 'pinch' }; calm(); return; }
   if (P.man) { G = { t: 'man' }; return MAN.down(e); }
-  const b = e.target.closest('.bub'), n = e.target.closest('.node'), c = e.target.closest('.chip');
+  const b = e.target.closest('.bub'), c = e.target.closest('.chip'), n = e.target.closest('.node') || !c && BIG.at(e.clientX, e.clientY); // n.far : vu de trop loin, on ne fait que le choisir
   G = { t: 'wait', b, n, c, x: e.clientX, y: e.clientY, mouse: e.pointerType === 'mouse' };
-  if (n && !b && !G.mouse) hold = setTimeout(() => { if (G?.t === 'wait') lift(n.dataset.node, G.x, G.y); }, 260);
+  if (n && !n.far && !b && !G.mouse) hold = setTimeout(() => { if (G?.t === 'wait') lift(n.dataset.node, G.x, G.y); }, 260);
 });
 field.addEventListener('pointermove', e => {
   const p = pts.get(e.pointerId); if (!p || !G) return; const x = e.clientX, y = e.clientY;
@@ -629,7 +667,7 @@ field.addEventListener('pointermove', e => {
   if (G.t === 'wait' && Math.hypot(x - G.x, y - G.y) > 7) {
     clearTimeout(hold);
     if (G.b) { G.t = 'wire'; $('#wire').dataset.on = 1; }
-    else if (G.n && (G.mouse || G.n.dataset.node === sel)) lift(G.n.dataset.node, G.x, G.y);
+    else if (G.n && !G.n.far && (G.mouse || G.n.dataset.node === sel)) lift(G.n.dataset.node, G.x, G.y);
     else { G.t = 'pan'; calm(); }
   }
   if (G.t === 'pan') { V.x += x - p[0]; V.y += y - p[1]; view(); }
@@ -647,10 +685,10 @@ const endPtr = e => {
   const off = e.type === 'pointercancel';
   if (g.t === 'node') {
     if (!off && g.to && dead) return void (sel = null, act(() => { P.nodes = P.nodes.filter(n => n !== g.n); }), toast(_`Démoli. Touche Annuler pour le ravoir.`));
-    if (g.to && !off) act(() => { if (g.to[0] !== g.n.x || g.to[1] !== g.n.y) { P.nodes.splice(P.nodes.indexOf(g.n), 1); [g.n.x, g.n.y] = nearestFree(P, ...g.to); P.nodes.push(g.n); } }, true); else { render(); if (!off) nodeMenu(g.id); } return;
+    if (g.to && !off) act(() => { if (lot(P)) [g.n.x, g.n.y] = nearestFree({ nodes: P.nodes.filter(m => m !== g.n) }, ...g.to); else if (g.to[0] !== g.n.x || g.to[1] !== g.n.y) { P.nodes.splice(P.nodes.indexOf(g.n), 1); [g.n.x, g.n.y] = nearestFree(P, ...g.to); P.nodes.push(g.n); } }, true, lot(P)); else { render(); if (!off) nodeMenu(g.id); } return;
   }
   if (g.t === 'wire') {
-    $('#wire').setAttribute('d', ''); const o = document.elementsFromPoint(e.clientX, e.clientY).find(x => x.closest?.('.node'))?.closest('.node')?.dataset.node, { n, i, bub } = g.b.dataset;
+    $('#wire').setAttribute('d', ''); const o = document.elementsFromPoint(e.clientX, e.clientY).find(x => x.closest?.('.node'))?.closest('.node')?.dataset.node || BIG.at(e.clientX, e.clientY)?.dataset.node, { n, i, bub } = g.b.dataset;
     if (o && o !== n && !off) join(bub === 'out' ? n : o, bub === 'out' ? o : n, i); else if (!off) bub === 'in' ? feedSheet(n, i) : useSheet(n, i); return;
   }
   if (g.t === 'wait' && !off) {
@@ -662,10 +700,10 @@ const endPtr = e => {
 };
 field.addEventListener('pointerup', endPtr); field.addEventListener('pointercancel', endPtr);
 field.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || !e.shiftKey) zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), e.clientX, e.clientY); else { V.x -= e.deltaY; view(); } }, { passive: false });
-field.addEventListener('contextmenu', e => { e.preventDefault(); if (P.man) return e.pointerType === 'touch' ? undefined : MAN.menu(e.clientX, e.clientY); const n = e.target.closest('.node'); if (n && sel !== n.dataset.node) select(n.dataset.node); });
-field.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || pts.size) return; if (P.man) MAN.hover(e); else field.style.cursor = !e.target.closest('.node,.bub,.chip') && autoBelt(e.clientX, e.clientY) ? 'pointer' : ''; });
+field.addEventListener('contextmenu', e => { e.preventDefault(); if (P.man) return e.pointerType === 'touch' ? undefined : MAN.menu(e.clientX, e.clientY); const n = e.target.closest('.node') || BIG.at(e.clientX, e.clientY); if (n && sel !== n.dataset.node) select(n.dataset.node); });
+field.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || pts.size) return; if (P.man) MAN.hover(e); else field.style.cursor = !e.target.closest('.node,.bub,.chip') && (BIG.hit(e.clientX, e.clientY) || autoBelt(e.clientX, e.clientY)) ? 'pointer' : ''; });
 // En automatique, un convoyeur se touche aussi : sa fiche propose de le modifier à la main.
-function autoBelt(x, y) { const [wx, wy] = toWorld(x, y).map(v => v / CELL), t = 11 / (CELL * V.s); let b = null, d0 = t; for (const r of P.rt || []) for (const s of r.seg) { const d = Math.hypot(Math.max(Math.min(s[0], s[2]) - wx, 0, wx - Math.max(s[0], s[2])), Math.max(Math.min(s[1], s[3]) - wy, 0, wy - Math.max(s[1], s[3]))); if (d < d0) { const l = P.links.find(l => covers(r, l)); if (l) { d0 = d; b = l; } } } return b; }
+function autoBelt(x, y) { if (BIG.on) return BIG.belt(x, y); const [wx, wy] = toWorld(x, y).map(v => v / CELL), t = 11 / (CELL * V.s); let b = null, d0 = t; for (const r of P.rt || []) for (const s of r.seg) { const d = Math.hypot(Math.max(Math.min(s[0], s[2]) - wx, 0, wx - Math.max(s[0], s[2])), Math.max(Math.min(s[1], s[3]) - wy, 0, wy - Math.max(s[1], s[3]))); if (d < d0) { const l = P.links.find(l => covers(r, l)); if (l) { d0 = d; b = l; } } } return b; }
 field.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const b = e.target.closest('.bub'), n = e.target.closest('.node'), c = e.target.closest('.chip'); e.preventDefault(); if (b) b.dataset.bub === 'in' ? feedSheet(b.dataset.n, b.dataset.i) : useSheet(b.dataset.n, b.dataset.i); else if (n) select(n.dataset.node); else if (c) P.man ? A['e-see']({ v: c.dataset.link }) : linkSheet(c.dataset.link); });
 function join(a, b, i) {
   if (P.man) return void act(() => MAN.join(a, b, i), true);
@@ -696,10 +734,15 @@ addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDra
 const setCalc = o => { App.kindFor(o); Object.assign(S.calc, o); local(); calc(); };
 const inCalc = (t, l, cb) => { back = calc; pick(t, l, i => { back = null; cb(i); }); };
 const A = {
-  burst: () => {
-    if (P.man) return;
-    const xx = P.x || P.nodes.some(n => n.g); if (!P.nodes.length) return; if (!xx && machines(P, S.set.mk) > MAXX) return toast(_`Plus de ${MAXX} machines : éclatez plutôt une étape à la fois, depuis sa fiche.`);
-    act(() => { if (xx) { fold(P); P.x = false; P.nodes.forEach(n => { delete n.x1; delete n.x0; delete n.ps; }); tidy(P); } else { P.x = true; P.nodes.forEach(n => delete n.x0); } }); S.set.x = !xx; local(); fit(); toast(xx ? _`Une icône par étape, avec le nombre de machines` : _`Chaque machine est maintenant dessinée et branchée`);
+  // v : '1' tout éclater, '0' tout regrouper, rien : l'inverse de ce qui est affiché
+  burst: (d = {}, _b, then) => {
+    if (P.man || !P.nodes.length) return; const on = d.v ? d.v === '1' : !burst_(), n = real(P); if (S.view !== 'build') go('build');
+    if (on && n > heavy() && !d.ok) return open(_`Tout éclater ?`, `<p>${_`${nf(n)} machines à dessiner. Sur cet appareil, chaque changement peut prendre plusieurs secondes.`}</p>`, `<button class="bt" data-act="shut">${_`Garder les groupes`}</button><button class="cta" data-act="burst" data-v="1" data-ok="1">${_`Tout éclater`}</button>`, 'burst');
+    if (d.ok) shut(); $('#toast').classList.remove('on');
+    BIG.wait(on ? n : 0, () => {
+      spread.ok = 1; act(() => { if (on) { P.x = true; P.nodes.forEach(n => delete n.x0); } else { fold(P); P.x = false; P.nodes.forEach(n => { delete n.x1; delete n.x0; delete n.ps; }); tidy(P); } }); spread.ok = 0;
+      S.set.x = on; local(); fit(); toast(!on ? _`Une icône par étape, avec le nombre de machines` : P.nodes.length > LOT ? _`${nf(n)} machines dessinées. Approchez-vous pour les détails.` : _`Chaque machine est maintenant dessinée et branchée`); then?.();
+    });
   },
   'n-go': d => { Object.assign(S.tr, { item: d.i, rate: Math.round(+d.q), by: 'dist', m: Math.round(+d.m) }); shut(); go('transport'); },
   games: () => { gsure = ''; games(); }, 'g-go': d => { if (game(d.v)) toast(_`Partie ouverte : ${gname()}`); },
@@ -710,9 +753,9 @@ const A = {
   'k-set': d => { setSt(P, d.v); save(); render(); A.keep(); toast(`${P.name} : ${ST()[d.v][0].toLowerCase()}`); },
   'k-ph': d => { P.ph = +d.v; P.name = $('#k-name').value; keepSheet(); }, 'k-st': d => { ks = d.v; P.name = $('#k-name').value; keepSheet(); },
   'k-ok': () => { P.name = $('#k-name').value.trim() || P.name; P.saved = true; setSt(P, ks); const ok = save(); render(); if (!ok) { back = null; return open(_`Usine non enregistrée`, `<p>${_`L’espace de cet appareil est plein ou bloqué. L’usine reste ouverte, mais elle disparaîtra à la fermeture. Copiez son code de partage, puis libérez de l’espace.`}</p>`, `<button class="bt" data-act="shut">${_`Fermer`}</button><button class="cta" data-act="p-share">${_`Code de partage`}</button>`, 'keepko'); } open(_`Usine enregistrée`, `<div class="nx"><span class="pic">${ICO.ok}</span><div><b>${esc(P.name)}</b><span>${_`Tu la retrouves dans l’onglet Ma base, avec toutes les autres.`}</span></div></div><div class="mb">${App.thumb(P)}</div>${App.nextCard()}`, `<button class="bt" data-act="shut">${_`Continuer ici`}</button><button class="cta" data-act="k-see" data-v="${P.id}">${_`Voir dans Ma base`}</button>`); },
-  look: () => open(_`Affichage du plan`, `<h3 style="margin-top:0">${_`Convoyeurs`}</h3>` + opts('look0', [[0, _`Automatique`, _`L’app relie les machines et range tout elle-même`], [1, _`Manuel`, _`Vous posez chaque convoyeur, séparateur et groupeur`]], +!!P.man) + (P.man ? '' : `<h3>${_`Machines`} ${inf('draw')}</h3>` + opts('look1', [[1, _`Plan éclaté`, _`Chaque machine est dessinée et branchée, comme dans le jeu`], [0, _`Plan épuré`, _`Une seule icône par étape, avec le nombre (×4)`]], +(!!P.x || P.nodes.some(n => n.g))) + `<h3>${_`Branchements`} ${inf('wire')}</h3>` + opts('look2', [[0, _`Manifold`, _`Une ligne droite longe chaque rangée de machines. Propre et compact`], [1, _`Équilibré`, _`Chaque machine reçoit sa part exacte par ses propres lignes. Plus chargé`]], +!!P.eq)), '', 'look'), look0: d => { shut(); if (!!P.man !== (d.v === '1')) A.man(); },
-  look1: d => { if ((P.x || P.nodes.some(n => n.g)) !== (d.v === '1')) A.burst(); A.look(); }, look2: d => { S.set.eq = d.v === '1'; if (!!P.eq !== S.set.eq) { act(() => { P.eq = S.set.eq; if (P.nodes.length) tidy(P); }); fit(); } A.look(); },
-  burst1: () => { act(() => { const n = P.nodes.find(n => n.id === sel); if (n.g) { const g = n.g; fold(P, g); const m = P.nodes.find(n => n.id === g); delete m.x1; delete m.ps; m.x0 = true; sel = g; tidy(P); } else { n.x1 = true; delete n.x0; } }); fit(); },
+  look: () => open(_`Affichage du plan`, `<h3 style="margin-top:0">${_`Convoyeurs`}</h3>` + opts('look0', [[0, _`Automatique`, _`L’app relie les machines et range tout elle-même`], [1, _`Manuel`, _`Vous posez chaque convoyeur, séparateur et groupeur`]], +!!P.man) + (P.man ? '' : `<h3>${_`Machines`} ${inf('draw')}</h3>` + opts('look1', [[1, _`Plan éclaté`, _`Chaque machine est dessinée et branchée, comme dans le jeu`], [0, _`Plan épuré`, _`Une seule icône par étape, avec le nombre (×4)`]], +burst_()) + `<h3>${_`Branchements`} ${inf('wire')}</h3>` + opts('look2', [[0, _`Manifold`, _`Une ligne droite longe chaque rangée de machines. Propre et compact`], [1, _`Équilibré`, _`Chaque machine reçoit sa part exacte par ses propres lignes. Plus chargé`]], +!!P.eq)), '', 'look'), look0: d => { shut(); if (!!P.man !== (d.v === '1')) A.man(); },
+  look1: d => A.burst(d, null, () => { if (sheet.dataset.t === 'look') A.look(); }), look2: d => { S.set.eq = d.v === '1'; if (!!P.eq !== S.set.eq) { act(() => { P.eq = S.set.eq; if (P.nodes.length) lay(P); }); fit(); } A.look(); },
+  burst1: () => { act(() => { const n = P.nodes.find(n => n.id === sel); if (n.g) { const g = n.g; fold(P, g); const m = P.nodes.find(n => n.id === g); delete m.x1; delete m.ps; m.x0 = true; sel = g; lay(P); } else { n.x1 = true; delete n.x0; } }); fit(); },
   nm: d => { shut(); if (d.v === 'sel') return select(d.n); sel = d.n; A[d.v](d); if (d.v === 'burst1' || d.v === 'done') select(null); },
   wirex: d => { S.set.eq = d.v === '1'; local(); last ? preview(last) : calc(); }, drawx: d => { S.set.x = d.v === '1'; local(); last ? preview(last) : calc(); }, hello: () => { S.set.hello = true; local(); auto(); },
   quick: d => { App.kindFor({ want: d.i }); const g = S.calc.gen; Object.assign(S.calc, { mode: 'rate', want: d.i, rate: +d.q, have: d.have || [], alts: 'std', rec: {}, recW: '', only: false, gen: d.i === 'Power' ? g : '', burn: false, hand: '' }); local(); ban = d.ban?.length ? d.ban : null; result(); const no = !sol || sol.miss.length || ways(request()); ban = null; if (no) return calc(); place(true); }, // un choix à faire (récolte ou non) : on ouvre le calculateur
@@ -724,15 +767,15 @@ const A = {
   catmenu: () => { $('#catm').hidden = !$('#catm').hidden; }, fold: () => { S.set.fold = !S.set.fold; local(); dock(); fit(); }, notips: () => { S.set.tips = false; local(); render(); toast(_`Conseils masqués. Tu peux les remettre dans Réglages.`); }, 's-tips': () => { S.set.tips = !S.set.tips; local(); render(); settings(); },
   'to-prog': () => { shut(); go('progress'); },
   haul: d => { shut(); Object.assign(S.tr, { item: d.i, rate: Math.max(1, Math.round(d.q)) }); go('transport'); },
-  undo: () => { if (undo.length) { redo.push(snap()); restore(undo.pop()); save(); render(); seen(); } }, redo: () => { if (redo.length) { undo.push(snap()); restore(redo.pop()); save(); render(); seen(); } },
-  tidy: () => { if (P.man) { act(() => { for (const l of P.links) { const a = l.a && portOf(C.N[l.a], l.ap), b = l.b && portOf(C.N[l.b], l.bp), z = l.pts; l.pts = route(P, a || { x: z[0][0], y: z[0][1] }, b || { x: z[z.length - 1][0], y: z[z.length - 1][1] }, l); } }, true); return toast(_`Tous les convoyeurs sont redressés. Les machines n’ont pas bougé.`); } if (P.nodes.length) { act(() => { P.h = land(); autolink(P); tidy(P); }); fit(); } }, cat: d => { cat = d.v; dq = $('#q-dock').value = ''; $('#catm').hidden = true; dock(); $('#tray').scrollTo(0, 0); },
+  undo: () => { if (undo.length) { redo.push(snap()); const q = restore(undo.pop()); save(); render(q); seen(); } }, redo: () => { if (redo.length) { undo.push(snap()); const q = restore(redo.pop()); save(); render(q); seen(); } },
+  tidy: () => { if (P.man) { act(() => { for (const l of P.links) { const a = l.a && portOf(C.N[l.a], l.ap), b = l.b && portOf(C.N[l.b], l.bp), z = l.pts; l.pts = route(P, a || { x: z[0][0], y: z[0][1] }, b || { x: z[z.length - 1][0], y: z[z.length - 1][1] }, l); } }, true); return toast(_`Tous les convoyeurs sont redressés. Les machines n’ont pas bougé.`); } if (P.nodes.length) { act(() => { P.h = land(); autolink(P); lay(P); }); fit(); } }, cat: d => { cat = d.v; dq = $('#q-dock').value = ''; $('#catm').hidden = true; dock(); $('#tray').scrollTo(0, 0); },
   's-map': () => { S.me.map = S.me.map === 0 ? 1 : 0; local(); if (S.view === 'map') App.show.map(); settings(); },
   's-pics': d => { S.set.pics = d.v; REALPICS = d.v !== 'draw'; local(); App.redrawMap?.(); refresh(); },
   's-snd': d => { S.set.snd = +d.v; local(); App.tick?.(); settings(); },
   'wk-go': () => { wkMsg = _`Vérification…`; $('#wk').innerHTML = wikiBox(); wikiGo(true); }, 'wk-use': () => { WIKI.apply(); local(); location.reload(); },
   lock: () => { S.set.lock = !S.set.lock; local(); render(); },
-  done: () => act(() => { C.N[sel].done = !C.N[sel].done; }), pur: d => whole_(() => { C.N[sel].pur = d.v; }), del: () => { const id = sel; sel = null; act(() => { if (P.man) MAN.remove(id); else P.nodes = P.nodes.filter(n => n.id !== id); }); },
-  dup: () => act(() => { const n = { ...C.N[sel], id: uid(), done: false }; delete n.g; delete n.x1;[n.x, n.y] = P.man ? MAN.near(n, n.x + sizeOf(n) + 2, n.y) : nearestFree(P, n.x + (P.h ? 6 : 4), n.y); P.nodes.push(n); fresh.add(n.id); sel = n.id; }), feed: () => { const id = sel; sel = null; finish(id); },
+  done: () => act(() => { C.N[sel].done = !C.N[sel].done; }, false, lot(P)), pur: d => whole_(() => { C.N[sel].pur = d.v; }), del: () => { const id = sel; sel = null; act(() => { if (P.man) MAN.remove(id); else P.nodes = P.nodes.filter(n => n.id !== id); }); },
+  dup: () => act(() => { const n = { ...C.N[sel], id: uid(), done: false }; delete n.g; delete n.x1;[n.x, n.y] = P.man ? MAN.near(n, n.x + sizeOf(n) + 2, n.y) : nearestFree(P, n.x + (P.h ? 6 : 4), n.y); if (lot(P)) n.fr = 1; P.nodes.push(n); fresh.add(n.id); sel = n.id; }), feed: () => { const id = sel; sel = null; finish(id); },
   in: d => feedSheet(d.n, d.i), out: d => useSheet(d.n, d.i), unlink: d => { close(); act(() => { const l = P.links.find(l => l.id === d.v), t = !P.eq && P.rt?.find(r => covers(r, l)), g = id => C.N[id].g || id, a = g(l.a); P.links = P.links.filter(o => o !== l && !(t && o.i === l.i && g(o.a) === a)); }); }, join: d => { close(); join(d.a, d.b, d.i); },
   'man-go': () => { shut(); A.man(); }, mk: d => { close(); sel = null; MAN.pend = null; if (d.v === 'all') return P.man ? act(() => MAN.chain(d.n, d.i, C.st[d.n].miss[d.i] || C.st[d.n].need[d.i]), true) || toast(_`Impossible avec tes recettes débloquées. Touche une bulle rouge pour choisir une alternative.`) : finish(d.n); const q = C.st[d.n].miss[d.i] || C.st[d.n].need[d.i]; act(() => { const n = addNear(d.n, d.v === 'src' ? { id: uid(), k: 'src', item: d.i, rate: q } : newRecipe(d.v, q / RATE[d.v].netOut[d.i], 0, 0), -5); hook(n.id, d.n, d.i, n.id); }); },
   use: d => { close(); sel = null; MAN.pend = null; const q = C.st[d.n].left[d.i] || C.st[d.n].make[d.i]; act(() => { const n = addNear(d.n, d.v === 'out' || d.v === 'sink' ? { id: uid(), k: d.v, item: d.i, rate: 0 } : newRecipe(d.v, q / RATE[d.v].netIn[d.i], 0, 0), 5); hook(d.n, n.id, d.i, n.id); }); },
@@ -749,7 +792,7 @@ const A = {
     App.refit();
     setCalc({});
   }), 'c-new': () => { if (liveT) live(); place(true); }, 'c-here': () => { if (liveT) live(); place(false); },
-  'p-open': d => { close(); openPlan(S.plans.find(p => p.id === d.v)); }, 'p-new': () => { const p = mkPlan(NEW()); p.h = land(); p.x = S.set.x; p.eq = S.set.eq; S.plans.unshift(p); shut(); go('build'); openPlan(p); }, 'p-dup': () => { const p = { ...structuredClone(P), id: uid(), name: P.name + ' ' + _`(copie)`, t: Date.now() }; S.plans.unshift(p); openPlan(p); save(); plans(); },
+  'p-open': d => { close(); openPlan(S.plans.find(p => p.id === d.v)); }, 'p-new': () => { const p = mkPlan(NEW()); p.h = land(); p.x = S.set.x; p.eq = S.set.eq; S.plans.unshift(p); shut(); go('build'); openPlan(p); }, 'p-dup': () => { const p = { ...structuredClone(lite(P)), id: uid(), name: P.name + ' ' + _`(copie)`, t: Date.now() }; S.plans.unshift(p); openPlan(p); save(); plans(); },
   'p-kill': id => { S.gone[id] = Date.now(); S.plans = S.plans.filter(p => p.id !== id); if (cloud) cloud({ id, gone: true, t: Date.now() }); if (!S.plans.length) S.plans.push(mkPlan(NEW())); if (P.id === id) openPlan(S.plans[0]); local(); }, 'p-del': d => { if (sure !== d.v) { sure = d.v; return plans(); } sure = null; A['p-kill'](d.v); plans(); },
   'p-share': share, 'p-copy': async () => { try { await navigator.clipboard.writeText($('#p-code').value); toast(_`Code copié`); } catch { $('#p-code').select(); toast(_`Code sélectionné : copie-le à la main`); } },
   'p-import': () => { try { const p = clean(dec($('#p-in').value)); compute(p); S.plans.unshift(p); back = null; close(); openPlan(p); save(); } catch { toast(_`Ce code est incomplet ou abîmé. Recopie-le en entier.`); } },
@@ -792,7 +835,7 @@ App.back = () => {
   if (!$('#hello').hidden) { A['h-skip'](); return true; } if (!sheet.hidden) { close(); return true; }
   if (S.view === 'build' && (sel || MAN.selL || MAN.pend)) { MAN.pend = null; select(null); return true; } if (S.view !== 'build') { go('build'); return true; } return false;
 };
-App.ed = { $, CELL, SZ, V, esc, nf, name, mname, unit, toast, act, render, select, seg, toWorld, view, calm, buzz, inTrash, fit, fresh, MAXX, get P() { return P; }, get C() { return C; }, set C(v) { C = v; }, get sel() { return sel; }, set sel(v) { sel = v; }, line: lineC, marks, setCat: v => { cat = v; dock(); } };
+App.ed = { nodeHtml, face, curve, elbow, shifts, chip: chipOf, lanes, mkOf, color, sprite, byHand, get rev() { return rev; }, $, CELL, SZ, V, esc, nf, name, mname, unit, toast, act, render, select, seg, toWorld, view, calm, buzz, inTrash, fit, fresh, MAXX, get P() { return P; }, get C() { return C; }, set C(v) { C = v; }, get sel() { return sel; }, set sel(v) { sel = v; }, line: lineC, marks, setCat: v => { cat = v; dock(); } };
 Object.assign(App, { used, closed, shutR, lkc, lka, lit, lacks, opens, openTxt, lkTag, mineQ, best, base: stdSet, last: () => last, sol: () => sol, recRow, swapOf: () => { const n = C.N[sel], i = mainOut(n); return { n, i, q: C.st[n.id].make[i] }; }, handOf, whence, HANDSVG, myMs, msKey, setCalc: o => setCalc(o), pickNode: id => select(id), sheetName: () => sheet.hidden ? '' : sheet.dataset.t, gname, ST, stOf, setSt, stPick, openPlan: p => openPlan(p), calcSet: o => Object.assign(S.calc, o), unsel: () => select(null), keep: (...l) => { l.filter(Boolean).forEach(p => { p.t = Date.now(); if (cloud) cloud(p); }); local(); }, opts, inf, S, $, A, esc, nf, plain, name, mname, unit, mw, low, local, render, fit, go, open, close, shut, toast, seg, stepper, li, tile, found, craft, mine, lk, calc, sizing, preview, gear, recipesFor, dock, land, norm, slim, idbPut: (u, id) => tx(s => s.put(u, id)), pickItem: pick });
 // ---- Démarrage (appelé par start.js une fois toutes les vues chargées) ----
 App.start = () => {
@@ -808,7 +851,7 @@ idb().then(d => { const r = d.transaction('p').objectStore('p').openCursor(); r.
 (async () => {
   const db = await window.claude?.use?.('db'), user = await window.claude?.use?.('user'), id = await user?.id?.(); if (!db || !id) return;
   const root = 'data/users/' + id, busy = {};
-  const put = async p => { if (busy[p.id]) { busy[p.id] = p; return; } busy[p.id] = true; try { await db.doc(`${root}/${p.id}`).set(p.gone ? { gone: true, t: p.t } : { t: p.t, gm: p.gm || 'a', gn: S.games.find(g => g.id === (p.gm || 'a'))?.name || '', json: JSON.stringify(p) }); } catch {} const n = busy[p.id]; delete busy[p.id]; if (n !== true) put(n); };
+  const put = async p => { if (busy[p.id]) { busy[p.id] = p; return; } busy[p.id] = true; try { await db.doc(`${root}/${p.id}`).set(p.gone ? { gone: true, t: p.t } : { t: p.t, gm: p.gm || 'a', gn: S.games.find(g => g.id === (p.gm || 'a'))?.name || '', json: JSON.stringify(lite(p)) }); } catch {} const n = busy[p.id]; delete busy[p.id]; if (n !== true) put(n); };
   try {
     const seen = {}, r = await db.collection(root).get(); let ch = false;
     for (const d of r.docs) { const v = d.data(), gm = v.gm || 'a'; seen[d.id] = v.t; if (gm !== S.game && !v.gone) { if (S.gone[d.id] >= v.t) continue; if (!S.games.some(g => g.id === gm)) { S.games.push({ id: gm, name: v.gn || '' }); ch = true; } const o = stash(gm) || { me: { done: true } }, L = o.plans ||= [], j = L.findIndex(p => p.id === d.id); if (j < 0 || L[j].t < v.t) { try { const q = JSON.parse(v.json); j < 0 ? L.push(q) : L[j] = q; localStorage.setItem(gkey(gm), JSON.stringify(o)); } catch {} } continue; } const i = S.plans.findIndex(p => p.id === d.id); if (v.gone) { if (i >= 0 && S.plans[i].t <= v.t && S.plans.length > 1) { S.plans.splice(i, 1); ch = true; } continue; } if (S.gone[d.id] >= v.t) continue; if (i < 0 || S.plans[i].t < v.t) { let o; try { o = JSON.parse(v.json); } catch { continue; } if (i < 0) S.plans.push(o); else S.plans[i] = o; ch = true; } }

@@ -139,16 +139,54 @@ function unfold(plan, mk = 2) {
 }
 // Replie tous les groupes (ou un seul). Renvoie la correspondance ancien → nouveau.
 function fold(plan, only) {
-  const G = {}, to = {}; for (const n of plan.nodes) if (n.g && (!only || n.g === only)) (G[n.g] ||= []).push(n);
+  const G = {}, to = {}, one = {}; for (const n of plan.nodes) if (n.g && (!only || n.g === only)) (G[n.g] ||= []).push(n);
   for (const g in G) {
-    const P = G[g], n = { ...P[0], id: g, ps: P.map(p => [p.x, p.y, !!p.done]), done: P.every(p => p.done), x: Math.round(P.reduce((s, p) => s + p.x, 0) / P.length), y: Math.round(P.reduce((s, p) => s + p.y, 0) / P.length) };
+    const P = G[g], n = one[g] = { ...P[0], id: g, ps: P.map(p => [p.x, p.y, !!p.done]), done: P.every(p => p.done), x: Math.round(P.reduce((s, p) => s + p.x, 0) / P.length), y: Math.round(P.reduce((s, p) => s + p.y, 0) / P.length) };
     if (n.k === 'r') { const a = P.reduce((s, p) => s + amount(p), 0); n.n = P.reduce((s, p) => s + p.n, 0); n.c = a / n.n * 100; } else n.rate = P.reduce((s, p) => s + p.rate, 0);
-    delete n.g; P.forEach(p => to[p.id] = g); plan.nodes[plan.nodes.indexOf(P[0])] = n; plan.nodes = plan.nodes.filter(p => !P.includes(p));
+    delete n.g; P.forEach(p => to[p.id] = g);
   }
+  plan.nodes = plan.nodes.flatMap(n => { if (!(n.id in to)) return [n]; const g = to[n.id], m = one[g]; one[g] = null; return m ? [m] : []; });
   const seen = new Set(); plan.links = plan.links.map(({ q, ...l }) => ({ ...l, a: to[l.a] || l.a, b: to[l.b] || l.b })).filter(l => { const k = l.a + '>' + l.b + '>' + l.i; return !seen.has(k) && seen.add(k); });
   return to;
 }
 const machines = (plan, mk) => plan.nodes.reduce((s, n) => s + count(n, mk), 0);
+
+// ---- Usine géante : plus de LOT dessins une fois éclatée ----
+// En mémoire, chaque machine existe. Sur l'appareil et dans Annuler, on ne garde que les groupes : la disposition se recalcule, toujours la même.
+// Seul ce que la personne a changé est noté : `ps` (places et état des machines d'un groupe touché), `mv` (bâtiment seul déplacé), `fr` (posé à la main, hors rangement).
+const LOT = 300, HOME = new WeakMap(); // HOME : la place prévue de chaque machine
+const lot = p => !p.man && p.nodes.length > LOT && p.nodes.some(n => n.g);
+const drawn = (p, mk) => p.nodes.reduce((s, n) => s + (n.g ? 1 : p.x && !n.x0 || n.x1 ? Math.max(1, count(n, mk)) : 1), 0); // dessins, une fois éclaté ce qui doit l'être
+const away = n => { const h = HOME.get(n); return !!h && (h[0] !== n.x || h[1] !== n.y); }, tight = q => +q.toPrecision(12);
+function shrink(plan, clear) { // forme compacte, sans toucher au plan ; clear : oublie les déplacements
+  const G = {}, to = {}, nodes = [];
+  for (const n of plan.nodes) if (n.g) { if (!G[n.g]) nodes.push(G[n.g] = []); G[n.g].push(n); to[n.id] = n.g; } else { const m = { ...n }; if (clear) { delete m.fr; delete m.mv; delete m.ps; } else if (!m.fr && away(n)) m.mv = [n.x, n.y]; nodes.push(m); }
+  const seen = new Set(), links = []; for (const { q, ...l } of plan.links) { const a = to[l.a] || l.a, b = to[l.b] || l.b, k = a + '>' + b + '>' + l.i; if (!seen.has(k)) { seen.add(k); links.push({ ...l, a, b }); } }
+  return { links, nodes: nodes.map(P => {
+    if (!Array.isArray(P)) return P; const n = { ...P[0], id: P[0].g }, d = P.filter(p => p.done).length, mid = k => Math.round(P.reduce((s, p) => s + p[k], 0) / P.length); delete n.g; delete n.new; n.x = mid('x'); n.y = mid('y'); n.done = d === P.length;
+    if (n.k === 'r') { const c = P[0].c; n.n = P.length; if (P.some(p => p.c !== c || p.n > 1)) { n.n = P.reduce((s, p) => s + p.n, 0); n.c = tight(P.reduce((s, p) => s + amount(p), 0) / n.n * 100); } } else n.rate = tight(P.reduce((s, p) => s + p.rate, 0));
+    if (d && d < P.length || !clear && P.some(away)) n.ps = P.map(p => [p.x, p.y, !!p.done]); return n;
+  }) };
+}
+// Déploie une forme compacte. Le résultat ne dépend que des groupes et des liens : recharger ou annuler rend exactement la même usine.
+function expand(plan, mk = 2, keep = true) {
+  const O = {}, K = {}, ix = {}; plan.nodes.forEach((n, k) => { ix[n.id] = k; if (n.ps || n.mv) O[n.id] = { ps: n.ps, mv: n.mv }; delete n.ps; delete n.mv; if (n.fr && count(n, mk) > 1) delete n.fr; });
+  plan.links = plan.links.filter(l => l.a in ix && l.b in ix).sort((p, q) => ix[p.a] - ix[q.a] || ix[p.b] - ix[q.b] || (p.i < q.i ? -1 : p.i > q.i ? 1 : 0));
+  const put = () => { plan.rt = []; tidy(plan, plan.nodes.filter(n => !n.fr)); }; put(); unfold(plan, mk); put();
+  for (const n of plan.nodes) {
+    if (!n.fr) HOME.set(n, [n.x, n.y]); const o = O[n.g || n.id]; if (!o) continue; if (o.mv) { if (keep) [n.x, n.y] = o.mv; continue; }
+    const j = n.g ? K[n.g] = (K[n.g] ?? -1) + 1 : 0, s = o.ps[j]; if (!s) { n.done = o.ps.every(e => e[2]); continue; } n.done = !!s[2]; if (keep && s[0] != null) [n.x, n.y] = s;
+  }
+  return plan;
+}
+const lite = p => { if (!lot(p)) return p; const { rt, ...q } = p; return { ...q, ...shrink(p) }; }; // ce qui part en sauvegarde
+// Ce qui fixe la disposition. `all` : tout ce qui n'est pas une place ou un état.
+const sig = (c, p, all) => JSON.stringify([p.h ? 1 : 0, p.x ? 1 : 0, p.eq ? 1 : 0, c.nodes.map(({ x, y, ps, mv, done, ...n }) => all ? n : [n.id, n.r || n.item, n.n, n.x0, n.x1, n.fr, n.k === 'src' ? [n.rate, n.pur] : 0]), c.links.map(l => l.a + '>' + l.b + '>' + l.i).sort()]);
+// Remet une forme compacte dans une usine déjà déployée de même structure : seules les places et les états changent.
+function putBack(plan, c) {
+  const M = {}, K = {}; c.nodes.forEach(n => M[n.id] = n);
+  for (const n of plan.nodes) { const m = M[n.g || n.id], j = n.g ? K[n.g] = (K[n.g] ?? -1) + 1 : 0, s = m.ps?.[j], h = HOME.get(n); n.done = s ? !!s[2] : !!m.done; if (n.fr) { n.x = m.x; n.y = m.y; } else [n.x, n.y] = s || m.mv || h; }
+}
 
 // Disposition en arbre : ressources d'abord, produit fini à la fin. Les machines d'un même groupe restent en bloc.
 function tidy(plan, nodes = plan.nodes, ox = 0, oy = 0) {
@@ -198,14 +236,18 @@ function loose(plan, us, U, E, lay, ox, oy) {
 function manifold(plan, us, U, of, lay, ox, oy) {
   const T = 3, G = plan.wide ? 1.5 : .5, R2 = v => Math.round(v * 100) / 100, ins = {}, outs = {}, nets = {}; us.forEach(u => { ins[u] = []; outs[u] = []; });
   for (const l of plan.links) { const a = of[l.a], b = of[l.b]; if (!a || !b || a === b) continue; if (!outs[a].includes(l.i)) outs[a].push(l.i); if (!ins[b].includes(l.i)) ins[b].push(l.i); const t = (nets[a + '>' + l.i] ||= { a, i: l.i, to: new Set() }).to; t.add(b); }
-  const NL = Object.values(nets), one = u => U[u].length < 2, cols = u => one(u) ? 1 : Math.max(2, Math.min(8, Math.ceil(Math.sqrt(U[u].length * (plan.h ? 1.3 : .9))))), rowsN = u => Math.ceil(U[u].length / cols(u));
+  const NL = Object.values(nets), one = u => U[u].length < 2; let flat = plan.h ? 1.3 : .9; const huge = us.reduce((s, u) => s + U[u].length, 0) > LOT, most = huge ? 48 : 8, cols = u => one(u) ? 1 : Math.max(2, Math.min(most, Math.ceil(Math.sqrt(U[u].length * flat)))), rowsN = u => Math.ceil(U[u].length / cols(u));
   const rowH = u => T + G * (ins[u].length + outs[u].length) + G, high = u => one(u) ? T + 1 : rowsN(u) * rowH(u) + 1, wide = u => cols(u) * (T + G) - G;
+  // usine géante : des rangées plus ou moins longues, pour que l'ensemble tienne à peu près dans un écran
+  if (huge) { const size = k => { flat = k; const w = [], h = []; us.forEach(u => { const L = lay[u]; w[L] = Math.max(w[L] || 0, wide(u)); h[L] = (h[L] || 0) + high(u); }); return w.reduce((s, v) => s + (v || 0) + 3, 0) / Math.max(...h.filter(Boolean)); }, want = plan.h ? 1.5 : 1.3, gap = k => Math.abs(Math.log(size(k) / want)); flat = [.3, .5, .9, 1.3, 2, 3, 4.5, 7, 11].reduce((a, b) => gap(b) < gap(a) ? b : a); }
   // couches, avec un passage réservé pour chaque trajet qui saute une couche
   const rows = []; us.forEach(u => (rows[lay[u]] ||= []).push(u)); for (let k = 0; k < rows.length; k++) rows[k] ||= [];
   const nb = {}, dum = new Set(), tie = (a, b) => { (nb[a] ||= []).push(b); (nb[b] ||= []).push(a); };
   NL.forEach((n, k) => { n.k = k; const f = [...n.to].filter(b => lay[b] > lay[n.a]), top = Math.max(lay[n.a], ...f.map(b => lay[b])); n.rep = { [lay[n.a]]: n.a }; for (let L = lay[n.a] + 1; L < top; L++) { const d = `~${k}~${L}`; dum.add(d); rows[L].push(d); n.rep[L] = d; tie(n.rep[L - 1], d); } f.forEach(b => tie(n.rep[lay[b] - 1], b)); n.fwd = f; n.back = [...n.to].filter(b => lay[b] <= lay[n.a]); });
   const half = u => dum.has(u) ? .5 : high(u) / 2, pos = order(rows, nb, half, 30), all = rows.flat(), min = Math.min(...all.map(u => pos[u] - half(u))), top = {};
   let bottom = 0; rows.forEach(r => { let last = 0; r.forEach(u => { let t = Math.round((pos[u] - half(u) - min) * 2) / 2; if (t < last) t = last; top[u] = t; last = t + 2 * half(u); bottom = Math.max(bottom, last); }); });
+  // usine géante : les bandes vides d'un bord à l'autre sont resserrées
+  if (huge) { const I = all.map(u => [top[u], top[u] + 2 * half(u), u]).sort((a, b) => a[0] - b[0]); let end = 0, cut = 0; for (const [t, e, u] of I) { if (t - end > 2) cut += t - end - 2; top[u] = t - cut; end = Math.max(end, e); } bottom -= cut; }
   // l'ordre des lignes d'entrée suit la provenance, pour limiter les croisements
   const mid = u => top[u] + half(u); us.forEach(b => { const from = i => { const v = NL.filter(n => n.i === i && n.to.has(b)).map(n => mid(n.rep[lay[b] - 1] || n.a)); return v.reduce((s, x) => s + x, 0) / v.length; }; ins[b].sort((i, j) => one(b) ? from(i) - from(j) : from(j) - from(i)); });
   const mc = (u, r) => one(u) ? top[u] + .5 : top[u] + .5 + r * rowH(u) + G * ins[u].length;
@@ -251,10 +293,11 @@ function manifold(plan, us, U, of, lay, ox, oy) {
 }
 // Un lien est « tracé » si ses deux bouts font partie d'un même trajet de manifold.
 const covers = (r, l) => r.i === l.i && l.a in r.at && l.b in r.at;
-const neat = p => !p.eq && !!p.rt && p.links.every(l => p.rt.some(r => covers(r, l))) && p.nodes.every(n => { const r = p.rt.find(r => n.id in r.at); return !r || r.at[n.id][0] === n.x && r.at[n.id][1] === n.y; });
+const neat = p => { if (p.eq || !p.rt) return false; const by = {}, at = {}; p.rt.forEach(r => { (by[r.i] ||= []).push(r); for (const id in r.at) at[id] ||= r.at[id]; }); return p.links.every(l => by[l.i]?.some(r => covers(r, l))) && p.nodes.every(n => { const a = at[n.id]; return !a || a[0] === n.x && a[1] === n.y; }); };
 
 const freeAt = (plan, x, y, skip) => !plan.nodes.some(n => n !== skip && Math.abs(n.x - x) < W && Math.abs(n.y - y) < W);
 function nearestFree(plan, x, y) {
+  if (plan.nodes.length > LOT) plan = { nodes: plan.nodes.filter(n => Math.abs(n.x - x) < 64 && Math.abs(n.y - y) < 64) };
   for (let r = 0; r < 60; r++) for (let dx = -r; dx <= r; dx++) for (const dy of Math.abs(dx) === r ? Array.from({ length: 2 * r + 1 }, (_, k) => k - r) : [-r, r]) if (freeAt(plan, x + dx, y + dy)) return [x + dx, y + dy];
   return [x, y];
 }
