@@ -1,4 +1,4 @@
-# Factory Workshop
+# Satisfactory Workshop
 
 [English](README.md) · **Français**
 

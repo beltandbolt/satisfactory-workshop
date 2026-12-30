@@ -1,7 +1,8 @@
 // Sauvegarde complète : toutes les parties dans un seul fichier lisible, et sa relecture.
 // Un fichier vient d'ailleurs : chaque champ connu est vérifié (forme, taille, caractères), le reste est jeté. Cette première partie est du calcul pur, sans DOM.
 const BACKUP = (() => {
-  const APP = 'Factory Workshop', V = 1, MAX = 2e7, GAMES = 50, PLANS = 1000, MAXN = 2e4, MAXL = 1e5;
+  const APP = 'Satisfactory Workshop', OLD = 'Factory Workshop', // les sauvegardes faites sous l'ancien nom restent valides
+     V = 1, MAX = 2e7, GAMES = 50, PLANS = 1000, MAXN = 2e4, MAXL = 1e5;
   const obj = v => !!v && typeof v === 'object' && !Array.isArray(v), NOPE = /^(__\w+__|constructor|toString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable|toLocaleString)$/, okKey = s => typeof s === 'string' && s.length <= 80 && /^[\w:.,$|/+ -]*$/.test(s) && !NOPE.test(s);
   // Types : N nombre, B oui/non, K identifiant (jamais de chevron, guillemet ou esperluette), V l'un des trois, T texte du joueur (toujours échappé à l'affichage), M carte de V, A carte de quantités, X objet simple.
   // [t, n] : liste d'au plus n éléments ; { … } : champs connus. Rend undefined pour ce qui ne va pas.
@@ -51,7 +52,7 @@ const BACKUP = (() => {
   // Lit un texte : { games, set, at, plans, bad } ou { err }. bad : usines illisibles, laissées de côté.
   function read(txt, D) {
     if (typeof txt !== 'string' || !txt.trim()) return { err: 'empty' }; if (txt.length > MAX) return { err: 'big' }; let o; try { o = JSON.parse(txt); } catch { return { err: 'json' }; }
-    if (!obj(o) || o.app !== APP || !Array.isArray(o.games)) return { err: 'other' }; if (!(Number.isInteger(o.v) && o.v > 0)) return { err: 'other' }; if (o.v > V) return { err: 'new' }; if (!o.games.length || o.games.length > GAMES) return { err: o.games.length ? 'big' : 'other' };
+    if (!obj(o) || o.app !== APP && o.app !== OLD || !Array.isArray(o.games)) return { err: 'other' }; if (!(Number.isInteger(o.v) && o.v > 0)) return { err: 'other' }; if (o.v > V) return { err: 'new' }; if (!o.games.length || o.games.length > GAMES) return { err: o.games.length ? 'big' : 'other' };
     let bad = 0, plans = 0; const games = [], ids = new Set();
     for (const g of o.games) { if (!obj(g) || !obj(g.data)) { bad++; continue; } const L = Array.isArray(g.data.plans) ? g.data.plans : [], d = STORE.fixState(sane({ ...fit(g.data, GAME), plans: [] }), D), pid = new Set(); d.plans = []; for (const p of L.slice(0, PLANS)) { let q = null; try { q = plan(p); } catch {} if (!q || pid.has(q.id)) { bad++; continue; } pid.add(q.id); d.plans.push(q); } bad += Math.max(0, L.length - PLANS); plans += d.plans.filter(p => p.nodes.length).length; let id = fit(g.id, 'K') || 'g' + games.length; if (ids.has(id)) id += '_' + games.length; ids.add(id); games.push({ id, name: text(g.name, 40) || '', data: d }); }
     const at = Date.parse(o.at); return games.length ? { games, open: fit(o.game, 'K'), set: fit(o.set || {}, SET) || {}, at: at > 0 ? at : 0, plans, bad } : { err: 'other' };
@@ -69,7 +70,7 @@ const canSave = () => inC ? !!dl : !noDl, day = t => new Intl.DateTimeFormat(LAN
 const all = () => { App.rest(); const L = S.games.map(g => ({ id: g.id, name: g.name || '', o: g.id === S.game ? App.pack() : App.stash(g.id) || { plans: [] } })); L.open = S.game; const t = BACKUP.write(L, S.set); App.wake(); return t; };
 const copy = async t => { try { await navigator.clipboard.writeText(t); toast(_`Copié`); } catch { open(_`Copier la sauvegarde`, `<p>${_`Je n’ai pas pu copier ce texte. Sélectionnez-le en entier et copiez-le à la main.`}</p><textarea id="bk-t" class="txt" rows="8" readonly></textarea>`, '', 'bk-t'); $('#bk-t').value = t; $('#bk-t').select(); } };
 async function save() {
-  const t = all(), name = `factory-workshop-${stamp(new Date())}.json`;
+  const t = all(), name = `satisfactory-workshop-${stamp(new Date())}.json`;
   if (inC) { if (!dl) return copy(t); try { await dl.save({ filename: name, data: t }); toast(_`Sauvegarde enregistrée.`); } catch (e) { if (e?.code !== 'declined') copy(t); } return; }
   const u = URL.createObjectURL(new Blob([t], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4); toast(_`Sauvegarde enregistrée.`);
 }
