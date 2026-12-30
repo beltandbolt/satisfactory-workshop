@@ -972,6 +972,7 @@ button.stb::after{content:"";position:absolute;inset:-8px -4px}
 .gset .lk{display:inline;padding:8px 4px;text-decoration:underline;font:inherit;font-weight:700;color:var(--tx)}
 #mzoom button,#legb{box-shadow:0 0 0 1.5px #ffffff30}
 @media(max-width:480px){.gear .seg .lkd::after{width:13px;height:13px;background-size:9px;right:50%;translate:50% 0;top:auto;bottom:-3px}}
+.rel .seg .lkd::after{width:13px;height:13px;background-size:9px;right:50%;translate:50% 0;top:auto;bottom:-3px}
 
 /* poser en cliquant */
 #stepb,#lkb{position:fixed;z-index:7;background:var(--pa);color:var(--tx);border-radius:13px;box-shadow:0 0 0 2.5px var(--or),0 5px 16px #0005}
