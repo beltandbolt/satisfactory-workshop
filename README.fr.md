@@ -23,6 +23,11 @@ Gratuit, sans compte, rien à installer. S'ouvre dans n'importe quel navigateur,
 | ![Progression de la noix d'or](docs/progress.webp) | ![Ma base](docs/base.webp) |
 | ![Carte](docs/map.webp) | ![Codex](docs/codex.webp) |
 
+## Qui a fait ça
+Je suis un joueur de Satisfactory, pas une entreprise ni un programmeur. Les idées, la direction et les essais viennent de moi ; le code a été écrit par une IA, Claude, d'Anthropic. Je voulais un planificateur simple et agréable à utiliser, et c'est comme ça que j'ai pu lui donner vie.
+
+C'est gratuit et sans pub. Si quelque chose est faux ou pourrait être plus clair, dites-le-moi dans les [Issues](https://github.com/beltandbolt/satisfactory-workshop/issues).
+
 ## Ce que ça fait
 
 **Bâtir**

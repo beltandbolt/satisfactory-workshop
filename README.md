@@ -23,6 +23,11 @@ Free, no account, nothing to install. Opens in any browser, then works offline. 
 | ![Golden Nut progress](docs/progress.webp) | ![My base](docs/base.webp) |
 | ![Map](docs/map.webp) | ![Codex](docs/codex.webp) |
 
+## Who made this
+I am a Satisfactory player, not a company and not a programmer. The ideas, the direction and the testing are mine; the code was written by an AI assistant, Claude, by Anthropic. I wanted a planner that felt simple and pleasant to use, and this is how I could bring it to life.
+
+It is free, with no ads. If something is wrong or could be clearer, tell me in the [Issues](https://github.com/beltandbolt/satisfactory-workshop/issues).
+
 ## What it does
 
 **Building**
