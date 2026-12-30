@@ -323,11 +323,11 @@ const INFO = {
   wire: () => _`Manifold : la ligne passe devant toutes les machines et chacune se sert. Les ratios restent justes, mais il faut quelques minutes pour que tout se remplisse. Équilibré : le débit est divisé d’avance avec des séparateurs et des groupeurs, donc tout démarre en même temps.`,
   draw: () => _`Modifiable à tout moment avec le bouton Affichage, ou dans la fiche d’une machine.`,
   gear: () => _`Sert à dire combien de convoyeurs, de tuyaux ou de foreuses il te faut. Choisis le meilleur que tu as débloqué.`,
-  hours: () => _`Le temps de jeu que tu te donnes pour finir la phase. Moins d’heures = une usine plus grosse.`,
+  hours: () => _`Le temps pendant lequel l’usine terminée doit tourner pour fabriquer toutes les pièces de la phase. La construction n’est pas comptée. Moins d’heures donne une usine plus grosse, donc plus longue à bâtir. Au-delà d’un certain chiffre, elle ne rapetisse plus : il reste toujours une machine de chaque pièce débloquée.`,
   margin: () => _`Une production en plus, prête pour la phase suivante, pour ne pas devoir reconstruire. 25 % suffit pour bien démarrer.`,
   mam: () => _`Le M.A.M. est la machine de recherche. Coche ce que tu y as étudié : caterium, quartz, soufre…`,
   altr: () => _`Des recettes de rechange, souvent plus efficaces, débloquées en analysant les disques durs des épaves.`,
-  size: () => _`Juste la phase : le minimum. Prévoir la suite : une réserve pour la phase suivante. Grande : deux fois « Prévoir la suite », donc deux fois plus vite.`,
+  size: () => _`Juste la phase : le minimum. Prévoir la suite : une réserve pour la phase suivante. Grande : deux fois « Prévoir la suite » : les pièces sont prêtes deux fois plus vite, mais il y a deux fois plus à bâtir.`,
   world: () => _`Total de la carte avec des foreuses Mk.${S.set.mk}, à 100 %, sans surcadençage ni accélérateur. Tu changes le modèle de foreuse dans Réglages.`,
   rt: () => _`Du départ jusqu’au retour au même quai, chargement et déchargement compris.`,
   carry: () => _`Combien d’objets ou de m³ doivent arriver chaque minute à destination.`,
@@ -657,7 +657,7 @@ const sysDark = matchMedia('(prefers-color-scheme: dark)');
 function theme() { const d = S.set.theme === 'dark' || S.set.theme === 'auto' && sysDark.matches; document.documentElement.dataset.theme = d ? 'dark' : 'light'; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d ? '#17191c' : '#25272b'; $('#themeb').setAttribute('aria-label', d ? _`Passer en mode clair` : _`Passer en mode sombre`); }
 sysDark.addEventListener?.('change', () => theme());
 // ---- Tout est-il à jour ? La version de l'app, les recettes connues, les recettes nouvelles. Trois lignes qui se cochent : ça se voit même sans animation. ----
-const BUILD = 67, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
+const BUILD = 68, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
 let ck = { n: 3, last: null, fail: false }; // n : lignes déjà vérifiées ; last : numéro de la version en ligne (0 : inconnu)
 const newest = async () => { if (!HOSTED) return 0; try { const r = await fetch('sw.js', { cache: 'no-store', signal: AbortSignal.timeout?.(1e4) }), m = r.ok && /atelier-(\d+)/.exec(await r.text()); return m ? +m[1] : 0; } catch { return 0; } };
 function wikiBox() {
