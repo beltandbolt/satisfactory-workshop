@@ -1,6 +1,6 @@
 // Carte interactive : filons, puits, geysers, objets à ramasser, mesure de trajet.
 {
-const { S, $, A, esc, nf, plain, name, mname, unit, mw, low, local, seg, stepper, toast, land } = App;
+const { inf, S, $, A, esc, nf, plain, name, mname, unit, mw, low, local, seg, stepper, toast, land } = App;
 const X0 = -3247, Y0 = -3750, WW = 7500; // mètres, coin haut gauche et côté de la carte
 const KEY = n => n[5] >= 0 && n[0] !== 'NitrogenGas' ? n[0] + '*' : n[0];
 const KINDS = ['OreIron', 'OreCopper', 'Stone', 'Coal', 'OreGold', 'RawQuartz', 'Sulfur', 'OreBauxite', 'OreUranium', 'SAM', 'LiquidOil', 'LiquidOil*', 'Water*', 'NitrogenGas', 'Geyser'];
@@ -60,7 +60,7 @@ function drawLegend() {
   <p class="nt">${_`Touche une ressource pour l’afficher ou la cacher.`}</p>
   <div class="bts"><button class="bt" data-act="m-all" data-on="1">${_`Tout afficher`}</button><button class="bt" data-act="m-all" data-on="0" ${some ? '' : 'disabled'}>${_`Tout cacher`}</button></div>
   <h3>${_`Ressources`}</h3>${KINDS.map(k => `<div class="lg${on(k) ? ' on' : ''}"><button data-act="m-tog" data-v="${k}" aria-pressed="${on(k)}"><i class="cb"></i><span class="pic">${icn(k)}</span><span>${esc(kname(k))}<small>${CNT[k].reduce((a, b) => a + b)}</small></span></button><button class="solo" data-act="m-solo" data-v="${k}">${_`Seule`}</button></div>`).join('')}
-  <h3>${_`Pureté`}</h3>${[2, 1, 0].map(p => `<div class="lg${M.pur[p] ? ' on' : ''}"><button data-act="m-pur" data-v="${p}" aria-pressed="${!!M.pur[p]}"><i class="cb"></i><span class="dt" style="--c:${PC[p]}">${'<i></i>'.repeat(p + 1)}</span><span>${pname(p)}</span></button></div>`).join('')}
+  <h3>${_`Pureté`} ${inf('pur')}</h3>${[2, 1, 0].map(p => `<div class="lg${M.pur[p] ? ' on' : ''}"><button data-act="m-pur" data-v="${p}" aria-pressed="${!!M.pur[p]}"><i class="cb"></i><span class="dt" style="--c:${PC[p]}">${'<i></i>'.repeat(p + 1)}</span><span>${pname(p)}</span></button></div>`).join('')}
   <h3>${_`À ramasser`}</h3>${Object.keys(FIND).map(f => `<div class="lg${M.finds.includes(f) ? ' on' : ''}"><button data-act="m-find" data-v="${f}" aria-pressed="${M.finds.includes(f)}"><i class="cb"></i><span class="pic">${icn(f)}</span><span>${esc(fname(f))}<small>${FINDS[f].length}</small></span></button></div>`).join('')}
   <h3>${_`Fond de carte`}</h3><p class="nt">${_`Relief redessiné d’après l’altitude des ressources. Tu peux mettre ta propre image carrée de la carte du jeu.`}</p><label class="bt pk2">${_`Utiliser mon image`}<input type="file" id="mapbg" accept="image/*" hidden></label>${own ? `<button class="bt" data-act="m-nobg" style="width:100%;margin-top:8px">${_`Revenir au relief dessiné`}</button>` : ''}`;
   $('#leg').scrollTop = y; $('#leg').hidden = !legend; $('#legb').hidden = !!legend; $('#legb').textContent = _`Légende et filtres`; page.classList.toggle('lgo', !!legend);
@@ -76,7 +76,7 @@ function drawCard() {
   const n = NODES[cur], g = group(cur), r = n[0], tot = g.reduce((s, i) => s + rate(i), 0), inS = g.every(i => M.sel.includes(i)), inU = g.every(i => M.used.includes(i)), well = n[5] >= 0, ore = !well && !fluid2(r), cap = r === 'Geyser' ? 1e9 : ore ? BELTS[S.set.belt] : PIPES[S.set.pipe];
   c.innerHTML = `<div class="hd"><span class="pic">${icn(r)}</span><div><h2>${esc(kname(KEY(n)))}</h2><p>${well ? _`${g.length} sorties sur un pressuriseur` : pname(n[1])} · ${_`altitude ${nf(n[4])} m`}</p></div><button class="x" data-act="m-close" aria-label="${_`Fermer`}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p class="n"><b>${q1(r, tot)}</b>${r === 'Geyser' ? ' ' + _`en moyenne` : ''}</p>${tot > cap + .01 && !well ? `<p class="wr">${ore ? _`Ton convoyeur Mk.${S.set.belt + 1} est limité à ${cap}/min.` : _`Ton tuyau Mk.${S.set.pipe + 1} est limité à ${cap} m³/min.`}</p>` : ''}
-  ${r === 'Geyser' ? '' : `<div class="ctl">${ore ? `<div class="fld">${_`Foreuse`}${seg('s-mk', [1, 2, 3].map(v => [v, 'Mk.' + v]), S.set.mk)}</div>` : ''}<label class="fld">${_`Cadence (%)`}${stepper('x-clk', plain(M.clock), _`Cadence`)}</label></div>`}
+  ${r === 'Geyser' ? '' : `<div class="ctl">${ore ? `<div class="fld">${_`Foreuse`} ${inf('mk')}${seg('s-mk', [1, 2, 3].map(v => [v, 'Mk.' + v]), S.set.mk)}</div>` : ''}<label class="fld">${_`Cadence (%)`} ${inf('clock')}${stepper('x-clk', plain(M.clock), _`Cadence`)}</label></div>`}
   <div class="bts"><button class="bt${inS ? ' on' : ''}" data-act="m-sel">${inS ? _`Dans ma sélection` : _`Ajouter à ma sélection`}</button><button class="bt${inU ? ' on' : ''}" data-act="m-used">${inU ? _`Déjà exploité` : _`Marquer exploité`}</button>${r === 'Geyser' ? '' : `<button class="bt" data-act="m-one">${_`Bâtir une usine ici`}</button><button class="bt" data-act="m-from">${_`Mesurer un trajet d’ici`}</button>`}</div>`;
 }
 const fluid2 = r => r === 'Geyser' || fluid(r);

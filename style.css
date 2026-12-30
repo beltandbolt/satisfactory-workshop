@@ -18,8 +18,6 @@ nav svg,#side svg,#go svg,#glob svg,#trash svg,.x svg{width:24px;height:24px;fil
 .flow{stroke-dasharray:2 22;animation:flow 1s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-24}}
 .still .flow{animation:none}
-#empty{position:absolute;inset:0 0 180px;display:grid;place-content:center;text-align:center;padding:24px 48px;pointer-events:none;color:#20310f}
-#empty h2{font-size:32px;font-weight:800;line-height:1.1}
 #cell{position:absolute;width:144px;height:144px;border-radius:14px;background:#ffffff70;border:3px dashed #fff}
 
 .node{position:absolute;width:144px;height:144px;border-radius:14px;background:#d3d0c6;box-shadow:inset 0 0 0 2px #b3afa3,inset 0 -7px 0 #b3afa3,0 9px 0 -2px #00000026;cursor:pointer}
@@ -256,16 +254,15 @@ details{border-top:1px solid var(--ln);margin-top:14px}summary{display:flex;alig
 #tray .tile{width:auto;touch-action:pan-y;font-size:13px}#tray .tile i{width:58px;height:58px;padding:5px}
 #fold{right:auto;left:0;bottom:0;width:100%;height:36px;border-radius:0;border-top:1px solid var(--dk2);z-index:1}
 .folded #dock{width:44px;height:auto}.folded #fold{height:100%;writing-mode:vertical-rl;border:0}
-#hud{left:calc(var(--nav) + var(--il) + var(--dock) + 12px);right:calc(330px + var(--ir));top:10px}.folded #hud{left:calc(var(--nav) + var(--il) + 56px)}
+#hud{left:calc(var(--nav) + var(--il) + var(--dock) + 12px);right:calc(395px + var(--ir));top:10px}.folded #hud{left:calc(var(--nav) + var(--il) + 56px)}
 #plan{max-width:100%}#hint{max-width:100%}
 #side{top:10px;right:calc(10px + var(--ir));grid-auto-flow:column}#side button{min-width:58px;height:50px;font-size:12.500px}
 #go{left:auto;right:calc(12px + var(--ir));bottom:12px;height:58px;font-size:21px;padding:0 24px 4px 18px}.folded #go{bottom:12px}
 #insp{top:0;left:auto;bottom:0;right:0;width:calc(var(--in) + var(--ir));max-height:none;border-radius:0;padding:14px calc(16px + var(--ir)) 20px 16px;box-shadow:-5px 0 0 #0002}
-.sel:not(.lifting) #dock{visibility:visible}.sel #fold{display:block}.sel:not(.lifting) #side{right:calc(var(--in) + 10px + var(--ir))}.sel:not(.lifting) #hud{right:calc(var(--in) + 330px)}
+.sel:not(.lifting) #dock{visibility:visible}.sel #fold{display:block}.sel:not(.lifting) #side{right:calc(var(--in) + 10px + var(--ir))}.sel:not(.lifting) #hud{right:calc(var(--in) + 395px)}
 .sel:not(.lifting) #hint{display:none}
 #trash{top:0;bottom:0;right:auto;left:calc(var(--nav) + var(--il));width:var(--dock);height:auto;flex-direction:column;padding:16px}.folded #trash{width:120px}
 #catm{display:none}
-#empty{inset:0 0 0 calc(var(--nav) + var(--dock))}
 #toast{bottom:24px;left:calc(50% + 100px)}
 #sheet{top:0;margin:auto;height:fit-content;max-width:640px;max-height:calc(100% - 28px);border-radius:18px}#sheet.wide{max-width:min(1040px,calc(100% - 32px))}
 #sheet>.ft{justify-content:flex-end}.ft .cta{width:auto;flex:0 1 320px}.ft .bt{flex:0 1 auto}
@@ -298,3 +295,27 @@ details{border-top:1px solid var(--ln);margin-top:14px}summary{display:flex;alig
 @media(max-width:374px){.have{grid-template-columns:44px 1fr 146px 32px;gap:6px}.have .st button{width:38px}.have .pk{width:44px;height:44px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #insp>.cta{margin:14px 0 6px}#insp>.sw{border:0;margin-top:6px}
+
+/* v3 : choix expliqués, infos, usine automatique, plan éclaté */
+.op{display:grid;grid-template-columns:1fr 1fr;gap:8px}.op button{padding:10px 12px;border-radius:12px;background:var(--soft);text-align:left;line-height:1.2;box-shadow:inset 0 0 0 2px #0000;display:flex;flex-direction:column;justify-content:flex-start}.op b{font-weight:700;font-size:16.500px}.op small{font-size:14px;color:var(--mu);margin-top:3px;line-height:1.25}
+.op .on{background:#fdebd6;box-shadow:inset 0 0 0 3px var(--or)}
+.inf{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px #7a808a;color:#4c515a;font:italic 700 14px/1 Georgia,serif;vertical-align:1px;position:relative}.inf::after{content:"";position:absolute;inset:-11px}
+#info{position:fixed;z-index:70;max-width:min(320px,calc(100% - 16px));padding:11px 14px;border-radius:11px;background:var(--ink);color:#fff;font-size:15px;font-weight:500;line-height:1.35}
+.bt.wide{width:100%;margin-top:8px}
+#go>span{display:block;text-align:left;line-height:1.05}#go b{display:block;font-weight:800}#go small{display:block;font-size:13px;font-weight:600;margin-top:1px}#go svg{width:28px!important;height:28px!important}
+#auto{position:fixed;z-index:5;left:10px;right:10px;bottom:calc(var(--nav) + var(--dock) + 72px + var(--sb));padding:16px;border-radius:18px;background:#fff;text-align:center;animation:up .25s ease-out}
+#auto.mid{bottom:auto;top:50%;translate:0 -58%}#auto h2{font-size:23px;font-weight:800;line-height:1.12;padding:0 34px}#auto.mid h2{padding:0}#auto>p{color:var(--mu);line-height:1.3;margin-top:5px}#auto .or{margin-top:12px;font-size:15px}
+#auto>.x{position:absolute;right:10px;top:10px}#auto>.bt{width:100%;margin-top:10px}
+.qks{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:14px}.qks button{padding:8px 4px;border-radius:13px;background:#fdebd6;line-height:1.1;display:flex;flex-direction:column;align-items:center}.qks span{width:54px;height:54px}.qks b{font-size:14px;font-weight:700;margin-top:4px}.qks small{color:var(--mu);font-size:13px;margin-top:auto}
+.qks button:active{background:var(--or)}
+@media(orientation:portrait) and (max-width:600px){.qks{grid-template-columns:repeat(3,1fr)}.qks button:nth-child(n+4){flex-direction:column}#auto h2{font-size:21px}}
+.folded #auto:not(.mid){bottom:calc(var(--nav) + 72px + var(--sb))}
+.sel #auto{display:none}
+.grow #belts,.grow #chips{animation:fade .5s .75s backwards}@keyframes fade{from{opacity:0}}
+.far.xx .chip{display:none}.xx .node>.ct{display:none}
+@media(orientation:landscape){
+#auto{left:auto;right:calc(12px + var(--ir));bottom:88px;width:min(560px,calc(100vw - var(--nav) - var(--dock) - 40px))}
+#auto.mid{left:calc(var(--nav) + var(--dock) + var(--il));right:0;margin:auto;top:50%;bottom:auto}
+.folded #auto:not(.mid){bottom:88px}#go{height:64px;font-size:20px}
+}
+@media(orientation:landscape) and (max-height:520px){#auto{bottom:62px;padding:12px}#auto.mid{translate:0 -46%;width:min(520px,calc(100vw - var(--nav) - var(--dock) - 24px))}#auto h2{font-size:18px}#auto>p{font-size:14px}.qks{margin-top:8px}.qks span{width:38px;height:38px}#auto>.bt{min-height:38px;margin-top:7px}#auto .or{display:none}.folded #auto:not(.mid){bottom:62px}#go{height:48px;font-size:16px}.sel #side [data-act=burst]{display:none}#side button{min-width:46px}#hud{right:calc(300px + var(--ir))}}

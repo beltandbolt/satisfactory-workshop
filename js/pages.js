@@ -1,6 +1,6 @@
 // Pages Modèles, Phases et Transport.
 {
-const { S, $, A, esc, nf, plain, name, mname, unit, mw, low, local, seg, stepper, found, craft, mine, toast } = App;
+const { opts, inf, S, $, A, esc, nf, plain, name, mname, unit, mw, low, local, seg, stepper, found, craft, mine, toast } = App;
 const every = craft.filter(i => i !== 'DissolvedSilica' && i !== 'PortableMiner'); // jamais produits par une recette standard en usine
 const memo = new Map(), once = (k, f) => { if (!memo.has(k)) { if (memo.size > 400) memo.clear(); memo.set(k, f()); } return memo.get(k); };
 const myAlts = () => S.set.alts.length ? mine() : null;
@@ -52,7 +52,7 @@ App.show.models = () => {
   let b = '';
   if (/^p\d/.test(T.tab)) {
     const p = +T.tab[1];
-    b = `<div class="ctlr"><span>${_`Taille des modèles`}</span>${seg('t-size', [[0, _`Juste la phase`], [1, p < 4 ? _`Prévoir la suite` : _`Confortable`], [2, _`Grande, ×2`]], T.size)}</div>
+    b = `<div class="ctlr"><span>${_`Taille des modèles`} ${inf('size')}</span>${seg('t-size', [[0, _`Juste la phase`], [1, p < 4 ? _`Prévoir la suite` : _`Confortable`], [2, _`Grande, ×2`]], T.size)}</div>
     <p class="nt">${T.size === 0 ? _`Calculé pour finir la phase ${p + 1} en ${S.prog.hours[p] || PHASES[p].hours} h, sans réserve.` : p < 4 ? _`Calculé pour finir la phase ${p + 1} en ${S.prog.hours[p] || PHASES[p].hours} h, plus ${S.prog.margin} % de ce que la phase ${p + 2} demandera. Tu pourras la commencer sans tout reconstruire.` : _`Calculé pour finir la phase ${p + 1} en ${S.prog.hours[p] || PHASES[p].hours} h.`}</p>
     <div class="cds big">${card(icon('SpaceElevatorPart_' + [1, 2, 4, 6, 10][p]), _`Usine complète de la phase ${p + 1}`, '', _`Pièces d’ascenseur et tous les jalons, dans une seule usine`, `data-act="t-phase" data-p="${p}"`, 'hot')}${card(mach('StorageContainerMk1'), _`Dépôt de construction`, '', _`De quoi bâtir sans jamais manquer de matériaux`, `data-act="t-depot" data-p="${p}"`, 'hot')}</div>
     <h2>${_`Une ligne à la fois`}</h2><p class="nt">${_`Chaque ligne couvre tous les usages de la pièce pendant la phase.`}</p><div class="cds">${LINES[p].map(i => lineCard(p, i)).join('')}</div>`;
@@ -102,14 +102,14 @@ App.show.progress = () => {
   }
   draw('#progress', head(_`Ma progression`, _`Dis où tu en es : l’app adapte les recettes, l’équipement et la taille des usines.`) + `
   <div class="phs">${PHASES.map((_x, k) => `<button data-act="g-phase" data-v="${k}" class="${k === p ? 'on' : k < p ? 'past' : ''}"><b>${_`Phase ${k + 1}`}</b><small>${tierTxt(k)}</small></button>`).join('')}</div>
-  <div class="duo"><div><h2>${_`Ce que j’ai débloqué`}</h2>
+  <div class="duo"><div><h2>${_`Ce que j’ai débloqué`} ${inf('mam')}</h2>
   ${sw('limit', G.limit, _`Limiter l’app à ce que j’ai débloqué`, _`Les calculs n’utilisent que les recettes cochées ici`)}
   ${PHASES[p].tiers.map(t => { const l = M.filter(m => m.kind === (t ? 'm' : 't') && m.tier === t); return !l.length ? '' : `<h3>${t ? _`Palier ${t}` : _`Démarrage du HUB`}</h3>${box(l)}`; }).join('')}
   ${p ? grp('old', _`Paliers précédents`, M.filter(m => m.kind !== 'r' && m.tier < PHASES[p].tiers[0])) : ''}${grp('mam', _`Recherches du M.A.M.`, M.filter(m => m.kind === 'r'))}
   <button class="li go" data-act="alts"><div><b>${_`Recettes alternatives (disques durs)`}</b><small>${_`${S.set.alts.length} débloquées sur ${Object.values(RATE).filter(r => r.alt).length}`}</small></div><em>›</em></button>
   <h3>${_`Mon équipement`}</h3><p class="nt">${_`Réglé d’après tes paliers. Tu peux le changer.`}</p>${App.gear()}</div>
   <div><h2>${p < 4 ? _`Prévoir la phase ${p + 1} et le début de la phase ${p + 2}` : _`Prévoir la phase ${p + 1}`}</h2>
-  <div class="ctl"><label>${_`Finir la phase en (heures de jeu)`}${stepper('x-h', plain(hours), _`Heures`)}</label>${p < 4 ? `<div class="fld">${_`Réserve pour la phase suivante`}${seg('g-mar', [[0, _`Aucune`], [25, '25 %'], [50, '50 %'], [100, '100 %']], G.margin)}</div>` : ''}</div>
+  <div class="ctl"><label>${_`Finir la phase en (heures de jeu)`} ${inf('hours')}${stepper('x-h', plain(hours), _`Heures`)}</label>${p < 4 ? `<div class="fld">${_`Réserve pour la phase suivante`} ${inf('margin')}${seg('g-mar', [[0, _`Aucune`], [25, '25 %'], [50, '50 %'], [100, '100 %']], G.margin)}</div>` : ''}</div>
   ${x ? `<button class="cta" data-act="g-build" style="margin:12px 0">${_`Bâtir l’usine de la phase ${p + 1}`}</button>` : ''}${f}</div></div>`);
 };
 const openG = new Set();
@@ -154,9 +154,9 @@ App.show.transport = () => {
   const T = S.tr;
   draw('#transport', head(_`Transport`, _`Plus le trajet est long, plus il faut de wagons ou de véhicules. L’app fait le compte.`) + `<div class="duo tr"><div class="form">
   <h2>${_`Quoi transporter`}</h2><button class="want" data-act="r-item"><span class="pic">${icon(T.item)}</span><span><b>${esc(name(T.item))}</b>${_`Toucher pour changer`}</span></button>
-  <label class="fld" style="margin-top:12px">${_`Combien`}${unit(T.item)}${stepper('x-rate', plain(T.rate), _`Débit`)}</label>
-  <h2>${_`Le trajet`}</h2>${seg('r-by', [['time', _`Je connais la durée`], ['dist', _`Je connais la distance`]], T.by)}
-  ${T.by === 'time' ? `<label class="fld" style="margin-top:12px">${_`Aller-retour complet, arrêts compris (minutes)`}${stepper('x-rt', plain(T.rt), _`Minutes`)}</label><p class="nt">${_`Chronomètre un trajet dans le jeu : c’est le chiffre le plus juste.`}</p>` : `<label class="fld" style="margin-top:12px">${_`Distance à vol d’oiseau (mètres)`}${stepper('x-m', plain(T.m), _`Mètres`)}</label><button class="bt" data-act="r-map" style="width:100%;margin-top:8px">${_`Mesurer sur la carte`}</button><p class="nt">${_`Durées estimées avec des vitesses moyennes et des détours : train 90 km/h, camion 55, tracteur 42, drone 250. Mesure un vrai trajet pour affiner.`}</p>`}
+  <label class="fld" style="margin-top:12px">${_`Combien`}${unit(T.item)} ${inf('carry')}${stepper('x-rate', plain(T.rate), _`Débit`)}</label>
+  <h2>${_`Le trajet`}</h2>${opts('r-by', [['time', _`Je connais la durée`, _`Le plus précis : tu as chronométré le trajet`], ['dist', _`Je connais la distance`, _`Pour planifier avant de construire la route`]], T.by)}
+  ${T.by === 'time' ? `<label class="fld" style="margin-top:12px">${_`Aller-retour complet, arrêts compris (minutes)`} ${inf('rt')}${stepper('x-rt', plain(T.rt), _`Minutes`)}</label><p class="nt">${_`Chronomètre un trajet dans le jeu : c’est le chiffre le plus juste.`}</p>` : `<label class="fld" style="margin-top:12px">${_`Distance à vol d’oiseau (mètres)`}${stepper('x-m', plain(T.m), _`Mètres`)}</label><button class="bt" data-act="r-map" style="width:100%;margin-top:8px">${_`Mesurer sur la carte`}</button><p class="nt">${_`Durées estimées avec des vitesses moyennes et des détours : train 90 km/h, camion 55, tracteur 42, drone 250. Mesure un vrai trajet pour affiner.`}</p>`}
   <h2>${_`Mon équipement`}</h2>${App.gear()}</div><div class="tcs">${haulCards()}</div></div>`);
 };
 Object.assign(A, { 'r-by': d => { S.tr.by = d.v; re(); }, 'r-item': () => App.pickItem(_`Que veux-tu transporter ?`, Object.keys(META), i => { S.tr.item = i; App.shut(); re(); }), 'r-map': () => { App.go('map'); A['m-measure'](); } });

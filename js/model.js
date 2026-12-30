@@ -36,8 +36,9 @@ function compute(plan, set = { mk: 2 }) {
       const E = ls.filter(l => pass || st[l.b].need[item] < Infinity);
       const S = id => st[id].make[item] - (st[id].used[item] || 0), D = id => st[id].need[item] - (st[id].got[item] || 0);
       const push = (l, f) => { flow[l.id] += f; st[l.a].used[item] = (st[l.a].used[item] || 0) + f; st[l.b].got[item] = (st[l.b].got[item] || 0) + f; };
-      // répartition au prorata…
-      if (!pass) {
+      // plan éclaté : le débit exact de chaque lien est déjà connu ; sinon répartition au prorata…
+      if (E.length && E.every(l => l.q > 0)) { for (const l of E) if (!flow[l.id]) push(l, Math.max(0, Math.min(l.q, S(l.a), D(l.b)))); }
+      else if (!pass) {
         const by = {}, want = {}; E.forEach(l => (by[l.a] ||= []).push(l));
         const f0 = E.map(l => { const s = by[l.a].reduce((q, x) => q + D(x.b), 0); return Math.min(D(l.b), s ? S(l.a) * D(l.b) / s : 0); });
         E.forEach((l, k) => want[l.b] = (want[l.b] || 0) + f0[k]);
@@ -45,13 +46,14 @@ function compute(plan, set = { mk: 2 }) {
         E.forEach((l, k) => push(l, f0[k] * over[l.b]));
       }
       // …puis flot maximal (chemins augmentants)
+      const adj = {}; for (const l of E) { (adj[l.a] ||= []).push(l); (adj[l.b] ||= []).push(l); }
       for (let it = 0; it < 400; it++) {
         const from = {}, q = [];
         for (const l of E) if (S(l.a) > 1e-6 && !(l.a in from)) { from[l.a] = null; q.push(l.a); }
         let end = null;
-        while (q.length && !end) {
-          const u = q.shift();
-          for (const l of E) {
+        for (let h = 0; h < q.length && !end; h++) {
+          const u = q[h];
+          for (const l of adj[u]) {
             if (l.a === u && !(l.b in from)) { from[l.b] = [l, 1]; q.push(l.b); if (D(l.b) > 1e-6) { end = l.b; break; } }
             else if (l.b === u && flow[l.id] > 1e-9 && !(l.a in from)) { from[l.a] = [l, -1]; q.push(l.a); }
           }
@@ -101,29 +103,83 @@ function autolink(plan, focus) {
   }
 }
 
-// Disposition en arbre : ressources en haut, produit fini en bas.
+// ---- Plan éclaté : un dessin par machine, avec les branchements exacts ----
+// Un bâtiment replié porte n machines. Déplié, il devient n bâtiments d'une machine qui partagent le même groupe `g`.
+// Un puits d'azote reste en un seul bloc : ses extracteurs partagent un pressuriseur.
+const count = (n, mk) => n.k === 'r' ? n.n : n.k === 'src' && n.item !== 'NitrogenGas' ? Math.max(1, Math.ceil((extractor(n, mk)?.n || 1) - 1e-3)) : 1;
+function unfold(plan, mk = 2) {
+  const cut = plan.nodes.filter(n => (plan.x && !n.x0 || n.x1) && count(n, mk) > 1); if (!cut.length) return false;
+  let raw = false; const C = compute(plan, { mk }), parts = {}, axis = plan.h ? 'y' : 'x';
+  for (const n of cut) {
+    const k = count(n, mk), g = n.g || n.id, was = n.ps || [], P = parts[n.id] = [];
+    for (let j = 0; j < k; j++) { const p = { ...n, id: `${n.id}_${j}`, g, x1: true, done: was[j] ? !!was[j][2] : !!n.done && !was.length }; delete p.ps; if (n.k === 'r') p.n = 1; else p.rate = n.rate / k; if (was[j]) [p.x, p.y] = was[j]; else { p.x = n.x; p.y = n.y; if (was.length) p.new = true; else raw = true; } P.push(p); }
+  }
+  plan.nodes = plan.nodes.flatMap(n => parts[n.id] || [n]);
+  // Chaque débit occupe un segment sur la sortie du groupe et un autre sur l'entrée du suivant : on relie les machines dont les segments se touchent.
+  const at = {}, seg = (id, i, io, q) => { const k = id + i + io, s = at[k] || 0; at[k] = s + q; return s; }, L = [];
+  const near = l => C.N[l.a][axis] * 1e3 + C.N[l.b][axis];
+  for (const l of [...plan.links].sort((p, q) => near(p) - near(q))) {
+    const A = parts[l.a], B = parts[l.b]; if (!A && !B) { L.push(l); continue; }
+    const q = C.flow[l.id]; if (q < 1e-6) { L.push({ ...l, a: A ? A[0].id : l.a, b: B ? B[0].id : l.b }); continue; }
+    const ca = A ? C.st[l.a].make[l.i] / A.length : Infinity, cb = B ? C.st[l.b].need[l.i] / B.length : Infinity;
+    let x = seg(l.a, l.i, 'o', q), y = seg(l.b, l.i, 'i', q), r = q, k = 0;
+    while (r > q * 1e-6 && k < 4000) {
+      const ia = A ? Math.min(A.length - 1, Math.floor(x / ca + 1e-6)) : 0, ib = B ? Math.min(B.length - 1, Math.floor(y / cb + 1e-6)) : 0;
+      const d = Math.min(r, A && ia < A.length - 1 ? (ia + 1) * ca - x : r, B && ib < B.length - 1 ? (ib + 1) * cb - y : r);
+      L.push({ ...l, q: d, id: l.id + '_' + k++, a: A ? A[ia].id : l.a, b: B ? B[ib].id : l.b }); if (!(d > 1e-9)) break; x += d; y += d; r -= d;
+    }
+  }
+  const seen = new Set(); plan.links = L.filter(l => { const k = l.a + '>' + l.b + '>' + l.i; return !seen.has(k) && seen.add(k); });
+  for (const n of plan.nodes) if (n.new) { delete n.new; [n.x, n.y] = nearestFree({ nodes: plan.nodes.filter(m => m !== n && !m.new) }, n.x, n.y); }
+  return raw ? 'tidy' : 'ok'; // « tidy » : un groupe vient d'être éclaté, il faut ranger
+}
+// Replie tous les groupes (ou un seul). Renvoie la correspondance ancien → nouveau.
+function fold(plan, only) {
+  const G = {}, to = {}; for (const n of plan.nodes) if (n.g && (!only || n.g === only)) (G[n.g] ||= []).push(n);
+  for (const g in G) {
+    const P = G[g], n = { ...P[0], id: g, ps: P.map(p => [p.x, p.y, !!p.done]), done: P.every(p => p.done), x: Math.round(P.reduce((s, p) => s + p.x, 0) / P.length), y: Math.round(P.reduce((s, p) => s + p.y, 0) / P.length) };
+    if (n.k === 'r') { const a = P.reduce((s, p) => s + amount(p), 0); n.n = P.reduce((s, p) => s + p.n, 0); n.c = a / n.n * 100; } else n.rate = P.reduce((s, p) => s + p.rate, 0);
+    delete n.g; P.forEach(p => to[p.id] = g); plan.nodes[plan.nodes.indexOf(P[0])] = n; plan.nodes = plan.nodes.filter(p => !P.includes(p));
+  }
+  const seen = new Set(); plan.links = plan.links.map(({ q, ...l }) => ({ ...l, a: to[l.a] || l.a, b: to[l.b] || l.b })).filter(l => { const k = l.a + '>' + l.b + '>' + l.i; return !seen.has(k) && seen.add(k); });
+  return to;
+}
+const machines = (plan, mk) => plan.nodes.reduce((s, n) => s + count(n, mk), 0);
+
+// Disposition en arbre : ressources en haut, produit fini en bas. Les machines d'un même groupe restent en bloc.
 function tidy(plan, nodes = plan.nodes, ox = 0, oy = 0) {
-  const ids = new Set(nodes.map(n => n.id)), L = plan.links.filter(l => ids.has(l.a) && ids.has(l.b)), N = Object.fromEntries(nodes.map(n => [n.id, n]));
-  const out = {}, seen = {}, E = []; nodes.forEach(n => out[n.id] = []); L.forEach(l => out[l.a].push(l.b));
-  const indeg = Object.fromEntries(nodes.map(n => [n.id, 0])); L.forEach(l => indeg[l.b]++);
+  if (!nodes.length) return; const H = plan.h, U = {}, of = {}; // H : l'arbre coule de gauche à droite (paysage)
+  for (const n of nodes) { const u = of[n.id] = n.g || n.id; (U[u] ||= []).push(n); }
+  const us = Object.keys(U), isSrc = u => U[u][0].k === 'src', big = Math.max(...us.map(u => U[u].length)), wrap = big < 2 ? 1 : Math.max(H ? 5 : 4, Math.min(H ? 10 : 6, Math.ceil(Math.sqrt(nodes.length) * (H ? .7 : .55))));
+  const rowsOf = u => Math.min(wrap, U[u].length), colsOf = u => Math.ceil(U[u].length / wrap), half = u => rowsOf(u) * 2;
+  const L = [], had = new Set(); for (const l of plan.links) { const a = of[l.a], b = of[l.b], k = a + '>' + b; if (a && b && a !== b && !had.has(k)) { had.add(k); L.push([a, b]); } }
+  const out = {}, seen = {}, E = []; us.forEach(u => out[u] = []); L.forEach(([a, b]) => out[a].push(b));
+  const indeg = Object.fromEntries(us.map(u => [u, 0])); L.forEach(l => indeg[l[1]]++);
   const dfs = u => { seen[u] = 1; for (const v of out[u]) { if (seen[v] === 1) continue; E.push([u, v]); if (!seen[v]) dfs(v); } seen[u] = 2; };
-  [...nodes].sort((a, b) => (a.k === 'src' ? -1 : 0) - (b.k === 'src' ? -1 : 0) || indeg[a.id] - indeg[b.id]).forEach(n => seen[n.id] || dfs(n.id));
-  const lay = {}; nodes.forEach(n => lay[n.id] = 0);
-  for (let k = 0, ch = true; ch && k < nodes.length + 2; k++) { ch = false; for (const [a, b] of E) if (lay[b] < lay[a] + 1) { lay[b] = lay[a] + 1; ch = true; } }
+  [...us].sort((a, b) => isSrc(b) - isSrc(a) || indeg[a] - indeg[b]).forEach(u => seen[u] || dfs(u));
+  const lay = {}; us.forEach(u => lay[u] = 0);
+  for (let k = 0, ch = true; ch && k < us.length + 2; k++) { ch = false; for (const [a, b] of E) if (lay[b] < lay[a] + 1) { lay[b] = lay[a] + 1; ch = true; } }
   // rapprocher chaque arrivée de son premier usage
-  for (const n of nodes) { const t = E.filter(e => e[0] === n.id).map(e => lay[e[1]]); if (t.length && !E.some(e => e[1] === n.id)) lay[n.id] = Math.min(...t) - 1; }
-  const rows = []; nodes.forEach(n => (rows[lay[n.id]] ||= []).push(n.id));
-  const R = rows.filter(Boolean), nb = {}; nodes.forEach(n => nb[n.id] = []); E.forEach(([a, b]) => { nb[a].push(b); nb[b].push(a); });
-  const pos = {}; R.forEach(r => r.forEach((u, i) => pos[u] = (i - (r.length - 1) / 2) * 4));
+  for (const u of us) { const t = E.filter(e => e[0] === u).map(e => lay[e[1]]); if (t.length && !E.some(e => e[1] === u)) lay[u] = Math.min(...t) - 1; }
+  const rows = []; us.forEach(u => (rows[lay[u]] ||= []).push(u));
+  const R = rows.filter(Boolean), nb = {}; us.forEach(u => nb[u] = []); E.forEach(([a, b]) => { nb[a].push(b); nb[b].push(a); });
+  const pos = {}; R.forEach(r => { let c = 0; r.forEach(u => { pos[u] = c + half(u); c += 2 * half(u); }); r.forEach(u => pos[u] -= c / 2); });
   const avg = u => nb[u].length ? nb[u].reduce((s, v) => s + pos[v], 0) / nb[u].length : pos[u];
   for (let k = 0; k < 24; k++) for (const r of k % 2 ? [...R].reverse() : R) {
     const w = r.map(u => [u, avg(u)]).sort((a, b) => a[1] - b[1]);
-    const p = w.map(x => x[1]); for (let i = 1; i < p.length; i++) p[i] = Math.max(p[i], p[i - 1] + 4);
+    const p = w.map(x => x[1]); for (let i = 1; i < p.length; i++) p[i] = Math.max(p[i], p[i - 1] + half(w[i][0]) + half(w[i - 1][0]));
     const sh = p.reduce((s, v, i) => s + v - w[i][1], 0) / p.length;
     w.forEach(([u], i) => pos[u] = p[i] - sh); r.splice(0, r.length, ...w.map(x => x[0]));
   }
-  const min = Math.min(...nodes.map(n => pos[n.id])), H = plan.h; // H : l'arbre coule de gauche à droite (paysage)
-  R.forEach((r, y) => { let last = -99; r.forEach(u => { let x = Math.round(pos[u] - min); if (x < last + 4) x = last + 4; last = x; N[u].x = ox + (H ? y * 6 : x); N[u].y = oy + (H ? x : y * 5); }); });
+  const min = Math.min(...us.map(u => pos[u] - half(u))), step = H ? 6 : 5; let along = 0;
+  R.forEach(r => {
+    let last = 0; const deep = Math.max(...r.map(colsOf));
+    r.forEach(u => {
+      let t = Math.round(pos[u] - half(u) - min); if (t < last) t = last; last = t + 2 * half(u);
+      U[u].forEach((n, i) => { const c = Math.floor(i / wrap), w = t + (i % wrap) * 4, d = along + c * 5; n.x = H ? ox + d : ox + w; n.y = H ? oy + w : oy + d; });
+    });
+    along += step + (deep - 1) * 5;
+  });
 }
 
 const freeAt = (plan, x, y, skip) => !plan.nodes.some(n => n !== skip && Math.abs(n.x - x) < W && Math.abs(n.y - y) < W);
