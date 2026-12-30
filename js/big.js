@@ -41,7 +41,7 @@ function pic(id) {
 const paint = (g, id, x, y, z, px) => { const m = pic(id).m; if (m.length) g.drawImage(m.find(c => c.width >= px) || m[m.length - 1], x, y, z, z); };
 // Ce qu'il faut savoir d'une machine pour la peindre, calculé une fois par dessin. Le texte n'est préparé que de près.
 let gist = new Map(); const look = n => { let o = gist.get(n); if (!o) { const s = E.C.st[n.id], r = n.k === 'r' && RATE[n.r], it = r?.gen ? Object.keys(r.in)[0] : mainOut(n), ct = E.tally(n), m = 'm:' + E.sprite(n); let bad = s.block.length ? 1 : 0; for (const _i in s.miss) bad = 2; gist.set(n, o = { it, m, ct: ct > 1 ? ct : 0, bad, tone: META[it] || it === 'Water' ? E.color(it) : '#e0a23c', k: [n.k, m, it, bad, !!n.done, ct > 1 ? ct : 0].join('|') }); } return o; };
-const CARD = () => dark() ? { r: ['#aeaca4', '#8f8c82'], src: ['#a8906b', '#87714d'], out: ['#dfa665', '#b77d38'] } : { r: ['#d3d0c6', '#b3afa3'], src: ['#c5ab82', '#a88c60'], out: ['#f8c98f', '#d99a4e'] };
+const CARD = () => dark() ? { r: ['#b4b9c2', '#70757f'], src: ['#86aed3', '#40709c'], out: ['#ffab4d', '#d17410'] } : { r: ['#d3d0c6', '#b3afa3'], src: ['#c5ab82', '#a88c60'], out: ['#f8c98f', '#d99a4e'] };
 let FONT = ''; const PAD = 15;
 // Le dessin d'une machine : sa carte habituelle de près, un bloc à la couleur de son produit vu de loin.
 function stamp(n, L, z) {
@@ -71,7 +71,7 @@ function tile(i, j) {
   const path = L_ => { g.beginPath(); for (const s of L_) { g.moveTo(s.a, s.b); g.lineTo(s.x, s.y); } }; g.lineCap = 'round'; g.setLineDash([]);
   if (far) for (const [k, L_] of by) { path(L_); g.strokeStyle = k === 's' ? E.line('*') : k; g.lineWidth = Math.max(11, 1.3 / z); g.stroke(); }
   else for (const [n, L_] of [...by].sort((p, q) => p[0].k - q[0].k)) {
-    path(L_); g.strokeStyle = INK; g.lineWidth = n.w[0]; g.stroke(); if (n.f) { g.strokeStyle = E.CASE; g.lineWidth = n.w[0] - 3; g.stroke(); } g.strokeStyle = n.c; g.lineWidth = n.w[1]; g.stroke(); g.setLineDash(n.f ? [12, 26] : [2, 22]); g.strokeStyle = n.f ? '#ffffffa6' : tint(n.c, .6); g.lineWidth = n.w[2]; g.stroke(); g.setLineDash([]);
+    path(L_); g.strokeStyle = dark() ? '#0b0c0d' : INK; g.lineWidth = n.w[0]; g.stroke(); if (n.f) { g.strokeStyle = E.CASE; g.lineWidth = n.w[0] - 3; g.stroke(); } g.strokeStyle = n.c; g.lineWidth = n.w[1]; g.stroke(); g.setLineDash(n.f ? [12, 26] : [2, 22]); g.strokeStyle = n.f ? '#ffffffa6' : tint(n.c, .6); g.lineWidth = n.w[2]; g.stroke(); g.setLineDash([]);
     for (let a = i0; a <= i1; a++) for (let b = j0; b <= j1; b++) for (const [x, y] of n.dot.get(cellKey(a, b)) || []) { g.fillStyle = n.f ? E.CASE : tint(n.c, .45); g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x - 6, y - 6, 12, 12, 3); g.fill(); g.stroke(); }
     const small = cur.tiny; g.font = `800 ${small ? 21 : 13}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     const word = (x, y, v) => { if (x < X0 - 40 || x > X1 + 40 || y < Y0 - 40 || y > Y1 + 40) return; g.save(); g.translate(x, y); if (v) g.rotate(-Math.PI / 2); g.strokeStyle = INK; g.lineWidth = small ? 5 : 4; g.strokeText(n.mk, 0, 0); g.fillStyle = '#fff'; g.fillText(n.mk, 0, 0); g.restore(); };
