@@ -44,7 +44,7 @@ const CARD = () => dark() ? { r: ['#aeaca4', '#8f8c82'], src: ['#a8906b', '#8771
 let FONT = ''; const PAD = 15;
 // Le dessin d'une machine : sa carte habituelle de près, un bloc à la couleur de son produit vu de loin.
 function stamp(n, L, z) {
-  const far = z < FAR, o = look(n), { m, bad, tone } = o; if (!far && !o.f) o.f = E.face(n); const f = o.f, k = far ? o.k + L : o.k + '|' + f.lab + f.rate + L; let c = stamps.get(k); if (c) return c;
+  const far = z < FAR, o = look(n), { m, bad, tone } = o; if (!far && !o.f) o.f = E.face(n); const f = o.f, k = far ? o.k + L : o.k + '|' + f.lab + f.rate + L + cur.tiny; let c = stamps.get(k); if (c) return c;
   c = document.createElement('canvas'); c.width = c.height = Math.max(1, Math.ceil((SZ + PAD * 2) * L)); const g = c.getContext('2d'); g.setTransform(L, 0, 0, L, PAD * L, PAD * L); stamps.set(k, c); if (stamps.size > 1500) stamps.clear();
   const box = (x, y, w, h, r, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); }, [bg, edge] = CARD()[n.k] || CARD().r; if (n.done) g.globalAlpha = .72;
   if (far) { // bloc de couleur, cerné ; rouge s'il manque quelque chose
@@ -52,14 +52,14 @@ function stamp(n, L, z) {
   }
   box(2, 11, SZ - 4, SZ - 4, 12, '#00000026'); box(0, 0, SZ, SZ, 14, edge); box(2, 2, SZ - 4, SZ - 9, [12, 12, 8, 8], bg); paint(g, m, 23, 0, 98, 98 * L);
   g.fillStyle = INK; g.beginPath(); g.arc(16, 16, 28.5, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(16, 16, 26, 0, 7); g.fill(); paint(g, f.it, -5, -5, 42, 42 * L);
-  const text = (t, x, y, px, w, col = '#26282c') => { g.font = `${w} ${px}px ${FONT}`; g.fillStyle = col; g.textAlign = 'center'; g.fillText(t, x, y); }, tiny = z < .5, rate = f.rate.replace(tiny ? /( ?m³)?\/min$/ : /$^/, '');
+  const text = (t, x, y, px, w, col = '#26282c') => { g.font = `${w} ${px}px ${FONT}`; g.fillStyle = col; g.textAlign = 'center'; g.fillText(t, x, y); }, { tiny } = cur, rate = f.rate.replace(tiny ? /( ?m³)?\/min$/ : /$^/, '');
   if (f.ct > 1) { const px = tiny ? 28 : 21, h = tiny ? 38 : 32; g.font = `800 ${px}px ${FONT}`; const t = '×' + f.ct, w = Math.max(42, g.measureText(t).width + 16); box(SZ + 8 - w, -8, w, h, 9, INK); text(t, SZ + 8 - w / 2, -8 + h * .73, px, 800, '#fff'); }
   if (tiny) text(rate, SZ / 2, 126, 29, 800); else { text(rate, SZ / 2, 129, 19, 800); g.font = `700 14.5px ${FONT}`; const L2 = ['']; for (const w of f.lab.split(' ')) { const t = L2[L2.length - 1] + (L2[L2.length - 1] ? ' ' : '') + w; g.measureText(t).width > 136 && L2[L2.length - 1] ? L2.push(w) : L2[L2.length - 1] = t; } L2.forEach((t, i) => text(t, SZ / 2, 111 - (L2.length - 1 - i) * 16, 14.5, 700)); }
   return c;
 }
 
 // ---- Carreaux ----
-const spare = [], layer = z => { const el = document.createElement('div'); host.append(el); return { z, L: z * dpr(), el, m: new Map() }; };
+const spare = [], layer = z => { const el = document.createElement('div'); host.append(el); return { z, L: z * dpr(), tiny: $('#world').classList.contains('far'), el, m: new Map() }; };
 const toss = l => { if (!l) return; for (const c of l.m.values()) if (spare.length < 40) spare.push(c); l.el.remove(); l.m.clear(); };
 function fresh(z = cur?.z || V.s) { if (old && cur?.m.size) toss(old), old = null; if (cur) { if (old) toss(cur); else old = cur; } cur = layer(z); ask(); } // l'ancien fond reste en place tant que le nouveau n'est pas prêt
 function tile(i, j) {
@@ -72,7 +72,7 @@ function tile(i, j) {
   else for (const [n, L_] of [...by].sort((p, q) => p[0].k - q[0].k)) {
     path(L_); g.strokeStyle = INK; g.lineWidth = n.w[0]; g.stroke(); g.strokeStyle = n.c; g.lineWidth = n.w[1]; g.stroke(); g.setLineDash([2, 22]); g.strokeStyle = tint(n.c, .6); g.lineWidth = n.w[2]; g.stroke(); g.setLineDash([]);
     for (let a = i0; a <= i1; a++) for (let b = j0; b <= j1; b++) for (const [x, y] of n.dot.get(cellKey(a, b)) || []) { g.fillStyle = tint(n.c, .45); g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x - 6, y - 6, 12, 12, 3); g.fill(); g.stroke(); }
-    const small = z < .5; g.font = `800 ${small ? 21 : 13}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    const small = cur.tiny; g.font = `800 ${small ? 21 : 13}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     const word = (x, y, v) => { if (x < X0 - 40 || x > X1 + 40 || y < Y0 - 40 || y > Y1 + 40) return; g.save(); g.translate(x, y); if (v) g.rotate(-Math.PI / 2); g.strokeStyle = INK; g.lineWidth = small ? 5 : 4; g.strokeText(n.mk, 0, 0); g.fillStyle = '#fff'; g.fillText(n.mk, 0, 0); g.restore(); };
     for (const s of L_) { if (!s.m) continue; const l = Math.abs(s.a - s.x) + Math.abs(s.b - s.y); if (l < 96) continue; const q = Math.max(1, Math.round(l / 330)); for (let k = 0; k < q; k++) { const t = (k + .25) / q; word(s.a + (s.x - s.a) * t, s.b + (s.y - s.b) * t, Math.abs(s.a - s.x) < 1); } } // mêmes places que marks()
     if (n.tx) for (const [x, y] of n.tx) word(x, y);
