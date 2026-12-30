@@ -2248,4 +2248,5 @@ const ZH = {
 "Entrée par tuyau":"管道输入",
 "Conteneur d’entrée":"输入储存箱",
 "La pièce vient d’une autre usine. Le transport reste à votre choix.":"该零件来自其他工厂。运输方式由您决定。",
+"conseillé":"建议",
 };

@@ -53,7 +53,7 @@ App.phasePane = c => { const p = c.ph; return `<h3>${_`Quelle phase ?`}</h3><div
   ${p ? `<h3>${_`Et les phases d’avant ?`}</h3>${opts('nu-solo', [[0, _`Les garder`, _`Leurs pièces restent produites en plus`], [1, _`Cette phase seulement`, _`Si vos usines précédentes tournent déjà`]], +!!c.solo)}` : ''}`; };
 
 // ---- Passer d'un choix à l'autre ----
-const base = k => k === 'power' ? { want: 'Power', mode: 'rate', rate: lack() || [500, 500, 1000, 2000, 10000][S.prog.phase] || 500, have: [], gen: firstFuel() } : k === 'phase' ? { mode: 'rate', rate: 1, have: [], gen: '', ph: S.prog.phase, solo: false } : { want: 'IronPlateReinforced', mode: 'rate', rate: 10, have: [], gen: '' };
+const base = k => k === 'power' ? { want: 'Power', mode: 'rate', rate: lack() || [500, 500, 1000, 2000, 10000][S.prog.phase] || 500, have: [], gen: firstFuel() } : k === 'phase' ? { mode: 'rate', rate: 1, have: [], gen: '', ph: S.prog.phase, solo: false } : { want: 'IronPlateReinforced', mode: 'rate', rate: App.rate('IronPlateReinforced'), have: [], gen: '' };
 App.setKind = (k, o = {}) => {
   const c = S.calc, m = c.mem ||= {}; if (c.kind !== 'phase') c.kind = c.want === 'Power' ? 'power' : 'part'; if (c.kind === 'power' && !c.gen) c.gen = firstFuel();
   if (k !== c.kind) { m[c.kind] = structuredClone(Object.fromEntries(KEYS.map(x => [x, c[x]]))); Object.assign(c, { rec: {}, recW: '', alts: 'std', only: false, hand: '', tipped: 0 }, m[k] || base(k)); c.kind = k; } Object.assign(c, o); if (k === 'power' && !o.gen && (c.gen === 'mix' ? sources().length < 2 : App.shutR(c.gen))) c.gen = firstFuel(); // combustible reverrouillé par un changement de phase

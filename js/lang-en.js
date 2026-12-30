@@ -2004,6 +2004,7 @@ const EN = {
 "Entrée par tuyau":"Pipe input",
 "Conteneur d’entrée":"Input container",
 "La pièce vient d’une autre usine. Le transport reste à votre choix.":"The part comes from another factory. How it gets here is up to you.",
+"conseillé":"suggested",
 };
 // Noms des jalons : les données du jeu sont en anglais, voici leur version française.
 const FR = {

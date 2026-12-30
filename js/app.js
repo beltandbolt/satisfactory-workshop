@@ -13,7 +13,7 @@ const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 // ---- État et sauvegarde ----
 const KEY = 'atelier-usine-v1';
 const DEF = { plans: [], cur: null, gone: {}, view: 'build', set: { lang: myLang(), snd: 1, belt: 4, pipe: 1, mk: 2, alts: [], lock: true, fold: false, tips: true, x: true, eq: false, theme: 'light' },
-  calc: { mode: 'max', have: [['OreIron', 120]], want: 'IronPlateReinforced', rate: 10, alts: 'std', rec: null, burn: false, only: false, gen: '', kind: 'part', ph: 0 },
+  calc: { mode: 'rate', have: [], want: 'IronPlateReinforced', rate: 0, alts: 'std', rec: null, burn: false, only: false, gen: '', kind: 'part', ph: 0 },
   prog: { phase: 0, limit: false, cre: false, off: [], ms: MILES.filter(m => m[3] === 't').map(m => m[0]), hours: {}, margin: 25 }, tpl: { tab: 'p0', size: 1 }, tr: { item: 'IronPlate', rate: 1200, by: 'time', rt: 10, m: 2000 }, map: { hide: [], pur: [1, 1, 1], finds: [], sel: [], used: [], clock: 100 }, me: { done: false, seen: false, goal: '', start: '', base: null, own: {}, qty: {}, inf: {}, toured: false } };
 let S = structuredClone(DEF); S.game = 'a'; S.games = [{ id: 'a', name: '' }];
 { const o = STORE.load(DEF); if (o) S = { ...S, ...o, set: { ...DEF.set, ...o.set }, calc: { ...DEF.calc, ...o.calc }, prog: { ...DEF.prog, ...o.prog }, tpl: { ...DEF.tpl, ...o.tpl }, tr: { ...DEF.tr, ...o.tr }, map: { ...DEF.map, ...o.map }, me: { ...DEF.me, ...o.me } }; }
@@ -422,6 +422,8 @@ function request() {
 const toRate = App.toRate = () => { const c = S.calc; if (c.mode === 'rate') return; c.mode = 'rate'; if (!c.only) c.have = parts(); };
 // Une quantité saisie devient la limite ; les autres ressources suivent.
 const setRes = (i, v) => { const c = S.calc; if (isRes(i) && c.mode !== 'max') { c.mode = 'max'; c.have = [...(c.only ? c.have.filter(h => isRes(h[0])).map(h => [h[0], 0]) : []), ...parts()]; } const h = c.have.find(h => h[0] === i); h ? h[1] = v : c.have.push([i, v]); lastI = i; };
+// « J'ai des ressources » : le nouveau produit vit-il surtout d'une ressource saisie ? Sinon (120 de fer pour du carburant de fusée), la limite ne voudrait plus rien dire et le calcul s'envolerait.
+const mainRes = () => { const c = S.calc, r = solve({ ...request(), max: false, goals: { [c.want]: 1 }, have: {}, only: false }), L = Object.keys(r.raw || {}).filter(x => isRes(x) && x !== 'Water').sort((a, b) => r.raw[b] * (RAW[b] || 1) - r.raw[a] * (RAW[a] || 1)); return !L.length || c.have.some(h => h[1] > 0 && (h[0] === L[0] || !isRes(h[0]))); };
 // La ressource saisie ne sert plus au nouveau produit : on prend sa ressource principale.
 App.refit = () => { const c = S.calc; if (c.mode !== 'max' || c.gen === 'mix') return; const r = solve({ ...request(), max: false, goals: { [c.want]: 1 }, have: {}, only: false }), L = Object.keys(r.raw || {}).filter(x => isRes(x) && x !== 'Water'); if (L.length && !c.have.some(h => r.raw[h[0]])) c.have = [[L.sort((a, b) => r.raw[b] * (RAW[b] || 1) - r.raw[a] * (RAW[a] || 1))[0], 120], ...parts()]; };
 // Part de la carte entière (tous les filons et puits, meilleure foreuse, 100 %) : la ressource la plus sollicitée
@@ -503,7 +505,7 @@ const inGW = () => S.calc.kind === 'power' && S.calc.gw, shown = q => inGW() ? p
 let liveT = 0, tipT = 0, cost_ = 40;
 function live() {
   clearTimeout(liveT); liveT = 0; const t0 = performance.now(), c = S.calc, on = document.activeElement, box = $('#c-rows'); if (!box) return;
-  $('#calc-res').innerHTML = result(); const r = $('#h-rate'); if (r !== on && sol) r.value = shown(sol.got); r.closest('.fld').classList.toggle('set', c.mode === 'rate'); $('#c-rk').textContent = c.mode === 'rate' ? _`saisi` : _`calculé`; if ($('#c-one')) $('#c-one').innerHTML = oneAt();
+  $('#calc-res').innerHTML = result(); const r = $('#h-rate'); if (r !== on && sol) r.value = shown(sol.got); r.closest('.fld').classList.toggle('set', c.mode === 'rate'); $('#c-rk').textContent = c.mode === 'rate' ? howR() : _`calculé`; if ($('#c-one')) $('#c-one').innerHTML = oneAt();
   const tmp = document.createElement('div'); tmp.innerHTML = resRows(); const keep = on.matches?.('input') && box.contains(on) ? on.closest('.have') : null, twin = keep && [...tmp.children].find(x => x.dataset.i === keep.dataset.i);
   if (twin) { keep.className = twin.className; keep.querySelector('small').innerHTML = twin.querySelector('small').innerHTML; const rm = twin.querySelector('.rm'), old = keep.querySelector('.rm'); if (rm && !old) keep.append(rm); if (!rm && old) old.remove(); const L = [...tmp.children], k = L.indexOf(twin); [...box.children].forEach(x => x !== keep && x.remove()); keep.before(...L.slice(0, k)); keep.after(...L.slice(k + 1)); } else box.replaceChildren(...tmp.children);
   document.querySelectorAll('[data-act="c-mode"]').forEach(b => { b.classList.toggle('on', b.dataset.v === c.mode); b.setAttribute('aria-pressed', b.dataset.v === c.mode); });
@@ -514,16 +516,19 @@ const later = () => { clearTimeout(liveT); liveT = setTimeout(live, Math.min(600
 function tips() { clearTimeout(tipT); const now = sol; tipT = setTimeout(() => { if (!sol || sol !== now || last || sheet.dataset.t !== 'calc') return; $('#c-tip').innerHTML = App.recTip(sol.q, sol.s, sol.hand, S.calc.alts); if (S.calc.tipped) App.recDraw(); }, 350); }
 const lkTag = i => closed(i) ? `<span class="tag no">${_`Pas débloqué`}</span> ` : '';
 const foot = () => { const no = sol?.miss?.length, x = no ? 'aria-disabled="true" data-lk="*"' : sol ? '' : 'disabled'; return `<button class="bt${no ? ' lkd' : ''}" data-act="c-here" ${x}>${_`Ajouter à l’usine ouverte`}</button><button class="cta${no ? ' lkd' : ''}" data-act="c-new" ${x}>${_`Bâtir l’usine`}</button>`; };
+// D'où vient le débit affiché : proposé par l'app, ou tapé par la personne
+const howR = () => S.calc.kind === 'part' && Math.abs(S.calc.rate - App.rate(S.calc.want)) < 1e-6 ? _`conseillé` : _`saisi`;
 // Ce qu'une seule machine fabrique à 100 %, avec la recette du calcul (deux au plus, si la pièce vient de plusieurs recettes)
 const oneAt = () => { const i = S.calc.want, U = Object.entries(sol?.s.recipes || {}).filter(([id, n]) => n > 1e-6 && RATE[id].netOut[i] > 0).sort((a, b) => b[1] * RATE[b[0]].netOut[i] - a[1] * RATE[a[0]].netOut[i]).map(e => e[0]), L = U.length ? U : recipesFor(i).filter(r => !r.alt).slice(0, 1).map(r => r.id); return L.slice(0, 2).map(id => `<span>${mach(RATE[id].m)}<span>${_`1 ${esc(mname(RATE[id].m))} à 100 % : ${`<b>${new Intl.NumberFormat(LANG, { maximumFractionDigits: 3 }).format(RATE[id].netOut[i])}${unit(i)}</b>`}`}</span></span>`).join(''); };
 let last = null; // dernier aperçu ouvert, pour le redessiner
 function calc() {
   last = null; if (!S.prog.limit && !S.set.alts.length && S.calc.alts === 'mine') S.calc.alts = 'std';
-  const c = S.calc, sw = (k, on, t, d) => `<button class="sw${on ? ' on' : ''}" data-act="${k}"><span>${t}<small>${d}</small></span></button>`, res = result();
+  const c = S.calc; if (c.kind === 'part' && !(c.rate > 0)) c.rate = App.rate(c.want); // première ouverture
+  const sw = (k, on, t, d) => `<button class="sw${on ? ' on' : ''}" data-act="${k}"><span>${t}<small>${d}</small></span></button>`, res = result();
   const k = c.kind, pw = k === 'power', lab = pw ? _`Puissance fournie, centrale déduite` : _`Débit (${unit(c.want).trim().replace(/^\//, LANG === 'en' ? 'per ' : LANG === 'fr' ? 'par ' : '/')})`;
   const both = () => `${pw ? App.powerPane(c) : `<h3>${_`Quelle pièce ?`}</h3><button class="want" data-act="c-want"><span class="pic">${icon(c.want)}</span><span><b>${esc(name(c.want))}</b>${lkTag(c.want)}${_`Toucher pour changer`}</span></button>`}
   <h3>${_`Que savez-vous déjà ?`}</h3>${opts('c-mode', [['rate', pw ? _`Je veux une puissance` : _`Je veux un débit`, pw ? _`Saisissez-la : les ressources suivent.` : _`Saisissez un débit : les ressources suivent.`], ['max', _`J’ai des ressources`, pw ? _`Saisissez une quantité : le courant suit.` : _`Saisissez une quantité : le débit suit.`]], c.mode)}
-  <div class="fld rt${c.mode === 'rate' ? ' set' : ''}"><label for="h-rate">${lab} · <i id="c-rk">${c.mode === 'rate' ? _`saisi` : _`calculé`}</i></label>${pw ? '' : `<small id="c-one">${oneAt()}</small>`}<div${pw ? ' class="p3"' : ''}>${stepper('h-rate', shown(c.mode === 'rate' ? c.rate : sol?.got || 0), lab)}${pw ? seg('nu-gw', [[0, 'MW'], [1, 'GW']], +!!c.gw) : ''}<button class="bt" data-act="c-map">${_`Maximum de la carte`}</button></div></div>${pw ? App.powerChips(c) : ''}
+  <div class="fld rt${c.mode === 'rate' ? ' set' : ''}"><label for="h-rate">${lab} · <i id="c-rk">${c.mode === 'rate' ? howR() : _`calculé`}</i></label>${pw ? '' : `<small id="c-one">${oneAt()}</small>`}<div${pw ? ' class="p3"' : ''}>${stepper('h-rate', shown(c.mode === 'rate' ? c.rate : sol?.got || 0), lab)}${pw ? seg('nu-gw', [[0, 'MW'], [1, 'GW']], +!!c.gw) : ''}<button class="bt" data-act="c-map">${_`Maximum de la carte`}</button></div></div>${pw ? App.powerChips(c) : ''}
   <h3>${_`Ressources par minute`} ${inf('have')}</h3><div id="c-rows">${resRows()}</div>
   <div class="row qk">${[60, 120, 240, 300, 480, 600, 780, 1200].map(v => `<button data-act="c-qk" data-v="${v}">${v}</button>`).join('')}</div>
   <button class="bt" data-act="c-add" style="margin-top:10px;width:100%">${_`Ajouter une ressource ou une pièce`}</button>`;
@@ -657,7 +662,7 @@ const sysDark = matchMedia('(prefers-color-scheme: dark)');
 function theme() { const d = S.set.theme === 'dark' || S.set.theme === 'auto' && sysDark.matches; document.documentElement.dataset.theme = d ? 'dark' : 'light'; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d ? '#17191c' : '#25272b'; $('#themeb').setAttribute('aria-label', d ? _`Passer en mode clair` : _`Passer en mode sombre`); }
 sysDark.addEventListener?.('change', () => theme());
 // ---- Tout est-il à jour ? La version de l'app, les recettes connues, les recettes nouvelles. Trois lignes qui se cochent : ça se voit même sans animation. ----
-const BUILD = 71, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
+const BUILD = 72, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
 let ck = { n: 3, last: null, fail: false }; // n : lignes déjà vérifiées ; last : numéro de la version en ligne (0 : inconnu)
 const newest = async () => { if (!HOSTED) return 0; try { const r = await fetch('sw.js', { cache: 'no-store', signal: AbortSignal.timeout?.(1e4) }), m = r.ok && /atelier-(\d+)/.exec(await r.text()); return m ? +m[1] : 0; } catch { return 0; } };
 function wikiBox() {
@@ -892,8 +897,8 @@ const A = {
   'c-qk': d => { const c = S.calc, raw = sol?.s.raw || {}; setRes(lastI && (c.have.some(h => h[0] === lastI) || raw[lastI]) ? lastI : Object.keys(raw).filter(isRes).sort((a, b) => (raw[b] || 0) * (RAW[b] || 0) - (raw[a] || 0) * (RAW[a] || 0))[0] || c.have[0]?.[0] || 'OreIron', +d.v); setCalc({}); },
   'c-item': d => inCalc(_`Quelle ressource ?`, inputs, i => { const c = S.calc, h = c.have.find(h => h[0] === d.i); if (h && !c.have.some(x => x[0] === i)) h[0] = i; else setRes(i, fluid(i) ? 240 : 120); setCalc({}); }), 'c-add': () => inCalc(_`Quelle ressource ?`, inputs, i => { const c = S.calc; if (!c.have.some(x => x[0] === i)) isRes(i) && c.only && c.mode === 'rate' ? c.have.push([i, 0]) : setRes(i, fluid(i) ? 240 : 120); setCalc({}); }),
   'c-want': () => inCalc(_`Quel produit ?`, craft, i => {
-    const c = S.calc; Object.assign(c, { want: i, gen: '' });
-    App.refit();
+    const c = S.calc, was = c.want; Object.assign(c, { want: i, gen: '' }); if (i !== was) c.rate = App.rate(i); // chaque pièce a son échelle : le débit devient celui que demande la phase
+    if (c.mode === 'max' && !mainRes()) toRate();
     setCalc({});
   }), 'c-new': () => { if (liveT) live(); place(true); }, 'c-here': () => { if (liveT) live(); place(false); },
   'p-open': d => { close(); openPlan(S.plans.find(p => p.id === d.v)); }, 'p-new': () => { const p = mkPlan(NEW()); p.h = land(); p.x = S.set.x; p.eq = S.set.eq; S.plans.unshift(p); shut(); go('build'); openPlan(p); }, 'p-dup': () => { const p = { ...structuredClone(lite(P)), id: uid(), name: P.name + ' ' + _`(copie)`, t: Date.now() }; S.plans.unshift(p); openPlan(p); save(); plans(); },

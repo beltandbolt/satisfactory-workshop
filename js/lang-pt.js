@@ -2248,4 +2248,5 @@ const PT = {
 "Entrée par tuyau":"Entrada por tubo",
 "Conteneur d’entrée":"Contêiner de entrada",
 "La pièce vient d’une autre usine. Le transport reste à votre choix.":"A peça vem de outra fábrica. O transporte fica à sua escolha.",
+"conseillé":"sugerido",
 };
