@@ -1484,6 +1484,7 @@ const EN = {
 "Sa fiche s’ouvre":"Its record opens",
 "Il n’est plus proposé comme le plus proche":"No longer suggested as the closest",
 "Les filons ne sont jamais marqués automatiquement : vous seul savez lesquels vous exploitez.":"Nodes are never marked automatically: only you know which ones you use.",
+"Une seule source suffit à cette puissance. Demandez davantage, ou réglez les parts vous-même.":"A single source covers this much power. Ask for more, or set the shares yourself.",
 };
 // Noms des jalons : les données du jeu sont en anglais, voici leur version française.
 const FR = {

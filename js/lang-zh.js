@@ -1728,4 +1728,5 @@ const ZH = {
 "Sa fiche s’ouvre":"打开它的资料卡",
 "Il n’est plus proposé comme le plus proche":"不再被建议为最近的矿点",
 "Les filons ne sont jamais marqués automatiquement : vous seul savez lesquels vous exploitez.":"矿点绝不会自动标记：只有您知道自己在用哪些。",
+"Une seule source suffit à cette puissance. Demandez davantage, ou réglez les parts vous-même.":"此功率只需一种来源。请提高功率，或自行设定各来源占比。",
 };
