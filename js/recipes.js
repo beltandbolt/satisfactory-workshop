@@ -25,7 +25,7 @@ App.recPrune = (c, s) => { const w = App.kindKey(c); if (c.recW === w) return; c
 
 // Conseil : ce que d'autres recettes économiseraient, calculé avec exactement ces choix. Rien n'est appliqué.
 App.recTip = (q, s, hand, alts) => {
-  advice = null; if (alts === 'all') return '';
+  advice = null; if (alts === 'all' || q.mix) return '';
   for (const pool of S.prog.limit ? [mine(), 'all'] : ['all']) {
     const b = App.best({ ...q, alts: pool, pins: undefined }, hand).s; if (!b.ok) continue;
     const big = {}; for (const r in b.recipes) if (!RATE[r].gen && !(main(r) in RAW) && (!big[main(r)] || b.recipes[r] > b.recipes[big[main(r)]])) big[main(r)] = r;
@@ -64,7 +64,7 @@ function choices(i, L) {
     <span class="ing">${Object.entries(R.netIn).map(([x, v]) => `<span title="${esc(name(x))}">${icon(x)}${nf(v * k)}</span>`).join('')}<i>→</i><span>${icon(i)}${nf(need)}</span></span><small>${esc(mname(R.m))} ×${Math.ceil(k - 1e-3)}</small>${free ? '' : `<small class="src">${from(r)}</small>`}${e.no ? `<small class="src">${e.no}</small>` : e.h}</span></button>`;
   }).join('')}${i in (q.pins || {}) ? `<button class="bt" data-act="r-un" data-i="${i}">${_`Reprendre le choix d’origine`}</button>` : ''}</div>`;
 }
-App.recBox = () => {
+App.recBox = () => { if (App.noRec()) return `<p class="nt">${_`Recettes de base partout. Pour en choisir d’autres, bâtissez la source voulue à part.`}</p>`;
   const c = stateOf(), sl = App.sol(), alts = c.alts || 'std', rec = c.rec || {}, k = App.last()?.title || App.kindKey(c); if (k !== lastK) { lastK = k; openI = ''; shown = null; c.tipped = 0; }
   const R = sl ? rowsOf(sl) : [], isNew = e => e.i in rec || e.L.some(r => RATE[r].alt && r in DRIVE), n = R.filter(isNew).length, vis = shown ?? R.length <= 12, mod = n || alts !== 'std' || Object.keys(rec).length;
   const sw = [['std', _`Base`], ...(S.prog.limit || S.set.alts.length ? [['mine', _`Mes alternatives (${mine().size})`]] : []), ...(S.prog.limit ? [] : [['all', _`Toutes`]])], miss = (advice || []).filter(r => !R.some(e => e.i === main(r)));
