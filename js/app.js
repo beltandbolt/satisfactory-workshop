@@ -94,7 +94,7 @@ const restore = s => {
 let asleep = null; const shutUp = p => p.nodes.some(n => !n.g && (p.x && !n.x0 || n.x1) && count(n, S.set.mk) > 1); // reste-t-il un groupe à éclater ?
 function rest() { if (!lot(P)) return; const c = shrink(P); asleep = { p: P, nodes: P.nodes, links: P.links, rt: P.rt, k: sig(c, P, true) }; P.nodes = c.nodes; P.links = c.links; delete P.rt; rev++; }
 function wake() {
-  if (S.view !== 'build') return; const z = asleep, mk = S.set.mk; asleep = null; if (P.man || drawn(P, mk) <= LOT || !shutUp(P)) return; rev++;
+  if (S.view !== 'build') return; const z = asleep, mk = S.set.mk; asleep = null; if (P.man || drawn(P, mk) <= LOT || !shutUp(P)) return; rev++; if (drawn(P, mk) > MOST_) { P.x = false; P.nodes.forEach(n => { delete n.x1; delete n.ps; }); return; }
   const c = { nodes: P.nodes, links: P.links }; if (z?.p === P && z.k === sig(c, P, true)) { P.nodes = z.nodes; P.links = z.links; P.rt = z.rt; putBack(P, c); } else expand(P, mk);
 }
 const melt = p => { if (!lot(p)) return fold(p); const to = {}; p.nodes.forEach(n => { if (n.g) to[n.id] = n.g; }); Object.assign(p, shrink(p)); return to; }; // replie tout
@@ -672,7 +672,7 @@ const pts = new Map(); let G = null, hold; const calm = () => { if (!world.class
 const cellOf = (x, y) => { const [a, b] = toWorld(x, y); return [Math.round(a / CELL - W / 2), Math.round(b / CELL - W / 2)]; };
 const mark = (x, y) => { const c = $('#cell'); c.hidden = false; c.style.left = x * CELL + 'px'; c.style.top = y * CELL + 'px'; };
 const buzz = () => { try { navigator.vibrate?.(12); } catch {} };
-function lift(id, x, y) { G = { t: 'node', id, el: document.querySelector(`[data-node="${id}"]`), n: C.N[id], x, y }; G.el.classList.add('lift'); BIG.lift(id); $('#trash').hidden = false; document.body.classList.add('lifting'); buzz(); }
+function lift(id, x, y) { const el = document.querySelector(`[data-node="${id}"]`); if (!el || !C.N[id]) { G = null; return; } G = { t: 'node', id, el, n: C.N[id], x, y }; /* redessinée sous le doigt : rien à soulever */ G.el.classList.add('lift'); BIG.lift(id); $('#trash').hidden = false; document.body.classList.add('lifting'); buzz(); }
 const raze = id => { P.nodes = P.nodes.filter(n => n.id !== id); P.links = P.links.filter(l => l.a !== id && l.b !== id); }; // en automatique
 const inTrash = (x, y) => { const r = $('#trash').getBoundingClientRect(); return y > r.top && x > r.left && x < r.right; };
 // Le navigateur ne doit rien interpréter lui-même (appui long, élan), sinon il avale parfois le toucher suivant.
