@@ -1,21 +1,49 @@
 // Fenêtre « Nouvelle usine » : une pièce, une centrale électrique ou une phase complète. Chacun des trois choix garde ses propres réglages.
 {
 const { S, A, esc, nf, name, mname, mw, opts, lkc, lka } = App;
-const KEYS = ['want', 'mode', 'rate', 'have', 'rec', 'recW', 'alts', 'gen', 'only', 'hand', 'ph', 'solo'], ELEV = [1, 2, 4, 6, 10];
+const KEYS = ['want', 'mode', 'rate', 'have', 'rec', 'recW', 'alts', 'gen', 'only', 'hand', 'ph', 'solo', 'mix', 'cut'], ELEV = [1, 2, 4, 6, 10];
 const CHECK = '<svg class="ckm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.500 4.500L19 7"/></svg>';
 App.kindKey = c => c.kind === 'phase' ? 'ph' + c.ph + (c.solo ? 's' : '') : c.want + c.gen;
 
 // ---- Centrales ----
 const FUELS = ['Gen_Biofuel', 'Gen_Coal', 'Gen_LiquidFuel', 'Gen_LiquidTurboFuel', 'Gen_RocketFuel', 'Gen_IonizedFuel', 'Gen_NuclearFuelRod', 'Gen_PlutoniumFuelRod', 'Gen_FicsoniumFuelRod'], fuelOf = g => Object.keys(RATE[g].in)[0];
-const fuelName = App.fuelName = g => g === 'Gen_NuclearFuelRod' ? name('OreUranium') : g === 'Gen_PlutoniumFuelRod' ? _`Plutonium` : g === 'Gen_FicsoniumFuelRod' ? _`Ficsonium` : name(fuelOf(g)); // les barres de combustible ont des noms trop longs
-const firstFuel = App.firstFuel = () => ['Gen_LiquidFuel', 'Gen_Coal', 'Gen_Biofuel'].find(g => !App.shutR(g)) || 'Gen_Biofuel';
+const fuelName = App.fuelName = g => g === 'mix' ? _`Centrale hybride` : g === 'Geo' ? _`Géothermie` : g === 'Uranium+' ? _`Uranium recyclé` : g === 'Gen_NuclearFuelRod' ? name('OreUranium') : g === 'Gen_PlutoniumFuelRod' ? _`Plutonium` : g === 'Gen_FicsoniumFuelRod' ? _`Ficsonium` : name(fuelOf(g)); // les barres de combustible ont des noms trop longs
+const sources = () => SOURCES.filter(id => id === 'Geo' ? !App.closed('Geyser') : id === 'Uranium+' ? !App.shutR('Gen_NuclearFuelRod') && !App.closed('PlutoniumFuelRod') : !App.shutR(id)); // sources débloquées
+const firstFuel = App.firstFuel = () => sources().length > 1 ? 'mix' : ['Gen_LiquidFuel', 'Gen_Coal', 'Gen_Biofuel'].find(g => !App.shutR(g)) || 'Gen_Biofuel';
 // Courant que l'extraction demande, par unité : une centrale paie aussi ses propres machines
 App.netMW = () => { const o = {}; for (const i in RAW) { const e = extractor({ item: i, rate: 1000 }, S.set.mk); if (e) o[i] = ((e.base || 0) + e.mw * e.n) / 1000; } return o; };
-const lack = () => { const u = App.lack(); return u > 1 ? Math.ceil(u * 1.1) : 0; };
-App.powerPane = c => `<h3>${_`Avec quel combustible ?`}</h3><div class="fus" role="group">${FUELS.map(g => { const on = c.gen === g, i = fuelOf(g), ref = 'r:' + g; return `<button class="pickc vrt${on ? ' on' : lkc(ref)}" title="${esc(mname(RATE[g].m))}" data-act="nu-fuel" data-v="${g}"${on ? '' : lka(ref)} aria-pressed="${on}">${icon(i)}<span><b>${esc(fuelName(g))}</b></span>${on ? CHECK : ''}</button>`; }).join('')}</div>`;
+const lack = () => { const u = App.lack(); return u > 1 ? Math.ceil(u) : 0; }; // le calcul déduit déjà ce que la centrale garde pour elle
+App.powerPane = c => `<h3>${_`Avec quel combustible ?`}</h3>${mixCard(c)}<div class="fus" role="group">${FUELS.map(g => { const on = c.gen === g, i = fuelOf(g), ref = 'r:' + g; return `<button class="pickc vrt${on ? ' on' : lkc(ref)}" title="${esc(mname(RATE[g].m))}" data-act="nu-fuel" data-v="${g}"${on ? '' : lka(ref)} aria-pressed="${on}">${icon(i)}<span><b>${esc(fuelName(g))}</b></span>${on ? CHECK : ''}</button>`; }).join('')}</div>${c.gen === 'mix' ? mixPane(c) : ''}`;
 App.powerChips = c => { const u = lack(); return `<div class="qk2">${u ? `<button class="bt" data-act="nu-mw" data-v="${u}">${icon('Power')}${_`Ce qu’il manque à votre base : ${mw(u)}`}</button>` : ''}${[500, 2000, 10000, 50000].map(v => `<button class="bt" data-act="nu-mw" data-v="${v}">${nf(c.gw ? v / 1000 : v)} ${c.gw ? 'GW' : 'MW'}</button>`).join('')}</div>`; };
 // Bilan de la centrale : ce qui sort vraiment, ce qu'elle garde pour elle, et ses déchets
 App.powerNote = (t, s) => `<p class="pwn">${_`${mw(t.gen)} produits, dont ${mw(t.use)} pour la centrale elle-même.`}</p>${['NuclearWaste', 'PlutoniumWaste'].filter(i => s.surplus[i] > 1e-3).map(i => `<div class="wst">${icon(i)}<p><b>${_`${esc(name(i))} : ${nf(s.surplus[i])} par minute`}</b>${_`Un conteneur est plein en ${nf(24 * ITEMS[i][4] / s.surplus[i] / 60, 1)} h. Prévoyez du stockage, loin de vous.`}</p></div>`).join('')}`;
+
+// ---- Centrale hybride : plusieurs sources dans un seul plan, chacune à sa part ----
+// Ce que la carte peut encore donner, une fois servies les usines enregistrées ; les geysers déjà pris sont comptés à part.
+App.spare = () => {
+  const w = { ...App.worldMax() }, geo = geysers(new Set(S.map.used)), inUse = [0, 0, 0]; for (const p of S.plans) if (p.saved) { const t = compute(p, S.set).tot.raw; for (const i in t) if (i in w) w[i] = Math.max(0, w[i] - t[i]); for (const n of p.nodes) if (n.k === 'r' && GEO.includes(n.r)) inUse[RATE[n.r].geo] += n.n; }
+  const all = geysers(); return { left: w, geo: App.closed('Geyser') ? [0, 0, 0] : all.map((n, k) => Math.max(0, Math.min(geo[k], n - inUse[k]))) }; // un geyser marqué « exploité » sur la carte peut être celui d'une centrale enregistrée : on ne le retire pas deux fois
+};
+App.mixReq = (c, have) => { const ok = sources(), sh = c.mix && Object.fromEntries(Object.entries(c.mix).filter(([id]) => ok.includes(id))), rate = c.mode !== 'max'; return { goals: { Power: rate ? c.rate : 1 }, max: !rate, have, only: c.only, net: App.netMW(), alts: App.base(), ...App.lk(), ...App.spare(), mix: { share: sh && Object.values(sh).some(v => v > 0) ? sh : null } }; };
+const WHY = { Geo: () => _`Sans combustible, puissance moyenne`, Gen_NuclearFuelRod: () => _`Déchets à stocker, sans fin`, 'Uranium+': () => _`Déchets changés en barres de plutonium, que le broyeur accepte`, Gen_PlutoniumFuelRod: () => _`Peu de déchets, mais à stocker pour toujours`, Gen_FicsoniumFuelRod: () => _`Aucun déchet`, Gen_CompactedCoal: () => _`Moitié moins de charbon, avec du soufre` }, picS = id => id === 'mix' ? icon('Power') : id === 'Geo' ? mach('GeneratorGeoThermal') : icon(id === 'Uranium+' ? 'PlutoniumFuelRod' : fuelOf(id));
+const mixCard = c => { const on = c.gen === 'mix', n = sources().length, no = n < 2; return `<button class="pickc big mxc${on ? ' on' : no ? ' lkd' : ''}" data-act="nu-fuel" data-v="mix"${no && !on ? ' aria-disabled="true" data-lk="*"' : ''} aria-pressed="${on}">${picS('mix')}<span><b>${_`Hybride`}</b><small>${no ? _`Exige au moins deux sources débloquées` : _`Plusieurs sources à la fois, dosées selon ce que la carte vous laisse`}</small></span>${on ? CHECK : ''}</button>`; };
+// Part de chaque source : celle du joueur, sinon celle que le calcul propose
+const shareNow = () => { const c = S.calc, ok = sources(), s = App.sol()?.s, o = Object.fromEntries(ok.map(id => [id, 0])); if (c.mix) { const t = ok.reduce((a, id) => a + (c.mix[id] || 0), 0) || 1; ok.forEach(id => o[id] = (c.mix[id] || 0) / t * 100); } else if (s?.mix) { const t = s.mix.reduce((a, m) => a + m.mw, 0); s.mix.forEach(m => o[m.id] = m.mw / t * 100); } return o; };
+const mixLine = (id, v) => { const m = App.sol()?.s.mix?.find(m => m.id === id), k = id === 'Geo' ? 'GeneratorGeoThermal' : RATE[id === 'Uranium+' ? 'Gen_NuclearFuelRod' : id].m; return [`${nf(Math.round(v))} %`, m && v > 0 ? `${mw(m.mw)} · ${id === 'Geo' ? _`${m.n} geysers` : `${nf(Math.ceil(m.n - 1e-3))} × ${esc(mname(k))}`}` : '']; };
+const mixPane = c => { const o = shareNow(), shut = SOURCES.filter(id => !(id in o)); return `<div class="mxs"><div class="mxh"><b>${_`Part de chaque source`}</b><button class="bt" data-act="mx-auto"${c.mix ? '' : ' disabled'}>${_`Dosage conseillé`}</button></div>${Object.keys(o).map(id => { const [p, d] = mixLine(id, o[id]); return `<div class="mx${o[id] > .4 ? ' on' : ''}" data-mx="${id}"><span class="pic">${picS(id)}</span><label><b>${esc(fuelName(id))}</b><small>${WHY[id]?.() || ''}</small><input type="range" min="0" max="100" step="1" value="${Math.round(o[id])}" aria-label="${esc(fuelName(id))}"></label><span class="mxv"><b>${p}</b><small>${d}</small></span></div>`; }).join('')}${shut.length ? `<p class="nt">${_`Pas encore débloqué : ${shut.map(id => esc(fuelName(id))).join(', ')}.`}</p>` : ''}</div>`; };
+const mixPaint = () => { const o = shareNow(), a = document.activeElement; document.querySelectorAll('[data-mx]').forEach(e => { const id = e.dataset.mx, [p, d] = mixLine(id, o[id]), r = e.querySelector('input'); e.classList.toggle('on', o[id] > .4); if (r !== a) r.value = Math.round(o[id]); e.querySelector('.mxv').innerHTML = `<b>${p}</b><small>${d}</small>`; }); const b = document.querySelector('[data-act=mx-auto]'); if (b) b.disabled = !S.calc.mix; };
+document.addEventListener('input', e => { const id = e.target.closest?.('[data-mx]')?.dataset.mx; if (!id) return; const c = S.calc, o = shareNow(), v = +e.target.value, L = Object.keys(o).filter(x => x !== id), was = L.reduce((s, x) => s + o[x], 0); if (!L.length) return; // le total fait toujours 100 % : les autres sources se partagent la différence
+  if (was < .5) { const d = L.find(x => x !== 'Geo') || L[0]; L.forEach(x => o[x] = x === d ? 100 - v : 0); } else L.forEach(x => o[x] *= (100 - v) / was); o[id] = v; c.mix = o; mixPaint(); App.later(); });
+const drawn = App.recDraw; App.recDraw = () => { drawn(); if (S.calc.gen === 'mix') mixPaint(); };
+// Sous le résultat : la carte suffit-elle, et comment découper une grosse centrale
+const cutOf = s => { const n = App.sizing(s, { Power: 1 }).n; return n > 300 ? Math.ceil(n / 260) : 1; };
+App.mixNote = (s, got) => { const c = S.calc, short = c.mode !== 'max' && s.t < .999, n = s.n0 = cutOf(s); return `${short ? `<div class="warn"><b>${_`La planète ne peut pas fournir ${mw(c.rate)}`}</b><p>${_`Avec ces sources, et une fois servies vos usines enregistrées, il reste de quoi produire ${mw(s.most)}. Votre ambition a été transmise à la direction.`}</p><button class="bt" data-act="nu-mw" data-v="${Math.floor(s.most)}">${_`Prendre le maximum : ${mw(Math.floor(s.most))}`}</button></div>` : ''}${s.surplus.PlutoniumFuelRod > 1e-4 ? `<p class="nt">${_`Aucun déchet à stocker : ${nf(s.surplus.PlutoniumFuelRod)} barres de plutonium par minute partent au broyeur.`}</p>` : ''}${n > 1 ? opts('nu-cut', [[0, _`Tout d’un coup`, _`Un seul plan épuré, avec le nombre de machines`], [1, _`En ${n} centrales`, _`${mw(got / n)} chacune, assez petites pour voir chaque machine`]], +!!c.cut) : ''}`; };
+// Une centrale parmi n : même dosage, et un nom qui dit où l'on en est
+App.mixCut = sol => { const c = S.calc, n = c.cut ? sol.s.n0 || 1 : 1, t = `${_`Centrale hybride`} ${mw(sol.got)}`; if (n < 2) return { ...sol, name: () => t }; const k = Math.min(n, S.plans.filter(p => p.nodes.length && p.pow === t).length + 1), net = s => { const x = App.sizing(s, sol.goals).t; return x.gen - x.use; }; let u = sol.got / n, s; for (let j = 0; j < 4; j++) { s = mixSolve({ ...sol.q, max: false, have: {}, goals: { Power: u }, mix: { share: Object.fromEntries(sol.s.mix.map(m => [m.id, m.mw])) } }); const d = sol.got / n - net(s); if (!s.ok || d < .5) break; u += d; } return { ...sol, s, pow: t, name: () => _`${t}, ${k} sur ${n}` }; };
+App.mixTop = () => { const s = mixSolve({ ...App.sol().q, max: false, have: {}, goals: { Power: 1e9 } }); if (s.ok) { App.toRate(); App.setCalc({ rate: Math.floor(s.most) }); } };
+Object.assign(A, { 'mx-auto': () => { S.calc.mix = null; App.setCalc({}); }, 'nu-cut': d => { S.calc.cut = +d.v; App.setCalc({}); } });
+// Le mélange garde les recettes de base : comparer chaque recette pour chaque source prendrait trop de temps.
+App.noRec = () => S.calc.kind === 'power' && S.calc.gen === 'mix' && !App.last();
 
 // ---- Phase complète ----
 App.phaseIcon = p => icon('SpaceElevatorPart_' + ELEV[p]);
@@ -27,17 +55,19 @@ App.phasePane = c => { const p = c.ph; return `<h3>${_`Quelle phase ?`}</h3><div
 const base = k => k === 'power' ? { want: 'Power', mode: 'rate', rate: lack() || 500, have: [], gen: firstFuel() } : k === 'phase' ? { mode: 'rate', rate: 1, have: [], gen: '', ph: S.prog.phase, solo: false } : { want: 'IronPlateReinforced', mode: 'rate', rate: 10, have: [], gen: '' };
 App.setKind = (k, o = {}) => {
   const c = S.calc, m = c.mem ||= {}; if (c.kind !== 'phase') c.kind = c.want === 'Power' ? 'power' : 'part'; if (c.kind === 'power' && !c.gen) c.gen = firstFuel();
-  if (k !== c.kind) { m[c.kind] = structuredClone(Object.fromEntries(KEYS.map(x => [x, c[x]]))); Object.assign(c, { rec: {}, recW: '', alts: 'std', only: false, hand: '', tipped: 0 }, m[k] || base(k)); c.kind = k; } Object.assign(c, o); if (k === 'power' && !o.gen && App.shutR(c.gen)) c.gen = firstFuel(); // combustible reverrouillé par un changement de phase
+  if (k !== c.kind) { m[c.kind] = structuredClone(Object.fromEntries(KEYS.map(x => [x, c[x]]))); Object.assign(c, { rec: {}, recW: '', alts: 'std', only: false, hand: '', tipped: 0 }, m[k] || base(k)); c.kind = k; } Object.assign(c, o); if (k === 'power' && !o.gen && (c.gen === 'mix' ? sources().length < 2 : App.shutR(c.gen))) c.gen = firstFuel(); // combustible reverrouillé par un changement de phase
 };
 // Un appel qui change le produit ou le mode sans dire quel choix : on devine
 App.kindFor = o => { if (o.kind) return App.setKind(o.kind); if ('want' in o) App.setKind(o.want === 'Power' ? 'power' : 'part'); else if ('mode' in o && S.calc.kind === 'phase') App.setKind('part'); if (S.calc.kind === 'power' && 'gen' in o && !o.gen) o.gen = S.calc.gen || firstFuel(); };
 App.kindBar = c => `<div class="k3"><h3>${_`Que voulez-vous bâtir ?`}</h3><div role="group">${[['part', icon('IronPlateReinforced'), _`Une pièce`, _`N’importe laquelle, à votre rythme`], ['power', icon('Power'), _`Une centrale électrique`, _`Du courant, avec votre combustible`], ['phase', App.phaseIcon(0), _`Une phase complète`, _`Tout ce qu’exige une phase, de 1 à 5`]].map(([k, i, t, d]) => `<button class="pickc big${c.kind === k ? ' on' : ''}" data-act="nu-go" data-v="${k}" aria-pressed="${c.kind === k}">${i}<span><b>${t}</b><small>${d}</small></span>${c.kind === k ? CHECK : ''}</button>`).join('')}</div></div>`;
+// Une centrale prête à bâtir : hybride dès que deux sources sont débloquées. mix : le dosage d'un plan déjà calculé.
+const plant = App.plant = (u, mix) => { App.setKind('power', { gen: firstFuel(), mix: mix || null, rec: {}, cut: 0 }); if (u) power(u); show(); };
 const show = () => App.setCalc({}), power = u => { App.toRate(); if (u) S.calc.rate = u; };
 Object.assign(A, {
   calc: () => { App.setKind('part'); show(); }, // « Bâtir pour moi »
   'nu-go': d => { App.setKind(d.v); show(); }, 'nu-gw': d => { S.calc.gw = d.v === '1'; show(); }, 'nu-mw': d => { power(+d.v); show(); },
-  pw: d => { const u = d?.p != null ? App.powerNeed(+d.p) : lack(); App.setKind('power'); if (u) power(u); show(); }, // « Il manque X MW », « Bâtir une centrale »
-  'nu-fuel': d => { Object.assign(S.calc, { gen: d.v, rec: {} }); App.refit(); show(); },
+  pw: d => { const u = d?.p != null ? App.powerNeed(+d.p) : lack(); plant(u, S.tpl.size === 3 ? App.nut.mix(d?.p != null ? +d.p : App.nut.ph()) : null); }, // « Il manque X MW », « Bâtir une centrale »
+  'nu-fuel': d => { Object.assign(S.calc, { gen: d.v, rec: {}, mix: null }); App.refit(); show(); },
   'nu-ph': d => App.setCalc({ ph: +d.v }), 'nu-solo': d => App.setCalc({ solo: d.v === '1' }), 'nu-size': d => { S.tpl.size = +d.v; show(); },
 });
 }
