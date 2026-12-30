@@ -138,7 +138,33 @@ const count = (n, mk) => {
 };
 // Un groupe éclaté trop gros pour un convoyeur se coupe en lignes indépendantes, pleines sauf la dernière. perLine : machines par ligne ; n : une de ses machines.
 const perLine = (n, size) => { if (isEnd(n)) return 1; let per = size; for (const o of [needs(n), makes(n)]) for (const i in o) per = Math.min(per, Math.max(1, Math.floor(lineCap(i) * 1.001 / o[i]))); return per; }, cuts = (n, size) => Math.ceil(size / perLine(n, size));
-const lanesKey = p => { if (p.eq || p.man) return ''; const G = {}; for (const n of p.nodes) if (n.g) (G[n.g] ||= [n, 0])[1]++; return Object.keys(G).map(g => [g, cuts(...G[g])]).filter(e => e[1] > 1).sort().join(); }; // coupes à respecter ; tidy note dans `ln` celles qu'il a dessinées
+const lanesKey = p => { if (p.eq || p.man) return ''; const G = {}; for (const n of p.nodes) if (n.g) { const e = G[n.g] ||= [n, 0, {}]; e[1]++; if (n.md !== undefined) e[2][n.md] = (e[2][n.md] || 0) + 1; } return Object.keys(G).map(g => { const [n, k, m] = G[g], M = Object.values(m); return [g, cuts(n, k), ...(M.length ? [M.length + 'x' + M[0]] : [])]; }).filter(e => e[1] > 1 || e[2]).sort().join(); }; // coupes à respecter ; tidy note dans `ln` celles qu'il a dessinées
+// Une usine trop grosse pour un convoyeur se partage si possible en ateliers complets, sans aucun convoyeur entre eux : chacun a ses foreuses, ses machines et ses conteneurs.
+// Le nombre total de bâtiments et le débit ne changent pas ; la cadence peut se répartir autrement (des ateliers à plein, le dernier au ralenti). Rend, par nœud, [[part, bâtiments]…].
+function shops(plan, C, parts, mk) {
+  const up = {}, root = x => { while (up[x] !== undefined) x = up[x]; return x; }, out = {}, H = {}; for (const l of plan.links) { const a = root(l.a), b = root(l.b); if (a !== b) up[a] = b; } for (const id in C.N) (H[root(id)] ||= []).push(C.N[id]);
+  for (const N of Object.values(H)) {
+    if (N.some(n => !parts[n.id])) continue; const lines = Math.max(...N.map(n => cuts(parts[n.id][0], parts[n.id].length))); if (lines < 2) continue;
+    // ce qu'une machine peut faire au plus : pleine cadence (ou celle choisie), sans dépasser son convoyeur
+    const top = Object.fromEntries(N.filter(n => n.k === 'r').map(n => { const o = [needs(n), makes(n)], a = amount(n); let t = Math.max(100, n.c) / 100; for (const e of o) for (const i in e) t = Math.min(t, lineCap(i) * a / e[i]); return [n.id, Math.max(t, n.c / 100)]; }));
+    const need = (n, f) => { if (f < 1e-9) return 0; if (n.k === 'r') return bats(f * amount(n) / top[n.id]); if (isEnd(n)) return linesFor(n.item, f * (n.rate || C.st[n.id].got[n.item] || 0)); if (n.item !== 'NitrogenGas') return count({ ...n, rate: n.rate * f }, mk); const k = parts[n.id].length * f; return Math.abs(k - Math.round(k)) < 1e-6 ? Math.round(k) : NaN; };
+    const power = (n, f, k) => k ? RATE[n.r].mw * k * (f * amount(n) / k) ** 1.321929 : 0, R = N.filter(n => n.k === 'r' && !RATE[n.r].gen), base = R.reduce((s, n) => s + power(n, 1, n.n), 0), F = new Set();
+    for (let m = 2; m <= lines; m++) F.add(1 / m); for (const n of [...N].filter(n => n.k === 'r').sort((a, b) => b.n - a.n).slice(0, 4)) for (let j = 1, u = top[n.id] / amount(n), z = Math.ceil(n.n / 1500); j * u <= .5; j += z) if (j * u > .97 / lines) F.add(j * u);
+    // On retient la part qui donne le plus d'ateliers pareils, puis on recommence avec le reste.
+    const L = [...F].filter(f => f > .97 / lines && f < .5 + 1e-9).sort((a, b) => a - b), Q = []; let rest = 1, left = N.map(n => parts[n.id].length);
+    for (let turn = 0; turn < 6; turn++) {
+      let best = null; for (const f of L) {
+        let q = Math.floor(rest / f + 1e-6); if (q < 1 || best && q <= best.q || q < 2 && rest - f < 1e-9) continue; const k = N.map(n => need(n, f)); if (k.some((v, j) => !(v <= left[j]))) continue; q = Math.min(q, ...k.map((v, j) => Math.floor(left[j] / v)));
+        for (const lo = best ? best.q : 0; q > lo; q--) { const r = rest - q * f; if (r > 1e-9 && r < 1e-4) continue; if (N.every((n, j) => q * k[j] + need(n, r) === left[j])) { best = { f, q, k }; break; } }
+      }
+      if (!best || best.q === 1 && rest - best.f < 1e-9) break; for (let j = 0; j < best.q; j++) Q.push(best.f); rest -= best.q * best.f; left = left.map((v, j) => v - best.q * best.k[j]); if (rest < 1e-9) break;
+    }
+    if (!Q.length) continue; if (rest > 1e-9) Q.push(rest); Q.sort((a, b) => b - a); // les plus gros d'abord
+    if (Math.abs(R.reduce((s, n) => s + Q.reduce((t, f) => t + power(n, f, need(n, f)), 0), 0) - base) > base * 9e-4) continue; // courant inchangé à moins d’un millième
+    N.forEach(n => out[n.id] = Q.map(f => [f, need(n, f)]));
+  }
+  return out;
+}
 const builtFirst = (n, mk) => isEnd(n) && n.ps.length !== count(n, mk) ? [...n.ps].sort((a, b) => !!b[2] - !!a[2]) : n.ps; // moins de broyeurs qu'avant : on garde ceux qui sont construits
 function unfold(plan, mk = 2) {
   fitLines(plan); if (plan.nodes.some(n => isEnd(n) && !n.g && !n.rate)) compute(plan, { mk });
@@ -152,26 +178,29 @@ function unfold(plan, mk = 2) {
     for (let j = 0; j < k; j++) { const p = { ...n, id: `${n.id}_${j}`, g, x1: true, done: was[j] ? !!was[j][2] : !!n.done && !was.length }; delete p.ps; if (n.k === 'r') p.n = 1; else p.rate = n.rate ? n.rate / k : n.rate; if (well) { p.ex = Math.floor(well * (j + 1) / k) - Math.floor(well * j / k); p.bs = C.st[n.id].ext.base / k; } if (was[j] && was[j][0] !== null) [p.x, p.y] = was[j]; else { p.x = n.x; p.y = n.y; if (was.length && was[0][0] !== null) p.new = true; else raw = true; } P.push(p); }
     if (isEnd(n) && n.rate) P.forEach((p, j) => p.rate = j < k - 1 ? lineCap(n.item) : n.rate - (k - 1) * lineCap(n.item)); // pleins, sauf le dernier
   }
+  const shop = plan.eq ? {} : shops(plan, C, parts, mk);
+  for (const id in shop) { const n = C.N[id]; let k = 0; shop[id].forEach(([f, c], m) => { for (let j = 0; j < c; j++) { const p = parts[id][k++], cap = lineCap(n.item || 'IronPlate'); p.md = m; if (n.k === 'r') p.c = f * amount(n) / c * 100; else if (n.item !== 'NitrogenGas' && n.rate) p.rate = !isEnd(n) ? n.rate * f / c : j < c - 1 ? cap : n.rate * f - (c - 1) * cap; } }); }
   plan.nodes = plan.nodes.flatMap(n => parts[n.id] || [n]);
   // Chaque débit occupe un segment sur la sortie du groupe et un autre sur l'entrée du suivant : on relie les machines dont les segments se touchent.
-  const at = {}, seg = (id, i, io, q) => { const k = id + i + io, s = at[k] || 0; at[k] = s + q; return s; }, L = [];
-  const near = l => C.N[l.a][axis] * 1e3 + C.N[l.b][axis];
-  for (const l of [...plan.links].sort((p, q) => near(p) - near(q))) {
-    const A = parts[l.a], B = parts[l.b]; if (!A && !B) { L.push(l); continue; }
-    const q = C.flow[l.id]; if (q < 1e-6) { L.push({ ...l, a: A ? A[0].id : l.a, b: B ? B[0].id : l.b }); continue; }
+  const L = [], near = l => C.N[l.a][axis] * 1e3 + C.N[l.b][axis], order = [...plan.links].sort((p, q) => near(p) - near(q)), done = {}; let at = {}; const seg = (id, i, io, q) => { const k = id + i + io, s = at[k] || 0; at[k] = s + q; return s; };
+  for (const l0 of order) {
+    const F = shop[l0.a] || [[1]]; for (let m = 0; m < F.length; m++) {
+    const f = F[m][0], part = id => { const P = parts[id]; if (!P || F.length < 2) return P; const E = shop[id], k = E.slice(0, m).reduce((s, e) => s + e[1], 0); return P.slice(k, k + E[m][1]); }, l = m ? { ...l0, id: uid() } : l0, A = part(l.a), B = part(l.b); at = done[m] ||= {}; if (!A && !B) { L.push(l); continue; }
+    const q = C.flow[l0.id] * f; if (q < 1e-6) { L.push({ ...l, a: A ? A[0].id : l.a, b: B ? B[0].id : l.b }); continue; }
     // Tout ce groupe va aux mêmes broyeurs ou conteneurs : chaque ligne entière va au sien.
-    if (A && B && isEnd(C.N[l.b]) && plan.links.every(o => o === l || o.i !== l.i || o.a !== l.a && o.b !== l.b)) {
+    if (A && B && isEnd(C.N[l.b]) && plan.links.every(o => o === l0 || o.i !== l.i || o.a !== l.a && o.b !== l.b)) {
       const per = perLine(A[0], A.length), K = Math.ceil(A.length / per), cap = lineCap(l.i) * 1.001, one = q / A.length, room = B.map(() => cap), S = Array.from({ length: K }, () => []); A.forEach((n, j) => S[Math.floor(j / per)].push(n));
       const bin = K >= B.length && S.map((p, j) => { const e = p.length * one, b = K === B.length ? j : room.findIndex(r => r >= e); if (b < 0 || room[b] < e) return -1; room[b] -= e; return b; });
-      if (bin && !bin.includes(-1) && room.every(r => r < cap)) { let k = 0; const all = C.N[l.b].rate; if (all) B.forEach((n, b) => n.rate = (cap - room[b]) / q * all); S.forEach((p, j) => p.forEach(n => L.push({ ...l, q: one, id: k++ ? uid() : l.id, a: n.id, b: B[bin[j]].id }))); continue; }
+      if (bin && !bin.includes(-1) && room.every(r => r < cap)) { let k = 0; const all = C.N[l.b].rate * f; if (all) B.forEach((n, b) => n.rate = (cap - room[b]) / q * all); S.forEach((p, j) => p.forEach(n => L.push({ ...l, q: one, id: k++ ? uid() : l.id, a: n.id, b: B[bin[j]].id }))); continue; }
     }
-    const ca = A ? C.st[l.a].make[l.i] / A.length : Infinity, cb = !B ? Infinity : isEnd(C.N[l.b]) ? lineCap(l.i) : C.st[l.b].need[l.i] / B.length;
+    const ca = A ? C.st[l.a].make[l.i] * f / A.length : Infinity, cb = !B ? Infinity : isEnd(C.N[l.b]) ? lineCap(l.i) : C.st[l.b].need[l.i] * f / B.length;
     let x = seg(l.a, l.i, 'o', q), y = seg(l.b, l.i, 'i', q), r = q, k = 0;
     while (r > q * 1e-6 && k < 4000) {
       const ia = A ? Math.min(A.length - 1, Math.floor(x / ca + 1e-6)) : 0, ib = B ? Math.min(B.length - 1, Math.floor(y / cb + 1e-6)) : 0;
       const d = Math.min(r, A && ia < A.length - 1 ? (ia + 1) * ca - x : r, B && ib < B.length - 1 ? (ib + 1) * cb - y : r);
       L.push({ ...l, q: d, id: k++ ? uid() : l.id, a: A ? A[ia].id : l.a, b: B ? B[ib].id : l.b }); if (!(d > 1e-9)) break; x += d; y += d; r -= d;
     }
+  }
   }
   const seen = new Set(); plan.links = L.filter(l => { const k = l.a + '>' + l.b + '>' + l.i; return !seen.has(k) && seen.add(k); });
   for (const n of plan.nodes) if (n.new) { delete n.new; [n.x, n.y] = nearestFree({ nodes: plan.nodes.filter(m => m !== n && !m.new) }, n.x, n.y); }
@@ -182,7 +211,7 @@ function fold(plan, only) {
   const G = {}, to = {}, one = {}; for (const n of plan.nodes) if (n.g && (!only || n.g === only)) (G[n.g] ||= []).push(n);
   for (const g in G) {
     const P = G[g], n = one[g] = { ...P[0], id: g, ps: P.map(p => [p.x, p.y, !!p.done]), done: P.every(p => p.done), x: Math.round(P.reduce((s, p) => s + p.x, 0) / P.length), y: Math.round(P.reduce((s, p) => s + p.y, 0) / P.length) };
-    if (n.k === 'r') { const a = P.reduce((s, p) => s + amount(p), 0); n.n = P.reduce((s, p) => s + p.n, 0); n.c = a / n.n * 100; } else n.rate = P.reduce((s, p) => s + p.rate, 0); delete n.ex; delete n.bs;
+    if (n.k === 'r') { const a = P.reduce((s, p) => s + amount(p), 0); n.n = P.reduce((s, p) => s + p.n, 0); n.c = a / n.n * 100; } else n.rate = P.reduce((s, p) => s + p.rate, 0); delete n.ex; delete n.bs; delete n.md;
     delete n.g; P.forEach(p => to[p.id] = g);
   }
   plan.nodes = plan.nodes.flatMap(n => { if (!(n.id in to)) return [n]; const g = to[n.id], m = one[g]; one[g] = null; return m ? [m] : []; });
@@ -204,7 +233,7 @@ function shrink(plan, clear) { // forme compacte, sans toucher au plan ; clear :
   for (const n of plan.nodes) if (n.g) { if (!G[n.g]) nodes.push(G[n.g] = []); G[n.g].push(n); to[n.id] = n.g; } else { const m = { ...n }; if (clear) { delete m.fr; delete m.mv; delete m.ps; } else if (!m.fr && away(n)) m.mv = [n.x, n.y]; nodes.push(m); }
   const seen = new Set(), links = []; for (const { q, ...l } of plan.links) { const a = to[l.a] || l.a, b = to[l.b] || l.b, k = a + '>' + b + '>' + l.i; if (!seen.has(k)) { seen.add(k); links.push({ ...l, a, b }); } }
   return { links, nodes: nodes.map(P => {
-    if (!Array.isArray(P)) return P; const n = { ...P[0], id: P[0].g }, d = P.filter(p => p.done).length, mid = k => Math.round(P.reduce((s, p) => s + p[k], 0) / P.length); delete n.g; delete n.new; delete n.ex; delete n.bs; n.x = mid('x'); n.y = mid('y'); n.done = d === P.length;
+    if (!Array.isArray(P)) return P; const n = { ...P[0], id: P[0].g }, d = P.filter(p => p.done).length, mid = k => Math.round(P.reduce((s, p) => s + p[k], 0) / P.length); delete n.g; delete n.new; delete n.ex; delete n.bs; delete n.md; n.x = mid('x'); n.y = mid('y'); n.done = d === P.length;
     if (n.k === 'r') { const c = P[0].c; n.n = P.length; if (P.some(p => p.c !== c || p.n > 1)) { n.n = P.reduce((s, p) => s + p.n, 0); n.c = tight(P.reduce((s, p) => s + amount(p), 0) / n.n * 100); } } else n.rate = tight(P.reduce((s, p) => s + p.rate, 0));
     if (d && d < P.length || !clear && P.some(away)) n.ps = P.map(p => [p.x, p.y, !!p.done]); return n;
   }) };
@@ -238,7 +267,10 @@ function tidy(plan, nodes = plan.nodes, ox = 0, oy = 0) {
   for (const n of nodes) if (n.ps) n.ps = n.ps.map(q => [null, null, q[2]]); // un groupe replié oublie ses anciennes places, pas ses machines construites
   for (const n of nodes) { const u = of[n.id] = n.g || n.id; (U[u] ||= []).push(n); }
   // un groupe trop gros pour un convoyeur devient plusieurs lignes indépendantes, chacune avec les siens
-  if (!plan.eq) for (const u of Object.keys(U)) { const P = U[u], per = P[0].g ? perLine(P[0], P.length) : P.length; if (per >= P.length) continue; const no = n => +n.id.slice(n.id.lastIndexOf('_') + 1); P.sort((a, b) => no(a) - no(b)); delete U[u]; P.forEach((n, j) => { const v = of[n.id] = u + '#' + Math.floor(j / per); (U[v] ||= []).push(n); }); }
+  let many = false; if (!plan.eq) for (const u of Object.keys(U)) {
+    const P = U[u], shop = P[0].md !== undefined, per = P[0].g ? perLine(P[0], P.length) : P.length; if (per >= P.length && !shop) continue; const no = n => +n.id.slice(n.id.lastIndexOf('_') + 1); P.sort((a, b) => no(a) - no(b)); delete U[u]; many = true;
+    let m, k = 0, w = per; for (const n of P) { if (shop && n.md !== m) { m = n.md; k = 0; w = perLine(n, P.length); } const v = of[n.id] = u + '#' + (shop ? m + '.' : '') + Math.floor(k++ / w); (U[v] ||= []).push(n); }
+  }
   if (nodes.length >= plan.nodes.filter(n => !n.fr).length) plan.ln = lanesKey(plan);
   const us = Object.keys(U), isSrc = u => U[u][0].k === 'src', L = [], had = new Set(); for (const l of plan.links) { const a = of[l.a], b = of[l.b], k = a + '>' + b; if (a && b && a !== b && !had.has(k)) { had.add(k); L.push([a, b]); } }
   const out = {}, seen = {}, E = []; us.forEach(u => out[u] = []); L.forEach(([a, b]) => out[a].push(b));
@@ -250,8 +282,48 @@ function tidy(plan, nodes = plan.nodes, ox = 0, oy = 0) {
   // rapprocher chaque arrivée de son premier usage
   for (const u of us) { const t = E.filter(e => e[0] === u).map(e => lay[e[1]]); if (t.length && !E.some(e => e[1] === u)) lay[u] = Math.min(...t) - 1; }
   const keep = (plan.rt || []).filter(r => !Object.keys(r.at).some(id => of[id]) && Object.keys(r.at).some(id => plan.nodes.some(n => n.id === id)));
-  if (plan.eq) { plan.rt = keep; loose(plan, us, U, E, lay, ox, oy); } else plan.rt = keep.concat(manifold(plan, us, U, of, lay, ox, oy));
+  if (plan.eq) { plan.rt = keep; loose(plan, us, U, E, lay, ox, oy); } else plan.rt = keep.concat(columns(plan, us, U, of, lay, L, ox, oy, many));
 }
+// Des lignes sans aucun convoyeur entre elles se rangent en colonnes, pour approcher la forme de l'écran : la première en haut à gauche, puis de haut en bas (debout : de gauche à droite).
+// Une usine d'un seul tenant garde sa disposition ; plusieurs blocs différents ne se rangent que si l'ensemble serait trop étiré.
+function columns(plan, us, U, of, lay, L, ox, oy, many) {
+  const all = () => manifold(plan, us, U, of, lay, ox, oy); if (!plan.nodes.some(n => n.g)) return all();
+  // Un seul bloc coupé en lignes et trop haut : des rangées plus longues, puis des étapes étalées sur plusieurs rangs, que les convoyeurs longent par leurs passages.
+  const draw = (g, list, y, x0, y0) => {
+    const go = (y, fit) => { const rt = manifold(fit ? { ...g, fit } : g, list, U, of, y, x0, y0), b = span({ us: list }, rt); return { rt, b, fit, q: (b[2] - b[0]) / (b[3] - b[1]), at: M.map(n => [n.x, n.y]) }; }, M = list.flatMap(u => U[u]), use = r => { M.forEach((n, k) => [n.x, n.y] = r.at[k]); return r; };
+    let r = go(y); if (r.q > .9 || !list.some(u => u.includes('#'))) return r; if (M.length <= LOT) { const t = go(y, true); if (t.q > r.q) r = t; }
+    if (r.q < .75) {
+      use(r); const T = []; for (const u of list) { const c = U[u].map(n => x ? n.x : n.y), a = U[u].map(n => x ? n.y : n.x), t = T[y[u]] ||= { w: 0, h: 0, L: [] }, h = Math.max(...c) - Math.min(...c) + W + 2.5; t.L.push([u, Math.min(...c), h]); t.h += h; t.w = Math.max(t.w, Math.max(...a) - Math.min(...a) + W); }
+      const K = T.filter(Boolean), lane = Math.max(2, (r.b[2] - r.b[0] - K.reduce((s, t) => s + t.w, 0)) / K.length), top = Math.max(...K.map(t => t.h)); let H = top; const wide = H => K.reduce((s, t) => s + (t.w + lane) * Math.ceil(t.h / H), 0); for (let k = 1; k < 60 && wide(H) < H * 1.5; k++) H = top / (1 + k / 4);
+      const z = {}; let o = 0; for (const t of K) { const n = Math.ceil(t.h / H - 1e-9); let c = 0; for (const [u, , h] of t.L.sort((p, q) => p[1] - q[1])) { z[u] = o + Math.min(n - 1, Math.floor((c + h / 2) / t.h * n)); c += h; } o += n; }
+      const t = go(z, r.fit); if (t.q > r.q) r = t;
+    }
+    return use(r);
+  };
+  const up = {}, root = x => { while (up[x] !== undefined) x = up[x]; return x; }; for (const [a, b] of L) { const p = root(a), q = root(b); if (p !== q) up[p] = q; }
+  const G = new Map(); for (const u of us) { const r = root(u); (G.get(r) || G.set(r, { us: [], links: [], h: plan.h, wide: plan.wide }).get(r)).us.push(u); } const x = plan.h ? 0 : 1, span = (g, rt) => { const b = [1e9, 1e9, -1e9, -1e9], put = (...p) => { b[0] = Math.min(b[0], p[x]); b[1] = Math.min(b[1], p[1 - x]); b[2] = Math.max(b[2], p[x]); b[3] = Math.max(b[3], p[1 - x]); }; for (const u of g.us) for (const n of U[u]) { put(n.x, n.y); put(n.x + W, n.y + W); } for (const r of rt) for (const s of [...r.seg, ...r.drop.map(d => d.slice(1))]) { put(s[0], s[1]); put(s[2], s[3]); } return b; }, far = (w, h) => Math.abs(Math.log(w / h / WIDE));
+  if (G.size < 2) return many ? draw(plan, us, lay, ox, oy).rt : all();
+  if (!many) { const rt = all(), b = span({ us }, rt), q = (b[2] - b[0]) / (b[3] - b[1]); if (q > .6 && q < 3) return rt; }
+  for (const l of plan.links) if (of[l.a] && of[l.b]) G.get(root(of[l.a])).links.push(l);
+  // chaque ligne est dessinée seule, à l'origine
+  const no = g => Math.min(...g.us.map(u => { const m = /#(\d+)\.?(\d*)$/.exec(u); return m ? +m[1] + (m[2] ? +m[2] / 1e4 : 0) : 1e9; })), B = [...G.values()].map((g, k) => { const lo = Math.min(...g.us.map(u => lay[u])), y = Object.fromEntries(g.us.map(u => [u, lay[u] - lo])); Object.assign(g, draw(g, g.us, y, 0, 0)); return { g, k, n: no(g), w: g.b[2] - g.b[0], h: g.b[3] - g.b[1] }; }).sort((p, q) => p.n - q.n || p.k - q.k);
+  // le nombre de colonnes qui approche le mieux la forme voulue
+  const A = 5, S = 2, sum = B.reduce((s, b) => s + b.h + S, 0), big = Math.max(...B.map(b => b.h + S)); let best = null;
+  const fill = H => { const K = [[]]; let h = 0; for (const b of B) { if (h && h + b.h + S > H + .01) { K.push([]); h = 0; } K[K.length - 1].push(b); h += b.h + S; } return K; };
+  for (let c = 1; c <= B.length; c++) {
+    let H = Math.max(big, sum / c), K = fill(H); while (K.length > c) K = fill(H = Math.min(...K.slice(0, -1).map((k, i) => k.reduce((s, b) => s + b.h + S, 0) + K[i + 1][0].h + S))); // la plus petite hauteur qui suffit
+    const w = K.reduce((s, k) => s + Math.max(...k.map(b => b.w)) + A, -A), h = Math.max(...K.map(k => k.reduce((s, b) => s + b.h + S, -S))), f = far(w, h); if (!best || f < best.f - 1e-9) best = { f, K }; else if (w / h > WIDE * 3) break;
+  }
+  const rt = []; let a = 0; for (const k of best.K) {
+    let c = 0; for (const { g, w, h } of k) {
+      const R2 = v => Math.round(v * 100) / 100, da = a - g.b[0], dc = c - g.b[1], dx = R2(ox + (plan.h ? da : dc)), dy = R2(oy + (plan.h ? dc : da)), at = ([p, q]) => [R2(p + dx), R2(q + dy)]; c += h + S;
+      for (const u of g.us) for (const n of U[u]) [n.x, n.y] = at([n.x, n.y]);
+      for (const r of g.rt) { r.seg = r.seg.map(s => [...at(s), ...at(s.slice(2))]); r.drop = r.drop.map(s => [s[0], ...at(s.slice(1)), ...at(s.slice(3))]); r.dot = r.dot.map(at); for (const id in r.at) r.at[id] = at(r.at[id]); if (r.chip) r.chip = at(r.chip); rt.push(r); }
+    } a += Math.max(...k.map(b => b.w)) + A;
+  }
+  return rt;
+}
+const WIDE = 1.65; // forme visée : longueur dans le sens du courant sur largeur
 // Place des éléments sur chaque couche au plus près de leurs voisins, sans chevauchement.
 function order(R, nb, half, sweeps = 24) {
   const pos = {}; R.forEach(r => { let c = 0; r.forEach(u => { pos[u] = c + half(u); c += 2 * half(u); }); r.forEach(u => pos[u] -= c / 2); });
@@ -284,7 +356,7 @@ function loose(plan, us, U, E, lay, ox, oy) {
 function manifold(plan, us, U, of, lay, ox, oy) {
   const T = 3, G = plan.wide ? 1.5 : .5, R2 = v => Math.round(v * 100) / 100, ins = {}, outs = {}, nets = {}; us.forEach(u => { ins[u] = []; outs[u] = []; });
   for (const l of plan.links) { const a = of[l.a], b = of[l.b]; if (!a || !b || a === b) continue; if (!outs[a].includes(l.i)) outs[a].push(l.i); if (!ins[b].includes(l.i)) ins[b].push(l.i); const t = (nets[a + '>' + l.i] ||= { a, i: l.i, to: new Set() }).to; t.add(b); }
-  const NL = Object.values(nets), one = u => U[u].length < 2; let flat = plan.h ? 1.3 : .9; const huge = us.reduce((s, u) => s + U[u].length, 0) > LOT, most = huge ? 48 : 8, cols = u => one(u) ? 1 : Math.max(2, Math.min(most, Math.ceil(Math.sqrt(U[u].length * flat)))), rowsN = u => Math.ceil(U[u].length / cols(u));
+  const NL = Object.values(nets), one = u => U[u].length < 2; let flat = plan.h ? 1.3 : .9; const huge = plan.fit || us.reduce((s, u) => s + U[u].length, 0) > LOT, most = huge ? 48 : 8, cols = u => one(u) ? 1 : Math.max(2, Math.min(most, Math.ceil(Math.sqrt(U[u].length * flat)))), rowsN = u => Math.ceil(U[u].length / cols(u));
   const rowH = u => T + G * (ins[u].length + outs[u].length) + G, high = u => one(u) ? T + 1 : rowsN(u) * rowH(u) + 1, wide = u => cols(u) * (T + G) - G;
   // usine géante : des rangées plus ou moins longues, pour que l'ensemble tienne à peu près dans un écran
   if (huge) { const size = k => { flat = k; const w = [], h = []; us.forEach(u => { const L = lay[u]; w[L] = Math.max(w[L] || 0, wide(u)); h[L] = (h[L] || 0) + high(u); }); return w.reduce((s, v) => s + (v || 0) + 3, 0) / Math.max(...h.filter(Boolean)); }, want = plan.h ? 1.5 : 1.3, gap = k => Math.abs(Math.log(size(k) / want)); flat = [.3, .5, .9, 1.3, 2, 3, 4.5, 7, 11].reduce((a, b) => gap(b) < gap(a) ? b : a); }
