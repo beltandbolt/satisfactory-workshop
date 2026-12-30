@@ -7,7 +7,7 @@ const myAlts = App.base; // la recette de base partout ; une alternative se choi
 const many = x => Object.values(x?.full.sol.recipes || {}).reduce((t, n) => t + Math.ceil(n - 1e-6), 0); // machines entières d'un plan de phase
 const plan = (p, own, solo) => { const o = { solo, hours: PHASES.map((x, k) => S.prog.hours[k] || x.hours), margin: S.prog.margin / 100, paid: own && S.prog.limit && p === S.prog.phase ? new Set(S.prog.ms) : undefined, alts: myAlts(), ms: App.myMs() }; return once('p' + p + (solo ? 's' : '') + JSON.stringify([o.hours, o.margin, !!own, App.msKey()]), () => phasePlan(p, o)); };
 const tierTxt = App.tierTxt = p => { const t = PHASES[p].tiers; return t.length > 1 ? _`Paliers ${t[0]}-${t.at(-1)}` : _`Palier ${t[0]}`; };
-const head = (t, d) => `<header class="ph"><h1>${t}</h1><p>${d}</p></header>`;
+const head = (t, d) => `<header class="ph"><h1>${MARK()}${t}</h1><p>${d}</p></header>`;
 // Bloc : numéro, titre, une ligne d'explication, contenu repliable. L'état plié est gardé.
 const bx = App.bx = (id, n, t, d, body, extra = '') => { const shut = (S.me.fold ||= { gear: 1 })[id]; return `<section class="bx" data-bx="${id}"><header><button data-act="bx" data-v="${id}" aria-expanded="${!shut}"><i class="n">${n}</i><span><b>${t}</b><small>${d}</small></span><i class="ar">${shut ? '+' : '−'}</i></button>${extra}</header>${shut ? '' : `<div class="bb">${body}</div>`}</section>`; };
 const sw = (act, on, t, d) => `<button class="sw${on ? ' on' : ''}" data-act="${act}"><span>${t}${d ? `<small>${d}</small>` : ''}</span></button>`;

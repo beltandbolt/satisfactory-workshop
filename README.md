@@ -94,6 +94,7 @@ Parts, buildings, creatures and places are shown with **real pictures from Satis
 | Parts and buildings (`img/`) | [satisfactory.wiki.gg](https://satisfactory.wiki.gg) |
 | Creatures, geyser, geothermal generator, priority merger, Golden Nut statue | Game icons, through [Tunefish92/SatisfactoryMapRenderer](https://github.com/Tunefish92/SatisfactoryMapRenderer) |
 | Beetle, gas pillar, spore flower | Views of the game's own 3D models, same source |
+| Round S logo | Icon of [satisfactorygame.com](https://www.satisfactorygame.com), always shown on an app that says it is unofficial |
 | Flying Manta | Official screenshot from the game's Steam page |
 | Codex (`img/cx/`) | Game icons, through SatisfactoryMapRenderer, [ErpForFactoryGames](https://github.com/erp-for-factory-games/ErpForFactoryGames) and [SatisFacts](https://github.com/PhysoxNB/SatisFacts) |
 | Map and starting areas | In-game map and official screenshots, through [Albis0/ficsit_planner](https://github.com/Albis0/ficsit_planner) and [Michaelangel007/satisfactory_cheat_sheet](https://github.com/Michaelangel007/satisfactory_cheat_sheet) |

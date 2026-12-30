@@ -152,6 +152,8 @@ const PICS = {};
 // Ordre : image importée, image du jeu (js/pics.js, si présent et choisi), dessin original.
 let REALPICS = true;
 const hasGame = () => REALPICS && typeof GAMEPICS !== 'undefined';
+// Le S officiel de Satisfactory, © Coffee Stain Studios : il dit de quel jeu on parle. Le texte à côté dit toujours « non officiel ».
+const MARK = () => hasGame() ? '<img class="smk" src="img/logoS.webp" width="144" height="144" alt="Satisfactory">' : '', BRAND = () => `<div class="bdl">${MARK()}<span><b>Satisfactory Workshop</b><small>${_`Planificateur non officiel, fait par un fan`}</small></span></div>`;
 // Pièce ou bâtiment sans image connue : une case qui le dit, avec son nom (jamais un dessin inventé).
 const labelOf = id => { try { return id.startsWith('m:') ? local2(MACH[id.slice(2)][1], MACH[id.slice(2)][0]) : local2(ITEMS[id][0], META[id]?.[0] || ITEMS[id][0]); } catch { return id.replace(/^m:/, ''); } };
 const noPic = id => {

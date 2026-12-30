@@ -2000,6 +2000,7 @@ const EN = {
 "Calculé pour fabriquer les pièces de la phase {} en {} h de production au plus, sans réserve.":"Sized to make the parts for phase {} in at most {} h of production, with no reserve.",
 "Calculé pour fabriquer les pièces de la phase {} en {} h de production au plus, avec en réserve {} % de ce que la phase {} ajoutera. Elle pourra commencer sans rien reconstruire.":"Sized to make the parts for phase {} in at most {} h of production, with {}% of what phase {} will add in reserve. That phase can begin without rebuilding anything.",
 "Le temps pendant lequel l’usine terminée doit tourner pour fabriquer toutes les pièces de la phase. La construction n’est pas comptée. Moins d’heures donne une usine plus grosse, donc plus longue à bâtir. Au-delà d’un certain chiffre, elle ne rapetisse plus : il reste toujours une machine de chaque pièce débloquée.":"The longest the finished factory may run to make every part of the phase. Construction is not counted. Fewer hours gives a larger factory, which takes longer to build. Past a certain number it stops shrinking: there is always one machine for every unlocked part.",
+"Planificateur non officiel, fait par un fan":"Unofficial, fan-made planner",
 };
 // Noms des jalons : les données du jeu sont en anglais, voici leur version française.
 const FR = {
