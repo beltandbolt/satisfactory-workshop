@@ -905,6 +905,8 @@ const PT = {
 "Une icône par étape, avec le nombre de machines":"Um ícone por etapa, com o número de máquinas",
 "{} machines : une icône par étape est conservée.":"{} máquinas: um ícone por etapa é mantido.",
 "Tout éclater":"Separar tudo",
+"{} bâtiments : chacun n’a qu’un branchement, limité à {}.":"{} construções: cada uma tem uma só conexão, limitada a {}.",
+"Cadence réduite et machines ajoutées : un branchement ne dépasse pas {}.":"Velocidade reduzida e máquinas adicionadas: uma conexão não passa de {}.",
 "Tout regrouper":"Agrupar tudo",
 "Regrouper ces {}":"Agrupar estas {}",
 "Éclater ces {}":"Separar estas {}",

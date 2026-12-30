@@ -905,6 +905,8 @@ const RU = {
 "Une icône par étape, avec le nombre de machines":"Один значок на этап, с числом машин",
 "{} machines : une icône par étape est conservée.":"Машин: {}. Остаётся один значок на этап.",
 "Tout éclater":"Разбить всё",
+"{} bâtiments : chacun n’a qu’un branchement, limité à {}.":"Зданий: {}. У каждого одно подключение, не более {}.",
+"Cadence réduite et machines ajoutées : un branchement ne dépasse pas {}.":"Скорость снижена, машин добавлено: одно подключение не пропускает больше {}.",
 "Tout regrouper":"Собрать всё",
 "Regrouper ces {}":"Собрать эти {}",
 "Éclater ces {}":"Разбить эти {}",

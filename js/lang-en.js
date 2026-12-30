@@ -663,6 +663,8 @@ const EN = {
 "Une icône par étape, avec le nombre de machines":"One icon per step, with the machine count",
 "{} machines : une icône par étape est conservée.":"{} machines: one icon per step is kept.",
 "Tout éclater":"Split all",
+"{} bâtiments : chacun n’a qu’un branchement, limité à {}.":"{} buildings: each has a single connection, limited to {}.",
+"Cadence réduite et machines ajoutées : un branchement ne dépasse pas {}.":"Clock speed lowered and machines added: one connection cannot exceed {}.",
 "Tout regrouper":"Group all",
 "Regrouper ces {}":"Group these {}",
 "Éclater ces {}":"Split these {}",

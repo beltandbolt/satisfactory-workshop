@@ -905,6 +905,8 @@ const ZH = {
 "Une icône par étape, avec le nombre de machines":"每步一个图标，附机器数量",
 "{} machines : une icône par étape est conservée.":"{} 台机器：保留每步一个图标。",
 "Tout éclater":"全部展开",
+"{} bâtiments : chacun n’a qu’un branchement, limité à {}.":"{} 座建筑：每座只有一个接口，上限为 {}。",
+"Cadence réduite et machines ajoutées : un branchement ne dépasse pas {}.":"已降低频率并增加机器：单个接口不超过 {}。",
 "Tout regrouper":"全部合并",
 "Regrouper ces {}":"合并这 {} 台",
 "Éclater ces {}":"展开这 {} 台",

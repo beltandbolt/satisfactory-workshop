@@ -1,12 +1,12 @@
 // node tests/big.test.js [i/n] : usines de 300 à 9 000 machines. Éclatées : mêmes débits, rien ne se chevauche, lignes droites qui ne traversent rien.
 // La forme compacte (sauvegarde, Annuler) rend exactement la même usine, déplacements et états compris, et reste légère.
 const fs = require('fs'), path = require('path'), assert = require('assert');
-const M = new Function('module', ['data', 'items', 'solver', 'model', 'manual'].map(f => fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8')).join('\n') + ';return {RATE,RAW,META,LOT,solve,build,compute,machines,oreSwap,neat,shrink,expand,putBack,sig,lot,fold}')({});
+const M = new Function('module', ['data', 'items', 'solver', 'model', 'manual'].map(f => fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8')).join('\n') + ';return {RATE,RAW,META,LOT,solve,build,compute,machines,oreSwap,neat,shrink,expand,putBack,sig,lot,fold,fitLines}')({});
 const [a, n] = (process.argv[2] || '0/1').split('/').map(Number), L = Object.keys(M.META).filter(i => !(i in M.RAW) && Object.values(M.RATE).some(r => !r.gen && !M.oreSwap(r) && i in r.netOut)); let ok = 0, slow = 0, top = 0, fat = 0, segs = 0, over = 0;
 const pos = p => p.nodes.map(n => [n.id, n.x, n.y, !!n.done]), S = 16;
 const jobs = L.flatMap((i, k) => [[{ [i]: 1 }, [500, 1200, 3200][k % 3], k % 2 > 0]]); jobs.push([{ Motor: 1, Computer: .2, ModularFrameHeavy: .1 }, 9000, true], [{ ComputerSuper: 1, ModularFrameHeavy: 1, Motor: 5 }, 6000, false]);
 jobs.forEach(([g, want, h], k) => {
-  if (k % n !== a) return; const size = q => { const G = Object.fromEntries(Object.entries(g).map(([i, v]) => [i, v * q])), s = M.solve({ goals: G }); if (!s.ok) return null; const p = { nodes: [], links: [], h, rt: [] }; M.build(p, s, G); return p; };
+  if (k % n !== a) return; const size = q => { const G = Object.fromEntries(Object.entries(g).map(([i, v]) => [i, v * q])), s = M.solve({ goals: G }); if (!s.ok) return null; const p = { nodes: [], links: [], h, rt: [] }; M.build(p, s, G); M.fitLines(p); return p; };
   let p = size(10); if (!p) return; const q = 10 * want / M.machines(p, 2); p = size(q); if (!p) return; const m = M.machines(p, 2), id = Object.keys(g) + ' ' + m; if (m <= M.LOT || m > 14000) return; const c0 = M.compute(p, { mk: 2 }); if (c0.issues.some(e => e.t === 'miss')) return;
   p.x = true; const t = Date.now(); M.expand(p); slow = Math.max(slow, Date.now() - t); top = Math.max(top, m); assert(M.lot(p), id); assert.equal(p.nodes.length, m, id); assert(M.neat(p), id + ' lien sans tracé');
   const c = M.compute(p, { mk: 2 }), miss = c.issues.filter(e => e.t === 'miss' && e.q > .05); assert(!miss.length, id + ' ' + JSON.stringify(miss.slice(0, 2))); assert(Math.abs(c.tot.use - c0.tot.use) < .02 * (1 + c0.tot.use), id + ' MW');

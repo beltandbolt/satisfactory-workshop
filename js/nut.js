@@ -189,7 +189,7 @@ function grind(p, f) {
 // Part d'une nouvelle usine à broyer : ce qu'il reste à envoyer au broyeur sur ce qu'il reste à produire, une fois servies les usines qui attendent la pièce.
 const share = (i, q) => { const P = plan(ph()); if (!P?.all[i]) return 0; let rest = P.all[i], sunk = 0, need = 0; for (const p of saved()) { const c = compute(p, S.set); need += (c.tot.raw[i] || 0) - (c.tot.make[i] || 0); for (const n of p.nodes) { if (n.k === 'r') rest -= c.st[n.id].make[i] || 0; if (n.k === 'sink' && n.item === i) sunk += c.st[n.id].got[i] || 0; } } return Math.max(0, Math.min(1, (P.net[i] - sunk || 0) / Math.max(rest, q), 1 - Math.max(0, need) / q)); };
 let aim = null; for (const [a, f] of Object.entries({ quick: d => ({ i: d.i, s: i => share(i, +d.q) }), 't-line': d => ({ i: d.i, s: () => 1 }), 't-phase': () => ({ s: () => 1 }) })) { const was = A[a]; A[a] = (d, ...r) => { aim = N.on() ? f(d) : null; return was(d, ...r); }; }
-App.grind = (T, goals) => { const a = aim; aim = null; if (a && N.on() && (!a.i || a.i in goals)) grind(T, a.s); };
+App.grind = (T, goals, see) => { const a = aim; if (!see) aim = null; /* see : simple aperçu */ if (a && N.on() && (!a.i || a.i in goals)) grind(T, a.s); };
 
 // ---- Compteur de coupons : toutes les usines enregistrées de la partie ----
 const opened = () => S.prog.cre || !S.prog.limit || S.prog.ms.includes('2-5');

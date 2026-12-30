@@ -905,6 +905,8 @@ const DE = {
 "Une icône par étape, avec le nombre de machines":"Ein Symbol pro Schritt, mit Maschinenzahl",
 "{} machines : une icône par étape est conservée.":"{} Maschinen: Es bleibt bei einem Symbol pro Schritt.",
 "Tout éclater":"Alle aufteilen",
+"{} bâtiments : chacun n’a qu’un branchement, limité à {}.":"{} Gebäude: Jedes hat nur einen Anschluss, begrenzt auf {}.",
+"Cadence réduite et machines ajoutées : un branchement ne dépasse pas {}.":"Taktrate gesenkt und Maschinen ergänzt: Ein Anschluss schafft höchstens {}.",
 "Tout regrouper":"Alle gruppieren",
 "Regrouper ces {}":"Diese {} gruppieren",
 "Éclater ces {}":"Diese {} aufteilen",

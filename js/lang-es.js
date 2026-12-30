@@ -905,6 +905,8 @@ const ES = {
 "Une icône par étape, avec le nombre de machines":"Un icono por etapa, con el número de máquinas",
 "{} machines : une icône par étape est conservée.":"{} máquinas: se mantiene un icono por etapa.",
 "Tout éclater":"Separar todo",
+"{} bâtiments : chacun n’a qu’un branchement, limité à {}.":"{} edificios: cada uno tiene una sola conexión, limitada a {}.",
+"Cadence réduite et machines ajoutées : un branchement ne dépasse pas {}.":"Velocidad reducida y máquinas añadidas: una conexión no supera {}.",
 "Tout regrouper":"Agrupar todo",
 "Regrouper ces {}":"Agrupar estas {}",
 "Éclater ces {}":"Separar estas {}",
