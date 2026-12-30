@@ -41,7 +41,7 @@ function pic(id) {
 const paint = (g, id, x, y, z, px) => { const m = pic(id).m; if (m.length) g.drawImage(m.find(c => c.width >= px) || m[m.length - 1], x, y, z, z); };
 // Ce qu'il faut savoir d'une machine pour la peindre, calculé une fois par dessin. Le texte n'est préparé que de près.
 let gist = new Map(); const look = n => { let o = gist.get(n); if (!o) { const s = E.C.st[n.id], r = n.k === 'r' && RATE[n.r], it = r?.gen ? Object.keys(r.in)[0] : mainOut(n), ct = E.tally(n), m = 'm:' + E.sprite(n); let bad = s.block.length ? 1 : 0; for (const _i in s.miss) bad = 2; gist.set(n, o = { it, m, ct: ct > 1 ? ct : 0, bad, tone: META[it] || it === 'Water' ? E.color(it) : '#e0a23c', k: [n.k, m, it, bad, !!n.done, ct > 1 ? ct : 0].join('|') }); } return o; };
-const CARD = () => dark() ? { r: ['#b4b9c2', '#70757f'], src: ['#86aed3', '#40709c'], out: ['#ffab4d', '#d17410'] } : { r: ['#d3d0c6', '#b3afa3'], src: ['#c5ab82', '#a88c60'], out: ['#f8c98f', '#d99a4e'] };
+const CARD = () => dark() ? { r: ['#b4b9c2', '#70757f'], src: ['#86aed3', '#40709c'], out: ['#ffab4d', '#d17410'] } : { r: ['#dcdee1', '#8f949c'], src: ['#9cc0e0', '#40709c'], out: ['#ffb055', '#cf7010'] };
 let FONT = ''; const PAD = 15;
 // Le dessin d'une machine : sa carte habituelle de près, un bloc à la couleur de son produit vu de loin.
 function stamp(n, L, z) {
@@ -51,7 +51,7 @@ function stamp(n, L, z) {
   if (far) { // bloc de couleur, cerné ; rouge s'il manque quelque chose
     const e = Math.max(4, 1 / L); box(0, 0, SZ, SZ, 14, bad === 2 ? '#c02f25' : tint(tone, -.35)); box(e, e, SZ - 2 * e, SZ - 2 * e, 10, tint(tone, .3)); const q = SZ * L < 24 ? 92 : 116; paint(g, m, (SZ - q) / 2, (SZ - q) / 2 - 2, q, q * L); return c;
   }
-  box(2, 11, SZ - 4, SZ - 4, 12, '#00000026'); box(0, 0, SZ, SZ, 14, edge); box(2, 2, SZ - 4, SZ - 9, [12, 12, 8, 8], bg); paint(g, m, 23, 0, 98, 98 * L);
+  box(2, 11, SZ - 4, SZ - 4, 12, '#00000026'); box(0, 0, SZ, SZ, 10, edge); box(2, 2, SZ - 4, SZ - 9, [8, 8, 5, 5], bg); paint(g, m, 23, 0, 98, 98 * L);
   g.fillStyle = INK; g.beginPath(); g.arc(16, 16, 28.5, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(16, 16, 26, 0, 7); g.fill(); paint(g, f.it, -5, -5, 42, 42 * L);
   const text = (t, x, y, px, w, col = '#26282c') => { g.font = `${w} ${px}px ${FONT}`; g.fillStyle = col; g.textAlign = 'center'; g.fillText(t, x, y); }, { tiny } = cur, rate = f.rate.replace(tiny ? /( ?m³)?\/min$/ : /$^/, '');
   if (f.ct > 1) { const px = tiny ? 28 : 21, h = tiny ? 38 : 32; g.font = `800 ${px}px ${FONT}`; const t = '×' + f.ct, w = Math.max(42, g.measureText(t).width + 16); box(SZ + 8 - w, -8, w, h, 9, INK); text(t, SZ + 8 - w / 2, -8 + h * .73, px, 800, '#fff'); }
