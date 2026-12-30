@@ -2245,4 +2245,7 @@ const ZH = {
 "Calculé pour fabriquer les pièces de la phase {} en {} h de production au plus, avec en réserve {} % de ce que la phase {} ajoutera. Elle pourra commencer sans rien reconstruire.":"按生产第 {} 阶段的零件、最多用时 {} 小时计算，另加 {}% 的储备，用于第 {} 阶段的新增需求。届时无需重建即可开始。",
 "Le temps pendant lequel l’usine terminée doit tourner pour fabriquer toutes les pièces de la phase. La construction n’est pas comptée. Moins d’heures donne une usine plus grosse, donc plus longue à bâtir. Au-delà d’un certain chiffre, elle ne rapetisse plus : il reste toujours une machine de chaque pièce débloquée.":"建成的工厂生产该阶段全部零件所允许的最长运行时间，不含建造。时间越短，工厂越大，建造也越久。超过一定数值后不再缩小：每种已解锁零件始终保留一台机器。",
 "Planificateur non officiel, fait par un fan":"非官方规划工具，由玩家制作",
+"Entrée par tuyau":"管道输入",
+"Conteneur d’entrée":"输入储存箱",
+"La pièce vient d’une autre usine. Le transport reste à votre choix.":"该零件来自其他工厂。运输方式由您决定。",
 };

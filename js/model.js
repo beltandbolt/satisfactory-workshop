@@ -6,6 +6,8 @@ const BELTS = [60, 120, 270, 480, 780, 1200], PIPES = [300, 600];
 const W = 3; // empreinte d'un bâtiment, en cases
 const uid = () => Math.random().toString(36).slice(2, 9);
 const fluid = i => i !== 'Power' && !!ITEMS[i][1];
+// Par où entre une pièce faite ailleurs : un conteneur par convoyeur, ou un raccord de tuyau. Le trajet appartient au joueur : ni camion ni train n'est supposé.
+const inlet = i => fluid(i) ? 'PipeJunction' : 'StorageContainerMk1';
 // Machines à consommation variable : pointe par rapport à la moyenne.
 const PEAK = { Converter: 1.6, HadronCollider: 1.5, QuantumEncoder: 2 };
 const amount = n => n.n * n.c / 100;

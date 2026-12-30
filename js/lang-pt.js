@@ -2245,4 +2245,7 @@ const PT = {
 "Calculé pour fabriquer les pièces de la phase {} en {} h de production au plus, avec en réserve {} % de ce que la phase {} ajoutera. Elle pourra commencer sans rien reconstruire.":"Calculado para fabricar as peças da fase {} em no máximo {} h de produção, com reserva de {}% do que a fase {} acrescentará. Essa fase poderá começar sem reconstruir nada.",
 "Le temps pendant lequel l’usine terminée doit tourner pour fabriquer toutes les pièces de la phase. La construction n’est pas comptée. Moins d’heures donne une usine plus grosse, donc plus longue à bâtir. Au-delà d’un certain chiffre, elle ne rapetisse plus : il reste toujours une machine de chaque pièce débloquée.":"O tempo máximo que a fábrica pronta pode funcionar para fabricar todas as peças da fase. A construção não é contada. Menos horas dá uma fábrica maior, que demora mais para construir. A partir de certo número ela não diminui mais: sempre há uma máquina para cada peça desbloqueada.",
 "Planificateur non officiel, fait par un fan":"Planejador não oficial, feito por um fã",
+"Entrée par tuyau":"Entrada por tubo",
+"Conteneur d’entrée":"Contêiner de entrada",
+"La pièce vient d’une autre usine. Le transport reste à votre choix.":"A peça vem de outra fábrica. O transporte fica à sua escolha.",
 };

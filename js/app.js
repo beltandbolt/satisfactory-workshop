@@ -186,7 +186,7 @@ function reveal(n) { // garde le bâtiment choisi visible et lisible
 }
 
 // ---- Rendu ----
-const sprite = n => isLogi(n) ? { split: 'Splitter', merge: 'Merger', tee: 'PipeJunction' }[n.k] : n.k === 'r' ? RATE[n.r].m : n.k === 'out' ? 'StorageContainerMk1' : n.k === 'sink' ? 'ResourceSink' : (C.st[n.id]?.ext || extractor(n, kit().mk))?.m || (NATURE.includes(n.item) ? 'StorageContainerMk1' : 'Truck');
+const sprite = n => isLogi(n) ? { split: 'Splitter', merge: 'Merger', tee: 'PipeJunction' }[n.k] : n.k === 'r' ? RATE[n.r].m : n.k === 'out' ? 'StorageContainerMk1' : n.k === 'sink' ? 'ResourceSink' : (C.st[n.id]?.ext || extractor(n, kit().mk))?.m || inlet(n.item);
 const byHand = n => n.k === 'src' && NATURE.includes(n.item), HANDSVG = '<svg viewBox="0 0 24 24"><path d="M8 12.500V5.800a1.500 1.500 0 0 1 3 0V11m0-6.500a1.500 1.500 0 0 1 3 0V11m0-4.700a1.500 1.500 0 0 1 3 0V14c0 4-2.300 7-6 7-3 0-4.300-1.400-5.700-4l-2-3.800a1.500 1.500 0 0 1 2.600-1.500L8 14"/></svg>';
 // Comment le joueur obtient chaque matière
 const HOW = { Leaves: () => _`Cueillez les buissons et les plantes.`, Wood: () => _`Coupez des arbres à la tronçonneuse.`, Mycelia: () => _`Cueillez des champignons, surtout dans les grottes.`, HogParts: () => _`Abattez des hogs, puis ramassez leurs restes.`, SpitterParts: () => _`Abattez des cracheurs, puis ramassez leurs restes.`, StingerParts: () => _`Abattez des dardeurs, puis ramassez leurs restes.`, HatcherParts: () => _`Détruisez des éclosoirs, puis ramassez leurs restes.`, Crystal: () => _`Ramassez des limaces énergétiques. La carte les situe.`, Crystal_mk2: () => _`Ramassez des limaces énergétiques. La carte les situe.`, Crystal_mk3: () => _`Ramassez des limaces énergétiques. La carte les situe.` };
@@ -357,7 +357,7 @@ function inspect() {
     ${Object.keys(r.loop).map(i => `<p class="nt">${_`Renvoie ${nf(r.loop[i] * amount(n))}${unit(i)} de ${low(i)} en boucle vers son entrée (déjà déduit).`}</p>`).join('')}`;
     if (alts > 1 && !r.gen) more = `<button class="bt" data-act="swap">${_`Autre recette (${alts - 1})`}</button>`;
   } else {
-    const e = s.ext, hb = byHand(n), t = { src: e ? mname(e.m) : hb ? _`Dépôt manuel dans un conteneur` : _`Livraison externe`, out: _`Livraison`, sink: mname('ResourceSink') }[n.k];
+    const e = s.ext, hb = byHand(n), t = { src: e ? mname(e.m) : hb ? _`Dépôt manuel dans un conteneur` : fluid(n.item) ? _`Entrée par tuyau` : _`Conteneur d’entrée`, out: _`Livraison`, sink: mname('ResourceSink') }[n.k];
     h = head(icon(n.item), n.item, esc(name(n.item)), `${esc(t)}${e ? ` · ${mw(s.mw)}` : ''}${n.k === 'sink' ? ` · ${_`${nf(sum(m => C.st[m.id].points))} points/min`}` : ''}`);
     if (n.k !== 'sink') h += `<div class="ctl"><label>${n.k === 'src' ? _`Débit` : _`Objectif`}${unit(n.item)}${stepper('f-q', n.rate ? plain(sum(m => m.rate)) : '', _`Débit`)}</label><label>${n.k === 'src' ? _`Disponible` : _`Reçu`}<span class="st ro">${nf(n.k === 'src' ? s.left[n.item] || 0 : sum(m => C.st[m.id].got[n.item] || 0))}</span></label></div>`;
     if (e && n.item !== 'Water') h += `<div class="fld" style="margin-top:10px">${_`Pureté du nœud`} ${inf('pur')}${seg('pur', [['imp', _`Impur`], ['norm', _`Normal`], ['pur', _`Pur`]], n.pur || 'norm')}</div>`;
@@ -434,7 +434,7 @@ function mapMax(q, got, f) { // débit que donne la carte exploitée en entier, 
 let sol = null; // { s: solution, goals, name }
 const row = (o, d) => Object.entries(o).filter(([, q]) => q > .004).map(([i, q]) => `<span title="${esc(name(i))}">${icon(i)}${nf(q)}</span>`).join('') || d;
 const real = p => p.nodes.reduce((s, n) => s + (n.k === 'out' ? 0 : cnt(n, p)), 0); // ce qui se construit vraiment, extracteurs compris, sans le conteneur de sortie
-function sizing(s, goals, end) { const p = { nodes: [], links: [] }; build(p, s, goals); if (end) App.grind?.(p, goals, true); fitLines(p); const t = compute(p, S.set).tot, ms = {}; p.nodes.forEach(x => { const m = x.k === 'r' ? RATE[x.r].m : x.k === 'sink' ? 'ResourceSink' : x.k === 'out' ? 'StorageContainerMk1' : ''; if (m) ms[m] = (ms[m] || 0) + cnt(x, p); }); return { t, ms, n: real(p) }; }
+function sizing(s, goals, end) { const p = { nodes: [], links: [] }; build(p, s, goals); if (end) App.grind?.(p, goals, true); fitLines(p); const t = compute(p, S.set).tot, ms = {}; p.nodes.forEach(x => { const m = x.k === 'r' ? RATE[x.r].m : x.k === 'sink' ? 'ResourceSink' : x.k === 'out' || x.k === 'src' && !(x.item in RAW) && !fluid(x.item) ? 'StorageContainerMk1' : ''; if (m) ms[m] = (ms[m] || 0) + cnt(x, p); }); return { t, ms, n: real(p) }; }
 // ---- À la main ou automatique ? ----
 const handOf = s => Object.keys(s.raw || {}).filter(i => NATURE.includes(i));
 // Pour une demande : la voie avec récolte manuelle et la voie sans, avec les recettes à débloquer pour l'avoir. null si rien ne se récolte.
@@ -563,7 +563,7 @@ function feedSheet(id, i) {
   ${from.map(n => li(mach(sprite(n)), _`Relier à ce qui est déjà là`, `<small>${_`${nf(C.st[n.id].left[i])}${unit(i)} disponibles`}</small>`, '', `data-act="join" data-a="${n.id}" data-b="${id}" data-i="${i}"`)).join('')}
   ${ex ? li(mach(ex.m), _`Extraire sur place`, `<small>${esc(mname(ex.m))}</small>`, '', d('src'), 'i:' + i) : ''}
   ${recipesFor(i).map(r => recRow(r, q / r.netOut[i], d(r.id))).join('')}
-  ${i in RAW ? '' : NATURE.includes(i) ? li(mach('StorageContainerMk1'), _`Dépôt manuel dans un conteneur`, `<small>${HOW[i]()}</small>`, '', d('src')) : li(mach('Truck'), _`Livraison externe`, `<small>${_`Arrive d’une autre usine`}</small>`, '', d('src'))}`);
+  ${i in RAW ? '' : NATURE.includes(i) ? li(mach('StorageContainerMk1'), _`Dépôt manuel dans un conteneur`, `<small>${HOW[i]()}</small>`, '', d('src')) : li(mach(inlet(i)), fluid(i) ? _`Entrée par tuyau` : _`Conteneur d’entrée`, `<small>${_`La pièce vient d’une autre usine. Le transport reste à votre choix.`}</small>`, '', d('src'))}`);
 }
 function useSheet(id, i) {
   const s = C.st[id], q = s.left[i] || s.make[i], d = a => `data-act="use" data-v="${a}" data-n="${id}" data-i="${i}"`;
@@ -587,7 +587,7 @@ function buildQ() {
 }
 const extend = only => { for (const q of buildQ()) { const r = complete(P, only, q); if (r.ok) return r; } return { ok: false }; };
 // Un bâtiment et son nombre, ou rien pour une livraison vide
-const whatOf = n => { const m = isLogi(n) ? MAN.kind(n) : n.k === 'r' ? RATE[n.r].m : n.k === 'sink' ? 'ResourceSink' : n.k === 'out' || byHand(n) ? 'StorageContainerMk1' : C.st[n.id].ext?.m; return m && [m, isLogi(n) ? 1 : built(n)]; };
+const whatOf = n => { const m = isLogi(n) ? MAN.kind(n) : n.k === 'r' ? RATE[n.r].m : n.k === 'sink' ? 'ResourceSink' : n.k === 'out' ? 'StorageContainerMk1' : C.st[n.id].ext?.m || (fluid(n.item) ? null : inlet(n.item)); return m && [m, isLogi(n) ? 1 : built(n)]; };
 const bill = () => { const ms = {}; let n = 0; const lines = P.man ? P.links.reduce((s, l) => s + (l.par || 1), 0) : kitUse(P, null, S.set).lines; for (const x of P.nodes) { const w = whatOf(x); if (!w) continue; ms[w[0]] = (ms[w[0]] || 0) + w[1]; if (!isLogi(x)) n += w[1]; } return { ms, n, lines, t: C.tot, bad: C.issues.length }; };
 // Essai : f transforme l'usine, le résultat est noté, puis tout revient en place. Rien n'est enregistré ni dessiné.
 function trial(f) {
@@ -657,7 +657,7 @@ const sysDark = matchMedia('(prefers-color-scheme: dark)');
 function theme() { const d = S.set.theme === 'dark' || S.set.theme === 'auto' && sysDark.matches; document.documentElement.dataset.theme = d ? 'dark' : 'light'; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d ? '#17191c' : '#25272b'; $('#themeb').setAttribute('aria-label', d ? _`Passer en mode clair` : _`Passer en mode sombre`); }
 sysDark.addEventListener?.('change', () => theme());
 // ---- Tout est-il à jour ? La version de l'app, les recettes connues, les recettes nouvelles. Trois lignes qui se cochent : ça se voit même sans animation. ----
-const BUILD = 70, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
+const BUILD = 71, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
 let ck = { n: 3, last: null, fail: false }; // n : lignes déjà vérifiées ; last : numéro de la version en ligne (0 : inconnu)
 const newest = async () => { if (!HOSTED) return 0; try { const r = await fetch('sw.js', { cache: 'no-store', signal: AbortSignal.timeout?.(1e4) }), m = r.ok && /atelier-(\d+)/.exec(await r.text()); return m ? +m[1] : 0; } catch { return 0; } };
 function wikiBox() {

@@ -316,7 +316,7 @@ const bring = (p, w, wx, wy, o) => {
   const e = { x: half(wx), y: half(wy), dx: 0, dy: 0 }, F = freePorts(p, A_, w.io, w.i, fl).sort((a, b) => bend(a, e) - bend(b, e))[0]; if (!F) return { bad: _`Tous les branchements sont occupés.` };
   for (const v of ['x', 'y']) if (Math.abs(e[v] - F[v]) < .6 && !F['d' + v]) e[v] = F[v]; const l = { id: uid(), a: null, b: null, pts: w.io === 'out' ? route(p, F, e) : route(p, e, F) }; if (w.io === 'out') { l.a = w.n; l.ap = F.p; } else { l.b = w.n; l.bp = F.p; } p.links.push(dress(l, fl)); return { l };
 }
-const pic1 = n => isLogi(n) ? MAN.icon(LN[n.k]) : mach(n.k === 'r' ? RATE[n.r].m : n.k === 'sink' ? 'ResourceSink' : n.k === 'out' || n.k === 'src' && NATURE.includes(n.item) ? 'StorageContainerMk1' : extractor(n, E.kit().mk)?.m || 'Truck');
+const pic1 = n => isLogi(n) ? MAN.icon(LN[n.k]) : mach(n.k === 'r' ? RATE[n.r].m : n.k === 'sink' ? 'ResourceSink' : n.k === 'out' ? 'StorageContainerMk1' : extractor(n, E.kit().mk)?.m || inlet(n.item));
 const held = () => { let e = $('#hold'); if (!e) { e = document.createElement('div'); e.id = 'hold'; $('#world').append(e); } return e; }, wipe = () => { const e = $('#hold'); if (e?.firstChild) e.textContent = ''; $('#field').classList.remove('ho'); };
 // Dessine l'essai : l'objet fantôme et son convoyeur, rouges si la place ne convient pas.
 const sketch = () => {

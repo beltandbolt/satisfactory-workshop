@@ -2245,4 +2245,7 @@ const RU = {
 "Calculé pour fabriquer les pièces de la phase {} en {} h de production au plus, avec en réserve {} % de ce que la phase {} ajoutera. Elle pourra commencer sans rien reconstruire.":"Рассчитано на выпуск деталей фазы {} не более чем за {} ч производства, с запасом {} % от того, что добавит фаза {}. Её можно будет начать без перестройки.",
 "Le temps pendant lequel l’usine terminée doit tourner pour fabriquer toutes les pièces de la phase. La construction n’est pas comptée. Moins d’heures donne une usine plus grosse, donc plus longue à bâtir. Au-delà d’un certain chiffre, elle ne rapetisse plus : il reste toujours une machine de chaque pièce débloquée.":"Сколько самое большее может работать готовый завод, чтобы выпустить все детали фазы. Стройка не учитывается. Меньше часов — больше завод, и строить его дольше. С некоторого числа он уже не уменьшается: на каждую открытую деталь всегда остаётся одна машина.",
 "Planificateur non officiel, fait par un fan":"Неофициальный планировщик от фаната",
+"Entrée par tuyau":"Вход по трубе",
+"Conteneur d’entrée":"Входной контейнер",
+"La pièce vient d’une autre usine. Le transport reste à votre choix.":"Деталь поступает с другого завода. Способ доставки — на ваш выбор.",
 };
