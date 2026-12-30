@@ -232,8 +232,16 @@ function nodeHtml(n) {
 }
 let grow = 0;
 const burst_ = () => P.nodes.some(n => n.g) && !P.nodes.some(n => count(n, S.set.mk) > 1); // tout est-il éclaté ?
-function burstB() { // bouton de la barre : tout éclater ou tout regrouper
-  const bb = $('#burstb'), all = burst_(); bb.hidden = P.man || !all && !P.nodes.some(n => count(n, S.set.mk) > 1); bb.classList.toggle('on', all); bb.setAttribute('aria-pressed', all); $('#burstb span').textContent = all ? _`Tout regrouper` : _`Tout éclater`; bb.setAttribute('aria-label', $('#burstb span').textContent); bb.querySelector('path').setAttribute('d', all ? 'M8 8h8v8H8zM3 3l4 4M21 3l-4 4M3 21l4-4M21 21l-4-4' : 'M9.500 9.500h5v5h-5zM8 3H3v5M3 3l5 5M16 3h5v5M21 3l-5 5M8 21H3v-5M3 21l5-5M16 21h5v-5M21 21l-5-5');
+// Bouton de la barre, toujours là : il ouvre un petit menu, pour les machines (groupées ou éclatées) et pour les convoyeurs (automatiques ou manuels).
+const SPLIT = 'M9.500 9.500h5v5h-5zM8 3H3v5M3 3l5 5M16 3h5v5M21 3l-5 5M8 21H3v-5M3 21l5-5M16 21h5v-5M21 21l-5-5', GROUP = 'M8 8h8v8H8zM3 3l4 4M21 3l-4 4M3 21l4-4M21 21l-4-4', HANDM = 'M3 7h7v10h11M17 13l4 4-4 4M4 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4';
+function burstB() {
+  const bb = $('#burstb'), all = P.nodes.length ? burst_() : !!S.set.x, t = P.man ? _`Manuel` : all ? _`Tout regrouper` : _`Tout éclater`; bb.classList.toggle('on', all || !!P.man); bb.firstElementChild.firstElementChild.setAttribute('d', P.man ? HANDM : all ? GROUP : SPLIT); $('#burstb span').textContent = t; bb.setAttribute('aria-label', t); if (!$('#modem').hidden) modes(true);
+}
+function modes(on) {
+  const m = $('#modem'), b = $('#burstb'); m.hidden = !on; b.setAttribute('aria-expanded', !!on); if (!on) return; $('#toast').classList.remove('on'); const all = P.nodes.length ? burst_() : !!S.set.x, some = !P.nodes.length || P.nodes.some(n => count(n, S.set.mk) > 1), svg = d => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, bt = (act, v, sel, d, t, s, off) => `<button data-act="${act}" data-v="${v}" class="${sel ? 'on' : ''}" aria-pressed="${!!sel}" ${off ? 'disabled' : ''}>${svg(d)}<span><b>${t}</b><small>${s}</small></span></button>`;
+  m.innerHTML = `<h3>${_`Machines`}</h3>${P.man ? `<p>${_`En mode manuel, chaque machine est déjà dessinée.`}</p>` : bt('md-x', 1, all, SPLIT, _`Tout éclater`, _`Chaque machine dessinée et branchée`, !all && !some) + bt('md-x', 0, !all, GROUP, _`Tout regrouper`, _`Une icône par étape, avec le nombre`, !all && !some)}<h3>${_`Convoyeurs et tuyaux`}</h3>${bt('md-m', 0, !P.man, 'M5 12.500l4.500 4.500L19 7.500', _`Automatiques`, _`Je relie et je range tout`)}${bt('md-m', 1, P.man, HANDM, _`Manuels`, _`Vous posez chaque ligne vous-même`)}`;
+  const r = b.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight, col = $('#side').offsetHeight > $('#side').offsetWidth; // barre en colonne (téléphone) : le menu s'ouvre à côté
+  m.style.left = Math.max(8, Math.min(innerWidth - w - 8, col ? r.left - w - 8 : r.right - w)) + 'px'; m.style.top = Math.max(8, Math.min(innerHeight - h - 8, col ? r.top : r.bottom + 8)) + 'px';
 }
 function render(same) {
   const giant = !P.man && P.nodes.length > LOT, key = P.id + '|' + rev + '|' + S.set.mk; if (giant) fresh.clear(); const born = fresh.size; if (born) { const u = P.nodes.map(n => P.h ? n.x * 3 + n.y : n.y * 3 + n.x), lo = Math.min(...u); grow = born > 3 && lo >= 0 ? 1100 / Math.max(1, Math.max(...u)) : 0; }
@@ -243,7 +251,7 @@ function render(same) {
   const net = C.tot.gen - C.tot.use, e = C.issues.length;
   $('#stats').innerHTML = P.nodes.length ? `<button data-act="report">${icon('Power')}${C.tot.gen ? (net >= 0 ? _`${mw(net)} en trop` : _`${mw(-net)} manquants`) : _`${mw(C.tot.use)} requis`}</button>${e ? `<button class="warn" data-act="issues">${_`${e} à régler`}</button>` : `<button class="fine" data-act="issues">${_`Équilibrée`}</button>`}` : '';
   const tip = !S.set.tips || !P.nodes.length ? '' : C.issues.some(i => i.t === 'miss') ? _`Bulle rouge : il manque une pièce. Touche-la pour choisir comment la produire.` : e ? _`Bulle jaune : un sous-produit est coincé. Touche-la pour lui trouver un usage.` : !sel ? (matchMedia('(hover:hover)').matches ? _`Cliquez sur un bâtiment ou un convoyeur pour le régler. Glissez un bâtiment pour le déplacer.` : _`Touche un bâtiment pour le régler. Garde le doigt dessus pour le déplacer.`) : '';
-  const mt = P.man && MAN.tip(); $('#hint').hidden = P.man ? !mt : !tip; $('#hint').innerHTML = P.man ? mt : tip && `<span>${tip}</span><button data-act="notips">${_`Masquer`}</button>`; $('#manb').classList.toggle('on', !!P.man); $('#manb').setAttribute('aria-pressed', !!P.man); $('#manb span').textContent = P.man ? _`Manuel` : _`Auto`; burstB();
+  const mt = P.man && MAN.tip(); $('#hint').hidden = P.man ? !mt : !tip; $('#hint').innerHTML = P.man ? mt : tip && `<span>${tip}</span><button data-act="notips">${_`Masquer`}</button>`; burstB();
   $('[data-act=undo]').disabled = !undo.length; $('[data-act=redo]').disabled = !redo.length;
   document.body.classList.toggle('sel', !!sel || !!(P.man && MAN.selL)); inspect();
 }
@@ -280,7 +288,7 @@ const INFO = {
   clock: () => _`Vitesse de la machine. Au-dessus de 100 %, il faut des éclats énergétiques, et le courant grimpe plus vite que la production.`,
   pur: () => _`Marquée sur le nœud dans le jeu. Un nœud pur donne deux fois plus qu’un normal, un impur deux fois moins.`,
   hand: () => _`Certaines matières ne se produisent pas : feuilles, bois, mycélium, restes de créatures, limaces. Vous les ramassez, puis les déposez dans un conteneur relié à l’usine.`,
-  alts: () => _`Base : les recettes d’origine, par défaut. Les autres réglages laissent l’application retenir la recette la plus économe pour chaque pièce. Vous pouvez aussi choisir pièce par pièce, plus bas.`,
+  alts: () => _`Base : les recettes d’origine, par défaut. Avec les autres réglages, je retiens la recette la plus économe pour chaque pièce. Vous pouvez aussi choisir pièce par pièce, plus bas.`,
   have: () => _`Saisissez le débit : les ressources suivent. Saisissez une ressource : elle devient une limite, et le débit suit. L’eau est illimitée.`,
   mapmax: () => _`Tous les filons et puits de la carte, à 100 % de cadence, avec la meilleure foreuse. La ressource la plus sollicitée est affichée.`,
   wire: () => _`Manifold : la ligne passe devant toutes les machines et chacune se sert. Les ratios restent justes, mais il faut quelques minutes pour que tout se remplisse. Équilibré : le débit est divisé d’avance avec des séparateurs et des groupeurs, donc tout démarre en même temps.`,
@@ -644,7 +652,7 @@ function labels() {
   document.querySelectorAll('[data-t]:not(.tile)').forEach(e => { if (e !== sheet) e.textContent = tr(e.dataset.t); }); document.querySelectorAll('[data-ta]').forEach(e => e.setAttribute('aria-label', tr(e.dataset.ta)));
   App.sndIcon?.(); $('#langb select').innerHTML = langOpts(); $('#langb b').textContent = LANG.toUpperCase(); $('#langb span').textContent = LANGS[LANG].label; $('#langb select').setAttribute('aria-label', _`Changer de langue`); $('#q-dock').placeholder = _`Chercher`;
 }
-function go(v) { if (v !== S.view) $('#toast').classList.remove('on'); S.view = v; v === 'build' ? wake() : rest(); document.body.dataset.view = v; document.querySelectorAll('#nav button').forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-current', b.dataset.v === v); }); $('#catm').hidden = true; local(); if (v === 'build') { render(); fit(); } else App.show?.[v]?.(); }
+function go(v) { modes(); if (v !== S.view) $('#toast').classList.remove('on'); S.view = v; v === 'build' ? wake() : rest(); document.body.dataset.view = v; document.querySelectorAll('#nav button').forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-current', b.dataset.v === v); }); $('#catm').hidden = true; local(); if (v === 'build') { render(); fit(); } else App.show?.[v]?.(); }
 
 // ---- Barre de pièces ----
 let cat = 'brut', dq = '';
@@ -759,6 +767,7 @@ addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDra
 const setCalc = o => { App.kindFor(o); Object.assign(S.calc, o); local(); calc(); };
 const inCalc = (t, l, cb) => { back = calc; pick(t, l, i => { back = null; cb(i); }); };
 const A = {
+  modes: () => modes($('#modem').hidden), 'md-x': d => { modes(); if (!P.nodes.length) { S.set.x = d.v === '1'; local(); burstB(); return toast(S.set.x ? _`Chaque machine dessinée et branchée` : _`Une icône par étape, avec le nombre`); } if (burst_() !== (d.v === '1')) A.burst({ v: d.v }); }, 'md-m': d => { modes(); if (!!P.man !== (d.v === '1')) A.man(); },
   // v : '1' tout éclater, '0' tout regrouper, rien : l'inverse de ce qui est affiché
   burst: (d = {}, _b, then) => {
     if (P.man || !P.nodes.length) return; const on = d.v ? d.v === '1' : !burst_(), n = real(P); if (S.view !== 'build') go('build');
@@ -781,7 +790,7 @@ const A = {
   'k-g': d => { draft({ g: d.v }); $('#k-base')?.focus(); }, 'f-mv': d => { mvp = d.p; mvg = ''; moveSheet(); }, 'f-mg': d => { mvg = d.v; moveSheet(); $('#k-base')?.focus(); },
   'f-mok': () => { const p = S.plans.find(p => p.id === mvp), nm = p?.name, id = p && mvg && sendTo(p, mvg, $('#k-base')?.value.trim()); if (!id) return toast(_`Déplacement impossible : l’espace de cet appareil est plein.`); if (S.view !== 'build') App.show[S.view]?.(); sent(nm, id); },
   'k-ok': () => { const nm = $('#k-name').value.trim() || P.name; if (kd.g && kd.g !== S.game) { const q = { ...structuredClone(lite(P)), name: nm, ph: kd.ph }; setSt(q, kd.st); const id = sendTo(q, kd.g, $('#k-base')?.value.trim()); if (id) { render(); return sent(nm, id); } return toast(_`Déplacement impossible : l’espace de cet appareil est plein.`); } Object.assign(P, { name: nm, ph: kd.ph, saved: true }); setSt(P, kd.st); const ok = save(); render(); if (!ok) { back = null; return open(_`Usine non enregistrée`, `<p>${_`L’espace de cet appareil est plein ou bloqué. L’usine reste ouverte, mais elle disparaîtra à la fermeture. Copiez son code de partage, puis libérez de l’espace.`}</p>`, `<button class="bt" data-act="shut">${_`Fermer`}</button><button class="cta" data-act="p-share">${_`Code de partage`}</button>`, 'keepko'); } open(_`Usine enregistrée`, `<div class="nx"><span class="pic">${ICO.ok}</span><div><b>${esc(P.name)}</b><span>${_`Tu la retrouves dans l’onglet Ma base, avec toutes les autres.`}</span></div></div><div class="mb">${App.thumb(P)}</div>${App.nextCard()}`, `<button class="bt" data-act="shut">${_`Continuer ici`}</button><button class="cta" data-act="k-see" data-v="${P.id}">${_`Voir dans Ma base`}</button>`); },
-  look: () => open(_`Affichage du plan`, `<h3 style="margin-top:0">${_`Convoyeurs`}</h3>` + opts('look0', [[0, _`Automatique`, _`L’app relie les machines et range tout elle-même`], [1, _`Manuel`, _`Vous posez chaque convoyeur, séparateur et groupeur`]], +!!P.man) + (P.man ? '' : `<h3>${_`Machines`} ${inf('draw')}</h3>` + opts('look1', [[1, _`Plan éclaté`, _`Chaque machine est dessinée et branchée, comme dans le jeu`], [0, _`Plan épuré`, _`Une seule icône par étape, avec le nombre (×4)`]], +burst_()) + `<h3>${_`Branchements`} ${inf('wire')}</h3>` + opts('look2', [[0, _`Manifold`, _`Une ligne droite longe chaque rangée de machines. Propre et compact`], [1, _`Équilibré`, _`Chaque machine reçoit sa part exacte par ses propres lignes. Plus chargé`]], +!!P.eq)), '', 'look'), look0: d => { shut(); if (!!P.man !== (d.v === '1')) A.man(); },
+  look: () => open(_`Affichage du plan`, `<h3 style="margin-top:0">${_`Convoyeurs`}</h3>` + opts('look0', [[0, _`Automatique`, _`Je relie les machines et je range tout`], [1, _`Manuel`, _`Vous posez chaque convoyeur, séparateur et groupeur`]], +!!P.man) + (P.man ? '' : `<h3>${_`Machines`} ${inf('draw')}</h3>` + opts('look1', [[1, _`Plan éclaté`, _`Chaque machine est dessinée et branchée, comme dans le jeu`], [0, _`Plan épuré`, _`Une seule icône par étape, avec le nombre (×4)`]], +burst_()) + `<h3>${_`Branchements`} ${inf('wire')}</h3>` + opts('look2', [[0, _`Manifold`, _`Une ligne droite longe chaque rangée de machines. Propre et compact`], [1, _`Équilibré`, _`Chaque machine reçoit sa part exacte par ses propres lignes. Plus chargé`]], +!!P.eq)), '', 'look'), look0: d => { shut(); if (!!P.man !== (d.v === '1')) A.man(); },
   look1: d => A.burst(d, null, () => { if (sheet.dataset.t === 'look') A.look(); }), look2: d => { S.set.eq = d.v === '1'; local(); if (!!P.eq !== S.set.eq) { act(() => { P.eq = S.set.eq; if (P.nodes.length) lay(P); }); fit(); } A.look(); },
   burst1: () => { act(() => { const n = P.nodes.find(n => n.id === sel); if (n.g) { const g = n.g; fold(P, g); const m = P.nodes.find(n => n.id === g); delete m.x1; delete m.ps; m.x0 = true; sel = g; lay(P); } else { n.x1 = true; delete n.x0; } }); fit(); },
   nm: d => { shut(); if (d.v === 'sel') return select(d.n); sel = d.n; A[d.v](d); if (d.v === 'burst1' || d.v === 'done') select(null); },
@@ -835,7 +844,7 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-lk
 document.addEventListener('click', e => {
   const st = e.target.closest('[data-step]'); if (st) return step(st);
   const t = e.target.closest('.tile'); if (t) { if (t.dataset.skip) return; return t.closest('#tray') ? MAN.tile(t.dataset.t, t.dataset.id) || drop(t.dataset.t, t.dataset.id, ...middle()) : onPick?.(t.dataset.id); }
-  if (e.target.id === 'veil') return close(); if (!e.target.closest('.inf')) $('#info').hidden = true; if (!e.target.closest('#catm,#catb')) $('#catm').hidden = true;
+  if (e.target.id === 'veil') return close(); if (!e.target.closest('.inf')) $('#info').hidden = true; if (!e.target.closest('#catm,#catb')) $('#catm').hidden = true; if (!$('#modem').hidden && !e.target.closest('#modem,#burstb')) modes();
   const b = e.target.closest('[data-act]'); if (b && !b.disabled) { if (b.dataset.act !== 'p-del') sure = null; A[b.dataset.act](b.dataset, b); }
 });
 const nice = q => q >= 2e4 ? 1000 : q >= 2000 ? 100 : q >= 200 ? 30 : q >= 60 ? 10 : q >= 20 ? 5 : 1; // pas du bouton +/−
@@ -853,7 +862,7 @@ document.addEventListener('input', e => { if (/^h-|^p-name/.test(e.target.id)) f
 document.addEventListener('focusin', e => { if (e.target.matches('.st input')) { e.target.select(); if (/^h-(?!rate)/.test(e.target.id)) lastI = e.target.id.slice(2); } });
 addEventListener('keydown', e => {
   if (e.target.matches('input,textarea')) { if (e.key === 'Enter' && e.target.matches('input')) e.target.blur(); return; }
-  if (e.key === 'Escape') { if (MAN.busy()) return MAN.cancel(); if (!sheet.hidden) return close(); MAN.pend = null; return select(null); }
+  if (e.key === 'Escape') { if (!$('#modem').hidden) { modes(); return $('#burstb').focus(); } if (MAN.busy()) return MAN.cancel(); if (!sheet.hidden) return close(); MAN.pend = null; return select(null); }
   if (S.view !== 'build' || !sheet.hidden || !$('#hello').hidden) return; const k = e.key.toLowerCase(), cmd = e.ctrlKey || e.metaKey; // une touche ne modifie jamais une usine cachée par une page ou une fenêtre
   if (cmd && (k === 'z' || k === 'y')) { e.preventDefault(); return k === 'y' || e.shiftKey ? A.redo() : A.undo(); }
   if (k === 'delete' || k === 'backspace') return P.man && MAN.selL ? A['e-del']() : sel ? A.del() : undefined;
