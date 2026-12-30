@@ -987,3 +987,31 @@ button.stb::after{content:"";position:absolute;inset:-8px -4px}
 @media(orientation:portrait){.arm>:not(.hd):not(.rel){display:none!important}.arm .mor{display:block}.arm .hd .pic{width:40px;height:40px}.arm .hd p{display:none}.arm .rel{margin-top:6px;padding:7px 9px 8px}.arm .rg button{min-height:58px;font-size:12.5px;padding:4px 2px}.arm .rg .ic{width:30px;height:30px}.arm .rel .seg{margin-top:6px}#insp.arm{padding-top:8px;padding-bottom:8px}.rg{grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}#stepb{font-size:14.5px;padding-left:11px}}
 @media(max-height:520px){.rg button{min-height:62px;font-size:12px;letter-spacing:-.01em}.rg .lo{font-size:9.5px}.rg .ic{width:32px;height:32px}}
 .rg .lo{font-size:11px;overflow-wrap:normal;hyphens:auto}
+
+/* centrale hybride */
+.nw .mxc{width:100%;margin-bottom:9px}.mxs{margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--soft)}.mxh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}.mxh .bt{min-height:40px;background:var(--pa)}.mxh .bt:disabled{opacity:.5}
+.mx{display:grid;grid-template-columns:38px minmax(0,1fr) 128px;gap:4px 11px;align-items:center;padding:7px 0;border-top:1px solid var(--ln);line-height:1.2}.mx .pic,.mx .pic .ic{width:38px;height:38px}.mx:not(.on) .pic{opacity:.5}.mx label{display:block;min-width:0}.mx label b{font-size:15.5px}.mx small{display:block;font-size:13px;color:var(--mu)}.mx input{width:100%;height:40px;margin:0;accent-color:var(--or);cursor:pointer}.mxv{text-align:right}.mxv b{display:block;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}.mx:not(.on) .mxv b{color:var(--mu)}
+.res .opts,.res .op{margin-top:10px}.nutb .cta{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:12px}.nutb .cta .ic{width:26px;height:26px;filter:none}.nutb .cta small{flex-basis:100%;font-weight:600}.nrs small{flex-basis:100%;margin:-5px 0 2px 36px;color:var(--mu);font-size:13px}.nrs>div{flex-wrap:wrap}.nrs b{width:auto;min-width:58px;white-space:nowrap}.res .warn{color:var(--tx);background:var(--pa)}.res .warn p{color:var(--mu)!important}.res .warn .bt{background:var(--soft);color:var(--tx);margin-top:8px}
+@media(max-width:480px){.mx{grid-template-columns:34px minmax(0,1fr) 92px;gap:4px 8px}.mx .pic,.mx .pic .ic{width:34px;height:34px}}
+
+
+@media(max-width:480px){[data-bx=m-size] .seg button{padding:0 3px;font-size:14px}}
+
+
+/* petits gisements, faune et dangers */
+.wl{display:grid;place-items:center;width:100%;height:100%;font-style:normal;background-clip:padding-box;border:2.5px solid var(--e);border-radius:50%;overflow:hidden;color:#26282c}.wl.d{border:2.5px dashed #26282c;border-radius:9px;padding:2px}.wl.h{border-width:2px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border:0;border-radius:0}.wl .ic{width:100%;height:100%;filter:none!important}.wl.h svg{width:52%;height:52%}.wl b{font-weight:800;font-size:16px;line-height:1}.mini .wl{width:34px;height:34px;flex:none}.wl{grid-template:minmax(0,100%)/minmax(0,100%)}.mini .wl b{font-size:16px;line-height:1}
+[data-theme=dark] .wl.d{border-color:#e6e9ee}#leg h4{margin:8px 0 2px;font-size:14px;font-weight:700;color:var(--mu)}.lg .pic .wl{width:32px;height:32px}
+.fna{margin:4px 0 8px}.fh{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;text-align:left}.fh i{width:18px;font-style:normal;font-weight:800;text-align:center}.fh b{font-weight:800;font-size:16px}.fh small{color:var(--mu);margin-left:auto}.fp{display:flex;flex-wrap:wrap;gap:4px;padding-left:26px}.fp .wl{width:32px;height:32px}
+.fr{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;width:100%;min-height:52px;padding:4px 10px 4px 5px;border-radius:12px;text-align:left;line-height:1.2}.fr+.fr{margin-top:2px}.fr .pic{width:42px;height:42px;padding:0;background:none}.fr b{display:block;font-weight:700;font-size:15.5px}.fr small{display:block;color:var(--mu);font-size:13.5px;margin-top:1px}.fr em{font-style:normal;font-weight:800;font-size:17px}.fr.on,.wm button.on{background:var(--tint);box-shadow:inset 0 0 0 2px var(--or)}
+.wm button{border-radius:10px;padding:3px 5px}.odd{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 4px}.odd span{display:grid;justify-items:center;font-size:14px}.odd .ic{width:32px;height:32px}
+@media(hover:hover) and (pointer:fine){.fr:hover,.fh:hover,.wm button:hover{background:var(--soft)}.fr.on:hover,.wm button.on:hover{background:var(--tint)}}
+
+/* tout éclater */
+#tiles{position:absolute;inset:0;pointer-events:none}#tiles>div{position:absolute;left:0;top:0;transform-origin:0 0}#tiles>div,#bfloor,#world.giant.mov{will-change:transform}#tiles canvas{position:absolute;display:block}#field.giant{background-image:none}#bfloor{position:absolute;inset:-160px 0 0 -160px;background:conic-gradient(var(--g2) 25%,#0000 0 50%,var(--g2) 0 75%,#0000 0)}
+.giant .node{contain:layout style}
+#bsel{position:absolute;width:144px;height:144px;border-radius:14px;outline:4px solid #fff;pointer-events:none;box-shadow:0 0 0 2px var(--ink)}
+.bts.x2{display:grid;grid-template-columns:1fr 1fr}
+#toast.tb{display:flex;align-items:center;gap:14px}#toast.tb.on{pointer-events:auto}#toast button{flex:none;min-height:40px;padding:0 14px;border-radius:9px;background:var(--or);color:#26282c;font-weight:700;white-space:nowrap}
+#bwait{position:fixed;z-index:61;left:50%;top:50%;translate:-50% -50%;width:min(340px,calc(100vw - 40px));padding:18px 20px;border-radius:14px;background:var(--ink);color:#fff;font-weight:700;text-align:center;box-shadow:0 8px 30px #0006}#bwait .bar{margin-top:12px;overflow:hidden}#bwait .bar i{width:40%;animation:bwait 1.1s ease-in-out infinite alternate}@keyframes bwait{from{transform:translateX(-20%)}to{transform:translateX(170%)}}
+@media(orientation:landscape) and (min-height:521px) and (max-width:1250px){#side :is([data-act=undo],[data-act=redo],[data-act=fit]){min-width:42px}#side :is([data-act=undo],[data-act=redo],[data-act=fit]) span{display:none}}
+@media(orientation:portrait) and (max-width:600px){#burstb{max-width:86px}#burstb svg{flex:none;height:19px}#burstb span{font-size:11px;line-height:1}}

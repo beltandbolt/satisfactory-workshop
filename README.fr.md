@@ -30,10 +30,11 @@ Aucune compilation. Servir le dossier (`python3 -m http.server`) et ouvrir la pa
 ## Crédits
 - Recettes et jalons : [greeny/SatisfactoryTools](https://github.com/greeny/SatisfactoryTools) (code MIT)
 - Positions des ressources : [rockfactory/satisfactory-logistics](https://github.com/rockfactory/satisfactory-logistics), MIT © 2024 Leonardo Ascione, issues de [Hirashi3630/satisfactory_node_heatmap](https://github.com/Hirashi3630/satisfactory_node_heatmap) (MIT)
+- Gisements finis, points d'apparition des créatures et dangers : lus dans les niveaux du jeu par [Tunefish92/SatisfactoryMapRenderer](https://github.com/Tunefish92/SatisfactoryMapRenderer) (code MIT ; les données sont © Coffee Stain Studios). Les points d'apparition concordent avec [Albis0/ficsit_planner](https://github.com/Albis0/ficsit_planner). Le contenu des gisements et la place des nids de crabes viennent de sauvegardes publiques (`tools/build-deposits.py`)
 
 Projet de fan, sans lien avec Coffee Stain Studios. 
 
-Les fichiers de `img/` sont des images de Satisfactory, © Coffee Stain Studios : pièces et bâtiments tirés du wiki, carte du jeu (`map.webp`, `map-2k.webp`) et photos officielles des quatre biomes de départ. Aucune licence de ce projet ne les couvre. Elles servent seulement à un outil de fans gratuit. Sans `img/` et `js/pics.js`, l'app reprend ses propres dessins, comme la version Android.
+Les fichiers de `img/` sont des images de Satisfactory, © Coffee Stain Studios : pièces et bâtiments tirés du wiki, carte du jeu (`map.webp`, `map-2k.webp`) et photos officielles des quatre biomes de départ, images des créatures (`c_*.webp`). Aucune licence de ce projet ne les couvre. Elles servent seulement à un outil de fans gratuit. Sans `img/` et `js/pics.js`, l'app reprend ses propres dessins, comme la version Android.
 
 ## Recettes et wiki
 

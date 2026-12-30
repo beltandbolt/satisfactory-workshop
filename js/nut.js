@@ -42,10 +42,13 @@ function nutUnit(goal, ex, rs, q) {
 }
 /* Usine équilibrée, à l'échelle de la planète. D = le plan normal de la phase : chaque pièce débloquée et chaque livraison, à son débit habituel.
    1) Tout grandit au même rythme. Quand un minerai est épuisé, les pièces qui en ont besoin s'arrêtent là et les autres continuent : le partage le plus égal possible.
+      Le courant en fait partie : la part des filons que les centrales brûlent est mise de côté avant les rondes, jusqu'à ce que l'offre et la demande se rejoignent. Une ressource brûlée ne sert donc pas deux fois.
+      Les centrales prennent d'abord les geysers et ce qui resterait dans le sol, et n'empiètent sur les pièces que pour la suite.
    2) Retouche : chaque pièce peut céder jusqu'à 20 % de sa part, et aucune ne dépasse 3 fois la sienne, pour vider les filons encore entamés. À exploitation égale, l'écart le plus petit l'emporte.
+   pow = { cols : une centrale par source, ramenée à 1 MW net ; geo : MW des geysers }, absent tant qu'aucune centrale automatique n'est débloquée.
    Une pièce = une usine telle que l'app la bâtit : les grosses pièces (deps) viennent d'autres usines, tout le reste se fait sur place. Ce qui dépasse les besoins des autres usines va au broyeur. */
-const GIVE = .8, MOST = 3;
-function nutPlan({ cap, ext, g, D, L, alts, deps }) {
+const GIVE = .8, MOST = 3, ROUND = 1.02; // ROUND : les bâtiments entiers consomment un peu plus que le calcul au plus juste
+function nutPlan({ cap, ext, g, D, L, alts, deps, pow }) {
   const rs = Object.values(RATE).filter(r => !L.locked.has(r.id) && !oreSwap(r) && (r.gen ? r.m === 'GeneratorNuclear' || r.id === 'Gen_LiquidFuel' : !r.alt || !!alts?.has(r.id)));
   const can = new Set([...Object.keys(cap), 'Water']); for (let c = true; c;) { c = false; for (const r of rs) if (Object.keys(r.in).every(i => can.has(i))) for (const i in r.out) if (!can.has(i)) { can.add(i); c = true; } }
   const make = rs.filter(r => Object.keys(r.in).every(i => can.has(i))), of = {};
@@ -60,21 +63,52 @@ function nutPlan({ cap, ext, g, D, L, alts, deps }) {
   for (const todo = Object.keys(D).filter(i => can.has(i) && !fluid(i)); todo.length;) { const i = todo.pop(); if (i in of) continue; if (of[i] = unit(i)) todo.push(...Object.keys(of[i].use)); }
   for (let c = true; c;) { c = false; for (const i in of) if (!of[i] || Object.keys(of[i].use).some(j => !of[j])) { delete of[i]; c = true; } }
   const cost = {}, all = i => cost[i] ||= (() => { const u = { ...of[i].raw, $: of[i].m }; for (const j in of[i].use) { const c = all(j); for (const r in c) u[r] = (u[r] || 0) + c[r] * of[i].use[j]; } return u; })(); // de bout en bout, $ = machines
-  const I = Object.keys(D).filter(i => of[i]), R = Object.keys(cap).filter(r => I.some(i => all(i)[r] > 1e-9)), U = R.map(r => I.map(i => D[i] * (all(i)[r] || 0) / cap[r])); if (!I.length) return null;
-  // 1) rondes
-  const k = I.map(() => 0), left = R.map(() => 1); let on = I.map((_i, j) => j);
-  while (on.length) {
-    const u = U.map(row => on.reduce((s, j) => s + row[j], 0)), d = Math.min(...u.map((v, r) => v > 1e-12 ? left[r] / v : Infinity)); on.forEach(j => k[j] += d); u.forEach((v, r) => left[r] -= v * d);
-    on = on.filter(j => !U.some((row, r) => row[j] > 1e-12 && left[r] < 1e-7));
+  const I = Object.keys(D).filter(i => of[i]); if (!I.length) return null;
+  const belt = 30 / BELTS[g.belt], sinkMW = o => Object.entries(o).reduce((s, [j, q]) => s + (ITEMS[j][2] > 0 ? q * belt : 0), 0), mwAll = {}, mwOf_ = i => mwAll[i] ??= of[i].mw + sinkMW(of[i].left) + Object.entries(of[i].use).reduce((s, [j, q]) => s + q * mwOf_(j), 0); // un broyeur avale un convoyeur
+  const G = pow ? Object.keys(pow.cols).filter(id => Object.keys(pow.cols[id].raw).every(r => r === 'Water' || r in cap)) : [], geo = pow ? pow.geo / 1e3 : 0, own = G.length > 0 || geo > 0;
+  // Tout est compté en part de la planète (U : pièces, B : centrales par GW) et en GW (E : ce que demandent les pièces, F : ce que donne une centrale)
+  const R = Object.keys(cap).filter(r => I.some(i => all(i)[r] > 1e-9) || G.some(id => pow.cols[id].raw[r] > 0)), U = R.map(r => I.map(i => D[i] * (all(i)[r] || 0) / cap[r])), B = R.map(r => G.map(id => (pow.cols[id].raw[r] || 0) * 1e3 / cap[r]));
+  const E = I.map(i => D[i] * (mwOf_(i) + belt) * ROUND / 1e3), F = G.map(id => 1 - sinkMW(pow.cols[id].surplus)), n = I.length, dot = (u, k) => u.reduce((s, v, j) => s + v * k[j], 0);
+  // Retouche. Colonnes : `cols` (libres), les centrales au dosage déjà choisi, les geysers, puis z = part de l'acquis `had` qui tient (toujours 1 à la fin).
+  let dosage = G.map(() => 0);
+  const fit = (cols, had, goals, extra) => {
+    const c = cols.length, gy = c + 1, z = gy + 1, m = z + 1, A = [], b = []; let e = 0; const row = (f, v) => { const r = new Float64Array(m); f(r); A.push(r); b.push(v + 1e-8 * (1 + e++ * 7919 % 101 / 101)); };
+    U.forEach((u, r) => row(x => { cols.forEach((k, j) => x[j] = dot(u, k)); x[c] = dot(B[r], dosage); x[z] = dot(u, had); }, 1));
+    if (own) row(x => { cols.forEach((k, j) => x[j] = dot(E, k)); x[c] = -dot(F, dosage); x[gy] = -1; x[z] = dot(E, had); }, 0);
+    row(x => x[gy] = 1, geo); row(x => x[z] = 1, 1); extra?.(row);
+    const first = new Float64Array(m), last = new Float64Array(m); first[z] = 1; last[c] = -1;
+    const x = simplex([first, ...goals.map(g => { const v = new Float64Array(m); g(v); return v; }), last], A, b, A.map(() => 0)); return x && x[z] > 1 - 1e-5 ? { x, gens: Object.fromEntries(G.map((id, q) => [id, x[c] * dosage[q] * 1e3])), geo: x[gy] * 1e3 } : null;
+  };
+  const fuel = j => own && I[j] === 'NuclearFuelRod'; // une barre d'uranium va d'abord au réacteur : elle ne sert pas à occuper l'uranium qui reste
+  // 1) rondes, une fois `kept` (part de chaque minerai) réservé aux centrales, sans demander plus de `gw`
+  const rounds = (kept, gw, dry) => { // dry : échelle à laquelle chaque minerai s'épuise
+    const rows = own ? [...U, E.map(v => v / Math.max(gw, 1e-9))] : U, k = I.map(() => 0), left = rows.map((_u, r) => 1 - (kept[r] || 0)); let on = I.map((_i, j) => j);
+    while (on.length) {
+      const u = rows.map(row => on.reduce((s, j) => s + row[j], 0)), d = Math.min(...u.map((v, r) => v > 1e-12 ? Math.max(0, left[r]) / v : Infinity)); on.forEach(j => k[j] += d); u.forEach((v, r) => left[r] -= v * d); if (dry) left.forEach((v, r) => { if (v < 1e-7) dry[r] ??= k[on[0]]; });
+      on = on.filter(j => !fuel(j) && !rows.some((row, r) => row[j] > 1e-12 && left[r] < 1e-7));
+    }
+    return k;
+  };
+  // Dosage des centrales pour `gw` : le plus près possible de la demande, puis le moins possible au-delà de ce que les pièces laissent (`idle`). Un minerai qui manque tôt vaut plus cher (`dear`) : c'est lui qui bride les pièces avancées. Les livraisons et une machine de chaque pièce gardent toujours leur part.
+  const mix = (gw, idle, dear) => {
+    const c = G.length, o = c + 1, m = o + B.length, A = [], b = [], c1 = new Float64Array(m), c2 = new Float64Array(m), row = (f, v) => { const r = new Float64Array(m); f(r); A.push(r); b.push(v + 1e-9 * A.length); }; F.forEach((v, q) => { c1[q] = v; c2[q] = -B.reduce((s, x) => s + x[q] * .02, 0); }); c1[c] = 1; B.forEach((_x, r) => c2[o + r] = -dear[r]);
+    B.forEach((x, r) => { row(l => x.forEach((v, q) => l[q] = v), Math.max(0, 1 - U[r].reduce((s, v) => s + v, 0))); row(l => { x.forEach((v, q) => l[q] = v); l[o + r] = -1; }, idle[r]); }); row(l => l[c] = 1, geo); row(l => { F.forEach((v, q) => l[q] = v); l[c] = 1; }, gw);
+    const x = simplex([c1, c2], A, b, A.map(() => 0)); return { kept: B.map(l => dot(l, x)), gw: dot(c1, x), dose: G.map((_g, q) => x[q]) };
+  };
+  const dry = []; let k = rounds([], Infinity, dry);
+  if (own) {
+    const idle = U.map(u => Math.max(0, 1 - dot(u, k))), when = U.map((u, r) => dry[r] ?? (dot(u.map((v, j) => v * k[j]), k) / Math.max(dot(u, k), 1e-9) ** 2 || Infinity)); // when : échelle à laquelle le minerai s'épuise, ou s'épuiserait
+    const soon = Math.min(...when), dear = when.map(v => Math.max(.02, soon / v)); let gw = dot(E, k);
+    for (let t = 0; t < 12; t++) { const M = mix(gw, idle, dear); k = rounds(M.kept, M.gw); dosage = M.dose; const e = dot(E, k); if (Math.abs(e - gw) < gw * 2e-3) break; gw = (gw + e) / 2; }
   }
   // 2) retouche : k × (GIVE + y), y au plus petit
-  const n = I.length, A = [], b = [], c1 = new Float64Array(n + 1), c2 = new Float64Array(n + 1); c2[n] = -1; let e = 0; const row = (f, v) => { const r = new Float64Array(n + 1); f(r); A.push(r); b.push(v + 1e-8 * (1 + e++ * 7919 % 101 / 101)); };
-  U.forEach(u => { row(r => u.forEach((v, j) => r[j] = v * k[j]), 1 - GIVE * u.reduce((s, v, j) => s + v * k[j], 0)); u.forEach((v, j) => c1[j] += v * k[j]); }); I.forEach((_i, j) => row(r => { r[j] = 1; r[n] = -1; }, 0)); row(r => r[n] = 1, MOST - GIVE);
-  const x = simplex([c1, c2], A, b, A.map(() => 0)), o = { of, cost, net: {}, all: {}, sink: {}, raw: {}, more: {}, fair: {}, miss: Object.keys(D).filter(i => !of[i]), points: 0, mw: 0 }; if (!x) return null;
-  const add = (i, q) => { o.all[i] = (o.all[i] || 0) + q; for (const j in of[i].use) add(j, of[i].use[j] * q); };
-  I.forEach((i, j) => { o.net[i] = D[i] * k[j] * (GIVE + x[j]); o.more[i] = o.net[i] / D[i]; o.fair[i] = GIVE + x[j]; add(i, o.net[i]); });
-  const put = (i, q) => { if (ITEMS[i][2] > 0) { o.sink[i] = (o.sink[i] || 0) + q; o.points += q * ITEMS[i][2]; o.mw += q * 30 / BELTS[g.belt]; } }; for (const i in o.net) put(i, o.net[i]);
-  for (const i in o.all) { const f = of[i], q = o.all[i]; for (const r in f.raw) o.raw[r] = (o.raw[r] || 0) + f.raw[r] * q; for (const j in f.left) put(j, f.left[j] * q); o.mw += f.mw * q; }
+  const each = [...I.map((_i, j) => k.map((v, h) => h === j ? v : 0)), k.map(() => 0)], floor = k.map(v => Math.max(v * GIVE, Math.min(v, 1))), f = fit(each, floor, [v => I.forEach((_i, j) => v[j] = fuel(j) ? 0 : U.reduce((s, u) => s + u[j] * k[j], 0)), v => v[n] = -1], row => { I.forEach((_i, j) => row(r => { r[j] = 1; r[n] = -1; }, 0)); I.forEach((_i, j) => fuel(j) && row(r => r[j] = 1, 1 - GIVE)); row(r => r[n] = 1, MOST - GIVE); }); if (!f) return null;
+  const o = { of, cost, net: {}, all: {}, sink: {}, raw: {}, more: {}, fair: {}, miss: Object.keys(D).filter(i => !of[i]), points: 0, mw: 0, own, gens: {}, burn: {}, geo: own ? Math.min(f.geo, pow.geo) : 0 };
+  const add = (i, q) => { o.all[i] = (o.all[i] || 0) + q; for (const j in of[i].use) add(j, of[i].use[j] * q); }, dig = (raw, q) => { for (const r in raw) if (r !== 'Water') o.raw[r] = (o.raw[r] || 0) + raw[r] * q; };
+  I.forEach((i, j) => { const y = f.x[j]; const v = o.more[i] = floor[j] + k[j] * y; o.net[i] = D[i] * v; o.fair[i] = v / k[j]; o.mw += E[j] * 1e3 * v; add(i, o.net[i]); });
+  const put = (i, q) => { if (ITEMS[i][2] > 0) { o.sink[i] = (o.sink[i] || 0) + q; o.points += q * ITEMS[i][2]; } }; for (const i in o.net) put(i, o.net[i]);
+  for (const i in o.all) { dig(of[i].raw, o.all[i]); for (const j in of[i].left) put(j, of[i].left[j] * o.all[i]); }
+  G.forEach((id, q) => { const v = f.gens[id]; if (v < 1) return; o.gens[id] = v * F[q]; dig(pow.cols[id].raw, v); for (const r in pow.cols[id].raw) if (r in cap) o.burn[r] = (o.burn[r] || 0) + pow.cols[id].raw[r] * v; for (const j in pow.cols[id].surplus) put(j, pow.cols[id].surplus[j] * v); });
   return o;
 }
 
@@ -91,7 +125,7 @@ const saved = () => S.plans.filter(p => p.saved && p.nodes.length), had = () => 
 // Recette de base partout, comme pour les autres buts : une recette de disque dur se choisit usine par usine.
 const plan = p => once(key(p), () => {
   const o = nutOpen(p, S.prog.ms), k = nutCap(p, o.L), M = App.myMs(), D = keepGoals(p, hoursOf(), null, o.ms); for (const i of LINES.flat()) if (!(i in D) && !elevator(i) && counts(i, M, Math.max(...PHASES[p].tiers))) D[i] = whole(i, 1e-3); // pièces déjà étudiées au M.A.M., en avance sur la phase
-  const s = nutPlan({ ...k, D, L: o.L, alts: App.base(), deps: App.depsOf }); return s && { ...s, ...k };
+  const cols = cleanCols(powerCols({ locked: o.L.locked, noRaw: o.L.noRaw, alts: App.base(), net: { ...k.ext, Water: 1 / 6 } })), geo = o.L.has('b:GeneratorGeoThermal') ? geoMW(geysers()) : 0, s = nutPlan({ ...k, D, L: o.L, alts: App.base(), deps: App.depsOf, pow: Object.keys(cols).length || geo ? { cols, geo } : null }); return s && { ...s, ...k };
 });
 const ph = () => S.prog.cre ? 4 : S.prog.phase, filons = P => Object.keys(P.raw).reduce((s, r) => s + P.n[r], 0);
 const round = (i, q) => { const one = whole(i, 1e-3); return q / one > 10 ? Math.floor(q / one + 1e-3) * one : Math.max(one, Math.round(q * 100) / 100); };
@@ -99,7 +133,14 @@ const round = (i, q) => { const one = whole(i, 1e-3); return q / one > 10 ? Math
 const split = (i, t, m) => { const n = Math.ceil(t * m / 260 - 1e-6); return n < 2 ? t : Math.min(t, whole(i, t / n)); };
 const pct = x => x > 0 && x < .001 ? '< ' + App.pcs(nf(.1)) : App.pcs(nf(Math.round(x * 1000) / 10)), big = q => q >= 1e6 ? _`${nf(q / 1e6)} millions de` : nf(Math.round(q));
 const hrs = h => h < 1 ? _`${nf(Math.max(1, Math.round(h * 60)))} min` : h < 100 ? _`${nf(Math.round(h * 10) / 10)} h` : _`${nf(Math.round(h))} h`;
+// Le courant du plan : dosage des centrales, et leur découpage en centrales de taille constructible
+const mixOf = p => { const P = plan(p); if (!P?.own) return null; const o = { ...P.gens, ...(P.geo > 1 ? { Geo: P.geo } : {}) }, t = Object.values(o).reduce((s, v) => s + v, 0); return t ? Object.fromEntries(Object.entries(o).map(([i, v]) => [i, v / t * 100])) : null; };
+const plants = p => once('c' + key(p), () => { const P = plan(p), C = powerCols({ locked: nutOpen(p, S.prog.ms).L.locked, noRaw: nutOpen(p, S.prog.ms).L.noRaw, alts: App.base(), net: { ...P.ext, Water: 1 / 6 } }); let m = P.geo / 200; for (const id in P.gens) { const c = C[id]; m += P.gens[id] * (Object.values(c.recipes).reduce((s, v) => s + v, 0) + Object.entries(c.raw).reduce((s, [r, v]) => s + v / (extractor({ item: r, rate: 1 }, P.g.mk)?.per || 60), 0)); } return Math.max(1, Math.ceil(m / 260)); });
+const powered = () => { let g = App.infraMW(); for (const q of saved()) { const t = compute(q, S.set).tot; g += Math.max(0, t.gen - t.use); } return g; }; // courant net des centrales enregistrées
 const N = App.nut = {
+  mix: mixOf,
+  // Prochaine centrale, avant l'usine `e` qui en aurait besoin : { q, had } en MW, ou null
+  power: (e, lack) => { const p = ph(), P = plan(p); if (!mixOf(p)) return null; const got = powered(), one = P.mw / plants(p), ask = e ? Math.max(0, P.of[e.i]?.mw || 0) * e.q : 0; const more = got < P.mw * .995; if (more ? lack < 1 && ask <= -lack : lack < 1 || !App.canPower(lack)) return null; return { q: Math.ceil(more ? Math.min(Math.max(one, 0), P.mw - got) : lack), had: got, n: more ? plants(p) : 0, one }; }, // le plan bâti, il manque parfois un appoint : proposé seulement si la carte a encore de quoi
   icon: NUTICON, plan, ph, on: () => S.tpl.size === 3 && !!plan(ph()),
   // Tout ce que la planète doit sortir de cette pièce, arrondi à la machine, sans dépasser les filons
   total: (p, i) => round(i, plan(p)?.all[i] || 0),
@@ -166,6 +207,7 @@ function sheet() {
   $('#sheet').classList.add('wide');
 }
 Object.assign(A, {
+  'pw-all': () => { const p = ph(), P = N.on() || me.goal === 'nut' ? plan(p) : null, m = P && mixOf(p); App.plant(m ? Math.ceil(P.mw - powered()) : Math.ceil(Math.max(0, App.lack())), m); },
   coup: () => { sure = false; sheet(); }, 
   'coup-link': () => { const T = tally(); if (!sure) { sure = true; return sheet(); } sure = false; let n = 0, man = 0; for (const { p } of T.L) { if (p.man) { if (p.nodes.some(x => x.k === 'out' && T.free[x.item])) man++; continue; } const tidyed = p.eq || neat(p), k = grind(p, i => T.free[i] || 0); if (k) { n += k; if (tidyed) tidy(p); App.keep(p); } } App.render(); sheet(); toast(_`Surplus reliés à un broyeur : ${n}.` + (man ? ' ' + _`Les usines manuelles se relient à la main.` : '')); },
 });
@@ -178,12 +220,13 @@ N.box = () => {
   const t = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`, fold = (k, s, b) => `<details data-n="${k}" ${openD.has(k) ? 'open' : ''}><summary>${s}</summary>${b}</details>`;
   return `<section class="nutb"><header>${svg(NUTICON)}<div><h2>${_`Écrou d’or`}</h2><p>${S.prog.cre ? _`Toutes les pièces, ${filons(P)} filons, ${big(P.points)} points/min.` : _`Toutes les pièces de la phase ${p + 1}, ${filons(P)} filons, ${big(P.points)} points/min.`}</p></div></header>
   <div class="nbr" role="img" aria-label="${App.pcs(nf(w(T.all)))}"><i style="width:${w(T.all)}%"></i><u style="width:${w(T.done)}%"></u></div><div class="nky"><span class="b">${_`Construit : ${nf(Math.round(T.done))} points/min`}</span><span>${_`Prévu : ${nf(Math.round(T.all))} points/min`}</span></div>
-  <div class="kp">${t(pct(share), _`de la planète exploités`)}${t(mw(P.mw), _`de courant à prévoir`)}</div>
+  <div class="kp">${t(pct(share), _`de la planète exploités`)}${t(mw(P.mw), P.own ? _`de courant, déjà compté` : _`de courant à prévoir`)}</div>
   ${over.length ? `<p class="wr">${_`Prévu au-delà de la planète : ${over.map(r => `${esc(name(r))} ${pct(use[r] / P.cap[r])}`).join(', ')}. Elle n’en contient pas plus.`}</p>` : ''}
   <button class="bt wide" data-act="coup">${_`Voir le détail des coupons`}</button>
-  ${fold('raw', _`Part de chaque minerai`, `<div class="nrs">${R.sort((a, b) => P.raw[b] / P.cap[b] - P.raw[a] / P.cap[a]).map(r => { const x = Math.min(1, P.raw[r] / P.cap[r]); return `<div>${icon(r)}<span>${esc(name(r))}</span><span class="bar"><i style="width:${x * 100}%"></i></span><b>${pct(Math.round(x * 1000) / 1000)}</b></div>`; }).join('')}</div>${rest.length ? `<p class="nt">${_`Reste en partie dans le sol : ${rest.map(r => esc(name(r))).join(', ')}. Les pièces qui s’en servent attendent d’autres minerais, déjà épuisés.`}</p>` : ''}${idle.length ? `<p class="nt">${_`Pas encore utile à cette phase : ${idle.map(r => esc(name(r))).join(', ')}.`}</p>` : ''}`)}
+  ${fold('raw', _`Part de chaque minerai`, `<div class="nrs">${R.sort((a, b) => P.raw[b] / P.cap[b] - P.raw[a] / P.cap[a]).map(r => { const x = Math.min(1, P.raw[r] / P.cap[r]); return `<div>${icon(r)}<span>${esc(name(r))}</span><span class="bar"><i style="width:${x * 100}%"></i></span><b>${pct(Math.round(x * 1000) / 1000)}</b>${P.burn[r] > P.cap[r] * .005 ? `<small>${_`dont ${pct(Math.round(P.burn[r] / P.cap[r] * 1000) / 1000)} brûlés`}</small>` : ''}</div>`; }).join('')}</div>${rest.length ? `<p class="nt">${_`Reste en partie dans le sol : ${rest.map(r => esc(name(r))).join(', ')}. Les pièces qui s’en servent attendent d’autres minerais, déjà épuisés.`}</p>` : ''}${idle.length ? `<p class="nt">${_`Pas encore utile à cette phase : ${idle.map(r => esc(name(r))).join(', ')}.`}</p>` : ''}`)}
   ${fold('all', _`Production de chaque pièce`, `<div class="ctw"><table class="ctb"><thead><tr><th>${_`Pièce`}</th><th>${_`Total/min`}</th><th>${_`Au broyeur/min`}</th></tr></thead><tbody>${Object.keys(P.all).sort((a, b) => ord(a) - ord(b)).map(i => `<tr><th>${icon(i)}${esc(name(i))}</th><td>${nf(P.all[i])}</td><td>${nf(P.net[i] || 0)}</td></tr>`).join('')}</tbody></table></div><p class="nt">${_`Mêmes proportions qu’une usine normale de la phase, agrandies jusqu’à épuisement des filons. Une pièce ne prend jamais plus de 3 fois sa part.`}</p>`)}
-  <p class="nt">${_`Courant à prévoir : ${mw(P.mw)}, non compris dans ce plan.`}${p ? '' : ' ' + _`À la biomasse, cela fait ${nf(Math.ceil(P.mw / RATE.Gen_Biofuel.out.Power))} brûleurs à remplir à la main. Bon courage.`}</p></section>`;
+  ${P.own ? fold('pow', _`Courant : ${mw(P.mw)}, compris dans le plan`, `<div class="nrs">${Object.entries(mixOf(p)).sort((a, b) => b[1] - a[1]).map(([id, v]) => `<div>${id === 'Geo' ? mach('GeneratorGeoThermal') : icon(id === 'Uranium+' ? 'PlutoniumFuelRod' : Object.keys(RATE[id].in)[0])}<span>${esc(App.fuelName(id))}</span><span class="bar"><i style="width:${v}%"></i></span><b>${mw(P.mw * v / 100)}</b></div>`).join('')}</div><p class="nt">${_`Les centrales puisent dans les mêmes filons que les pièces. Rien n’est compté deux fois.`}</p>`) : `<p class="nt">${_`Courant à prévoir : ${mw(P.mw)}. Aucune centrale automatique à cette phase : ${nf(Math.ceil(P.mw / RATE.Gen_Biofuel.out.Power))} brûleurs de biomasse à remplir à la main. Bon courage.`}</p>`}
+  ${P.own && powered() < P.mw * .995 ? `<button class="cta" data-act="pw-all">${icon('Power')}${_`Bâtir la centrale qui alimente tout`}<small>${powered() > 1 ? _`${mw(powered())} déjà prévus sur ${mw(P.mw)}` : mw(P.mw)}</small></button>` : ''}</section>`;
 };
 const openD = new Set(), ORD = LINES.flat(), ord = i => { const k = ORD.indexOf(i); return k < 0 ? 999 : k; };
 document.addEventListener('toggle', e => { const k = e.target.dataset?.n; if (k) e.target.open ? openD.add(k) : openD.delete(k); }, true);

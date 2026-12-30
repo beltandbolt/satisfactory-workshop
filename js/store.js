@@ -30,7 +30,7 @@ const STORE = (() => {
     for (const k of ['set', 'calc', 'prog', 'tpl', 'tr', 'map', 'me', 'gone']) if (k in o) o[k] = shape(o[k], D[k]);
     const { prog, calc, tr, me } = o, item = i => known(i) && i !== 'Power';
     if (prog && 'phase' in prog && !PHASES[prog.phase]) delete prog.phase;
-    if (calc) { if ('want' in calc && !known(calc.want)) delete calc.want; if (calc.have) calc.have = calc.have.filter(h => Array.isArray(h) && item(h[0])); if (calc.gen && !Object.hasOwn(RATE, calc.gen)) calc.gen = ''; }
+    if (calc) { if ('want' in calc && !known(calc.want)) delete calc.want; if (calc.have) calc.have = calc.have.filter(h => Array.isArray(h) && item(h[0])); if (calc.gen && calc.gen !== 'mix' && !Object.hasOwn(RATE, calc.gen)) calc.gen = ''; }
     if (tr && 'item' in tr && !item(tr.item)) delete tr.item;
     if (me) { for (const k of ['own', 'qty']) for (const i in me[k]) if (!item(i)) delete me[k][i]; for (const b in me.inf) if (!Object.hasOwn(MACH, b)) delete me.inf[b]; if (me.base && !(Array.isArray(me.base) && num(me.base[0]) && num(me.base[1]))) me.base = null; }
     if (o.gear && !obj(o.gear)) delete o.gear; if (o.gear?.alts && !Array.isArray(o.gear.alts)) delete o.gear.alts;
@@ -63,7 +63,7 @@ const STORE = (() => {
   }
   // Écrit tout l'état. Faux si rien n'a pu être gardé.
   function write(S, D) {
-    try { const raw = localStorage.getItem(KEY); if (raw !== seen && raw != null && absorb(S, D, raw)) hook.merged?.(); if (frozen) throw 0; const txt = JSON.stringify(S); localStorage.setItem(KEY, txt); seen = txt; bar('full', false); return true; }
+    try { const raw = localStorage.getItem(KEY); if (raw !== seen && raw != null && absorb(S, D, raw)) hook.merged?.(); if (frozen) throw 0; const txt = JSON.stringify({ ...S, plans: S.plans.map(lite) }); localStorage.setItem(KEY, txt); seen = txt; bar('full', false); return true; }
     catch { if (!hook.cloud?.() && S.plans.some(p => p.nodes.length)) bar('full', true); return false; }
   }
   addEventListener('storage', e => { if (e.key === KEY && e.newValue && hook.state) { const { S, D } = hook.state(); if (e.newValue !== seen && absorb(S, D, e.newValue)) hook.merged?.(); } });

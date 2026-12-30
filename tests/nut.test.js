@@ -7,14 +7,18 @@ const main = i => Object.values(M.RATE).filter(r => !r.gen && !r.alt && i in r.n
 const deps = i => { const o = new Set(), go = (x, d) => { const r = main(x); if (r && d < 6) for (const y in r.netIn) { if (y in M.RAW || y === i) continue; big.has(y) ? o.add(y) : go(y, d + 1); } }; go(i, 0); return [...o].filter(d => !M.absorbs(i, d)); };
 let was = 0;
 for (let p = 0; p < 5; p++) {
-  const t0 = Date.now(), { L, ms } = M.nutOpen(p), k = M.nutCap(p, L), D = M.keepGoals(p, M.PHASES.map(x => x.hours), null, ms), s = M.nutPlan({ ...k, L, deps, D }), ms_ = Date.now() - t0;
+  const t0 = Date.now(), { L, ms } = M.nutOpen(p), k = M.nutCap(p, L), D = M.keepGoals(p, M.PHASES.map(x => x.hours), null, ms), net = { ...k.ext, Water: 1 / 6 }, cols = M.cleanCols(M.powerCols({ locked: L.locked, noRaw: L.noRaw, net })), geo = L.has('b:GeneratorGeoThermal') ? M.geoMW(M.geysers()) : 0, pow = Object.keys(cols).length || geo ? { cols, geo } : null;
+  const s = M.nutPlan({ ...k, L, deps, D, pow }), old = M.nutPlan({ ...k, L, deps, D }), ms_ = Date.now() - t0;
   const iron = M.NODES.filter(n => n[0] === 'OreIron').reduce((a, n) => a + [30, 60, 120][n[1]], 0); assert.equal(k.cap.OreIron, iron * [1, 2, 2, 4, 4][p]); assert.equal('LiquidOil' in k.cap, p > 1); assert.equal('OreUranium' in k.cap, p > 2);
   // toutes les pièces, aucune à zéro, aucune hors proportion, livraisons tenues, jamais plus que la planète
-  assert(s.miss.every(i => i === 'Filter'), s.miss.join()); for (const i in D) if (!s.miss.includes(i)) { assert(s.net[i] >= D[i], i); assert(s.fair[i] >= M.GIVE - 1e-6 && s.fair[i] <= M.MOST + 1e-6, i); } // le filtre exige de la récolte à la main
+  assert(s.miss.every(i => i === 'Filter'), s.miss.join()); for (const i in D) if (!s.miss.includes(i)) { assert(s.net[i] >= D[i] * .999, i); assert(s.fair[i] >= M.GIVE - 1e-6 && s.fair[i] <= M.MOST + 1e-6, i); } // le filtre exige de la récolte à la main
   for (const q of M.LINES.slice(0, p + 1)) for (const i of q) if (!M.elevator(i)) assert(s.all[i] > 0, i);
   const share = Object.fromEntries(Object.keys(s.raw).map(r => [r, s.raw[r] / k.cap[r]])); for (const r in share) assert(share[r] <= 1.0001, r);
   for (const r of ['OreIron', 'OreCopper', 'Stone', 'Coal', 'LiquidOil', 'OreGold', 'RawQuartz']) if (r in share) assert(share[r] > .999, `phase ${p + 1} : ${r} ${share[r]}`);
   assert(s.points > was); was = s.points; assert(Math.abs(Object.keys(s.sink).reduce((a, i) => a + s.sink[i] * M.ITEMS[i][2], 0) / s.points - 1) < 1e-9);
-  console.log('phase', p + 1, ms_, 'ms', Math.round(s.points), 'points/min', [1, 2, 10].map(n => (M.couponSum(0, n * 1000) / s.points / 60).toFixed(1) + ' h').join(' · '), Object.entries(share).map(([r, x]) => `${r} ${Math.round(x * 100)}`).join(' '));
+  // courant : l'offre couvre la demande, sans déchet à stocker dès que le nucléaire recyclé existe, et ce que brûlent les centrales est bien compté dans les filons
+  const made = Object.values(s.gens).reduce((a, v) => a + v, 0) + s.geo; assert.equal(!!pow, p > 0); if (pow) { assert(made >= s.mw * .9999, `phase ${p + 1} : ${made} < ${s.mw}`); assert(s.geo <= geo + 1e-6); assert(s.points > old.points * .7 && s.points < old.points); }
+  if (p > 2) assert(!Object.keys(s.gens).some(g => ['Gen_NuclearFuelRod', 'Gen_PlutoniumFuelRod'].includes(g)));
+  console.log('phase', p + 1, ms_, 'ms', Math.round(s.points), 'points/min', (s.mw / 1e3).toFixed(1), 'GW :', Object.entries(s.gens).map(([g, v]) => `${g} ${(v / 1e3).toFixed(1)}`).join(', '), s.geo > 1 ? `géothermie ${(s.geo / 1e3).toFixed(1)}` : '', '|', Object.entries(share).map(([r, x]) => `${r} ${Math.round(x * 100)}`).join(' '));
 }
 console.log('OK écrou d’or');

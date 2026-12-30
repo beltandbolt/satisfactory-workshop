@@ -50,9 +50,10 @@ To compare recipes with the wiki by hand, download [Template:DocsRecipes.json](h
 - Recipes and milestones: [greeny/SatisfactoryTools](https://github.com/greeny/SatisfactoryTools) (MIT code), checked against [satisfactory.wiki.gg](https://satisfactory.wiki.gg) (CC BY-NC-SA 4.0 content)
 - Resource positions: [rockfactory/satisfactory-logistics](https://github.com/rockfactory/satisfactory-logistics), MIT © 2024 Leonardo Ascione, from [Hirashi3630/satisfactory_node_heatmap](https://github.com/Hirashi3630/satisfactory_node_heatmap) (MIT)
 - In-game map picture and starting-area pictures: © Coffee Stain Studios, found through [Albis0/ficsit_planner](https://github.com/Albis0/ficsit_planner) and [Michaelangel007/satisfactory_cheat_sheet](https://github.com/Michaelangel007/satisfactory_cheat_sheet)
+- Finite deposits, creature spawn points and hazards: read from the game levels by [Tunefish92/SatisfactoryMapRenderer](https://github.com/Tunefish92/SatisfactoryMapRenderer) (MIT code; the data itself is © Coffee Stain Studios). Spawn points match [Albis0/ficsit_planner](https://github.com/Albis0/ficsit_planner). What deposits hold, and where crab hatchers stand, comes from public save files (`tools/build-deposits.py`)
 - Crash sites: positions checked against the wiki (CC BY-NC-SA 4.0 content)
 - Android font: Saira Semi Condensed (SIL OFL)
 
 Fan project, not affiliated with Coffee Stain Studios. 
 
-The files in `img/` are Satisfactory images, © Coffee Stain Studios: parts and buildings from the wiki, plus the game's own map (`map.webp`, `map-2k.webp`) and official screenshots of the four starting biomes. No license in this project covers them. They are here for a free fan tool only. Remove `img/` and `js/pics.js` and the app falls back to its own drawings, as the Android version does.
+The files in `img/` are Satisfactory images, © Coffee Stain Studios: parts and buildings from the wiki, plus the game's own map (`map.webp`, `map-2k.webp`) official screenshots of the four starting biomes, and the creature pictures (`c_*.webp`) through the two projects above. No license in this project covers them. They are here for a free fan tool only. Remove `img/` and `js/pics.js` and the app falls back to its own drawings, as the Android version does.
