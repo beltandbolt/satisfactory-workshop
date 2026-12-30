@@ -19,6 +19,7 @@ Aucune compilation. Servir le dossier (`python3 -m http.server`) et ouvrir la pa
 - `js/transport.js` : trains, camions, tracteurs et drones selon la durée du trajet
 - `js/world.js` : filons et objets (généré par `tools/build-map.py`)
 - `js/terrain.js` : relief reconstruit depuis l'altitude des points, et biomes ; `js/view3d.js` : vue 3D (WebGL2)
+- La carte est vue du dessus par défaut ; le relief en 3D (estimé) est une option de la légende
 - `js/app.js` : terrain, inspecteur, calculateur ; `js/pages.js` : modèles, phases, transport ; `js/map.js` : carte ; `js/home.js` : accueil, visite guidée, propositions, Ma base
 
 ## Tests

@@ -9,7 +9,8 @@ A Satisfactory factory planner that feels like a village editor. Drag icons onto
 - **Follows your progress**: tick your phase, what you've unlocked and what you already make. Suggestions come in a logical order.
 - **Plans ahead**: templates for every phase, with a reserve for the next one, plus power plants from biomass to nuclear.
 - **Two ways to draw**: every machine one by one with manifolds, or a clean plan with one icon per step.
-- **3D map**: resource nodes, collectibles and biomes on a terrain you can rotate and tilt.
+- **Map**: resource nodes, collectibles and biomes on an illustrated top-down map, with an optional 3D view.
+- **Tutorial**: about 3 minutes, on the real buttons, one part at a time.
 - **My base**: all your saved factories together, their status, and how much of the map you use. Several game saves.
 - **Transport**: how many train cars, trucks or drones a trip needs.
 - **7 languages**: English, French, Spanish, Portuguese, German, Russian, Simplified Chinese. The app follows your device, and falls back to English.

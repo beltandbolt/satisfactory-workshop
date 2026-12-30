@@ -4,7 +4,7 @@
   // Un petit « clic » mat, façon bouton de cassette : une bouffée de bruit filtrée et un très court coup sourd. Aucune note tenue.
   const LOUD = [0, .5, 1.1]; let noise = null;
   App.tick = (c = ctx, t = c?.currentTime) => {
-    const lv = LOUD[+S.set.snd] || 0; if (!lv || !c || c.state === 'suspended') return; const k = .9 + Math.random() * .2;
+    const lv = LOUD[+S.set.snd] || 0; if (!lv || !c || c === ctx && c.state !== 'running') return; const k = .9 + Math.random() * .2;
     if (!noise || noise.sampleRate !== c.sampleRate) { const n = Math.round(c.sampleRate * .014); noise = c.createBuffer(1, n, c.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / n * 7); }
     const b = c.createBufferSource(), f = c.createBiquadFilter(), l = c.createBiquadFilter(), g = c.createGain(); b.buffer = noise; b.playbackRate.value = k; f.type = 'bandpass'; f.frequency.value = 950 * k; f.Q.value = .7; l.type = 'lowpass'; l.frequency.value = 2200; g.gain.value = .011 * lv; b.connect(f).connect(l).connect(g).connect(c.destination); b.start(t);
     const o = c.createOscillator(), v = c.createGain(); o.frequency.setValueAtTime(210 * k, t); o.frequency.exponentialRampToValueAtTime(110, t + .016); v.gain.setValueAtTime(.005 * lv, t); v.gain.exponentialRampToValueAtTime(.00001, t + .02); o.connect(v).connect(c.destination); o.start(t); o.stop(t + .024);
