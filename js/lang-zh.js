@@ -1,5 +1,8 @@
 // 简体中文. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const ZH = {
+"Calculé pour finir la phase {} en {} h, plus {} % de ce que la phase {} ajoutera. Elle pourra commencer sans rien reconstruire.":"按 {1} 小时完成第 {0} 阶段计算，另加第 {3} 阶段新增需求的 {2}%。无需重建即可开始。",
+"Règle appliquée : au moins une machine à 100 % de chaque pièce débloquée depuis la phase 1, en plus des livraisons. Rien n’est jamais démoli.":"适用规则：自第 1 阶段起解锁的每种零件至少有一台机器以 100% 运行，另加交付所需。绝不拆除任何设施。",
+"réserve pour bâtir : {}":"建造储备：{}",
 "Cochées d’office : les recherches indispensables aux livraisons des phases précédentes.":"已自动勾选：之前阶段交付必不可少的研究。",
 "Contient des recettes que vous n’avez pas encore débloquées.":"包含尚未解锁的配方。",
 "Aucune pièce réalisable : les jalons requis sont verrouillés. Cochez-les dans Progression.":"没有可制造的零件：所需里程碑尚未解锁。请在“进度”中勾选。",

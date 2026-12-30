@@ -1,5 +1,8 @@
 // Español. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const ES = {
+"Calculé pour finir la phase {} en {} h, plus {} % de ce que la phase {} ajoutera. Elle pourra commencer sans rien reconstruire.":"Calculado para terminar la fase {} en {} h, más el {} % de lo que añadirá la fase {}. Podrás empezarla sin reconstruir nada.",
+"Règle appliquée : au moins une machine à 100 % de chaque pièce débloquée depuis la phase 1, en plus des livraisons. Rien n’est jamais démoli.":"Regla aplicada: al menos una máquina al 100 % de cada pieza desbloqueada desde la fase 1, además de las entregas. Nunca se demuele nada.",
+"réserve pour bâtir : {}":"reserva para construir: {}",
 "Cochées d’office : les recherches indispensables aux livraisons des phases précédentes.":"Marcadas de oficio: las investigaciones imprescindibles para las entregas de las fases anteriores.",
 "Contient des recettes que vous n’avez pas encore débloquées.":"Contiene recetas aún no desbloqueadas.",
 "Aucune pièce réalisable : les jalons requis sont verrouillés. Cochez-les dans Progression.":"Ninguna pieza es posible: los hitos necesarios están bloqueados. Se marcan en Progreso.",

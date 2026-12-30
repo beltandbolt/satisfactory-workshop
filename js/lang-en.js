@@ -1,5 +1,8 @@
 // English interface. Keys are the French sentences used in the code; {} marks a value, {0} {1} reorder them.
 const EN = {
+"Calculé pour finir la phase {} en {} h, plus {} % de ce que la phase {} ajoutera. Elle pourra commencer sans rien reconstruire.":"Sized to finish phase {} in {} h, plus {}% of what phase {} will add. You can start it without rebuilding anything.",
+"Règle appliquée : au moins une machine à 100 % de chaque pièce débloquée depuis la phase 1, en plus des livraisons. Rien n’est jamais démoli.":"Rule applied: at least one machine at 100% for every part unlocked since phase 1, on top of deliveries. Nothing is ever dismantled.",
+"réserve pour bâtir : {}":"building reserve: {}",
 "Cochées d’office : les recherches indispensables aux livraisons des phases précédentes.":"Ticked automatically: the research that earlier phase deliveries could not do without.",
 "Contient des recettes que vous n’avez pas encore débloquées.":"Contains recipes that are not unlocked yet.",
 "Aucune pièce réalisable : les jalons requis sont verrouillés. Cochez-les dans Progression.":"No part can be made: the required milestones are locked. Tick them in Progress.",

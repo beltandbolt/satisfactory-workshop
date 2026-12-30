@@ -1,5 +1,8 @@
 // Deutsch. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const DE = {
+"Calculé pour finir la phase {} en {} h, plus {} % de ce que la phase {} ajoutera. Elle pourra commencer sans rien reconstruire.":"Berechnet, um Phase {} in {} h zu beenden, plus {} % von dem, was Phase {} zusätzlich verlangt. Du kannst sie anfangen, ohne etwas neu zu bauen.",
+"Règle appliquée : au moins une machine à 100 % de chaque pièce débloquée depuis la phase 1, en plus des livraisons. Rien n’est jamais démoli.":"Regel: mindestens eine Maschine bei 100 % für jedes seit Phase 1 freigeschaltete Teil, zusätzlich zu den Lieferungen. Nichts wird je abgerissen.",
+"réserve pour bâtir : {}":"Baureserve: {}",
 "Cochées d’office : les recherches indispensables aux livraisons des phases précédentes.":"Automatisch angehakt: Forschungen, ohne die frühere Lieferungen unmöglich waren.",
 "Contient des recettes que vous n’avez pas encore débloquées.":"Enthält noch nicht freigeschaltete Rezepte.",
 "Aucune pièce réalisable : les jalons requis sont verrouillés. Cochez-les dans Progression.":"Kein Teil möglich: Die nötigen Meilensteine sind gesperrt. Unter Fortschritt anhaken.",

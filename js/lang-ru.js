@@ -1,5 +1,8 @@
 // Русский. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const RU = {
+"Calculé pour finir la phase {} en {} h, plus {} % de ce que la phase {} ajoutera. Elle pourra commencer sans rien reconstruire.":"Рассчитано, чтобы закончить фазу {} за {} ч, плюс {} % от того, что добавит фаза {}. Её можно начать, ничего не перестраивая.",
+"Règle appliquée : au moins une machine à 100 % de chaque pièce débloquée depuis la phase 1, en plus des livraisons. Rien n’est jamais démoli.":"Правило: минимум одна машина на 100 % для каждой детали, открытой с фазы 1, плюс поставки. Ничего никогда не сносится.",
+"réserve pour bâtir : {}":"запас на стройку: {}",
 "Cochées d’office : les recherches indispensables aux livraisons des phases précédentes.":"Отмечено автоматически: исследования, без которых поставки прошлых фаз невозможны.",
 "Contient des recettes que vous n’avez pas encore débloquées.":"Содержит ещё не открытые рецепты.",
 "Aucune pièce réalisable : les jalons requis sont verrouillés. Cochez-les dans Progression.":"Нет доступных деталей: нужные этапы закрыты. Отметьте их в «Прогрессе».",

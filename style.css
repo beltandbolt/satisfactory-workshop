@@ -497,3 +497,4 @@ select#langb,select.lg2{appearance:none;-webkit-appearance:none;border:0;font:in
 @media(hover:hover) and (pointer:fine){.gv,.ig .tt .pic{transition:translate .13s ease-out,scale .13s,box-shadow .13s,background-color .13s}.gv:hover{translate:0 -3px;box-shadow:inset 0 0 0 2.5px var(--or),0 6px 12px #0002}.ig .tt:hover .pic{scale:1.12}}
 #progress .inv{container-type:inline-size}@container (max-width:560px){.ig header{flex-wrap:wrap}.ig .tt{flex:1 1 100%!important}.ig header .see{margin-left:6px}.ig header .lk{margin-left:auto;margin-bottom:4px}}
 .hw .ig header button.tt{color:var(--tx);font-weight:500}
+.ctx small{display:block;color:var(--mu);font-size:13.5px;margin-top:2px}

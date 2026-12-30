@@ -1,5 +1,8 @@
 // Português. Clés : phrases françaises du code et noms anglais du jeu. Ce qui manque s’affiche en anglais.
 const PT = {
+"Calculé pour finir la phase {} en {} h, plus {} % de ce que la phase {} ajoutera. Elle pourra commencer sans rien reconstruire.":"Calculado para terminar a fase {} em {} h, mais {}% do que a fase {} vai acrescentar. Você poderá começá-la sem reconstruir nada.",
+"Règle appliquée : au moins une machine à 100 % de chaque pièce débloquée depuis la phase 1, en plus des livraisons. Rien n’est jamais démoli.":"Regra aplicada: pelo menos uma máquina a 100% de cada peça desbloqueada desde a fase 1, além das entregas. Nada é demolido.",
+"réserve pour bâtir : {}":"reserva para construir: {}",
 "Cochées d’office : les recherches indispensables aux livraisons des phases précédentes.":"Marcadas automaticamente: as pesquisas indispensáveis às entregas das fases anteriores.",
 "Contient des recettes que vous n’avez pas encore débloquées.":"Contém receitas ainda não desbloqueadas.",
 "Aucune pièce réalisable : les jalons requis sont verrouillés. Cochez-les dans Progression.":"Nenhuma peça é possível: os marcos necessários estão bloqueados. Marque-os em Progresso.",

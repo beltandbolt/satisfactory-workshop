@@ -204,7 +204,6 @@ const INFO = {
   mam: () => _`Le M.A.M. est la machine de recherche. Coche ce que tu y as étudié : caterium, quartz, soufre…`,
   altr: () => _`Des recettes de rechange, souvent plus efficaces, débloquées en analysant les disques durs des épaves.`,
   size: () => _`Juste la phase : le minimum. Prévoir la suite : une réserve pour la phase suivante. Grande : deux fois « Prévoir la suite », donc deux fois plus vite.`,
-  past: () => _`Sans cette option, l’usine couvre seulement les livraisons et les jalons de la phase choisie, avec toutes les pièces intermédiaires. Avec, elle garde aussi la production des phases d’avant : utile si elle remplace tes vieilles usines.`,
   world: () => _`Total de la carte avec des foreuses Mk.${S.set.mk}, à 100 %, sans surcadençage ni accélérateur. Tu changes le modèle de foreuse dans Réglages.`,
   rt: () => _`Du départ jusqu’au retour au même quai, chargement et déchargement compris.`,
   carry: () => _`Combien d’objets ou de m³ doivent arriver chaque minute à destination.`,

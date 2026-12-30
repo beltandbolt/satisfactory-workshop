@@ -4,7 +4,7 @@ const { opts, inf, S, $, A, esc, nf, plain, name, mname, unit, mw, low, local, s
 const every = craft.filter(i => i !== 'DissolvedSilica' && i !== 'PortableMiner'); // jamais produits par une recette standard en usine
 const memo = new Map(), once = (k, f) => { if (!memo.has(k)) { if (memo.size > 400) memo.clear(); memo.set(k, f()); } return memo.get(k); };
 const myAlts = () => S.set.alts.length ? mine() : null;
-const plan = (p, own) => { const o = { hours: S.prog.hours[p] || PHASES[p].hours, nextHours: S.prog.hours[p + 1], margin: S.prog.margin / 100, paid: own && p === S.prog.phase ? new Set(S.prog.ms) : undefined, alts: myAlts(), past: !own && p && S.tpl.past ? PHASES.map((x, k) => S.prog.hours[k] || x.hours) : null }; return once('p' + p + JSON.stringify([o.past, o.hours, o.nextHours, o.margin, own ? S.prog.ms : 0, S.set.alts]), () => phasePlan(p, o)); };
+const plan = (p, own) => { const o = { hours: PHASES.map((x, k) => S.prog.hours[k] || x.hours), margin: S.prog.margin / 100, paid: own && p === S.prog.phase ? new Set(S.prog.ms) : undefined, alts: myAlts(), ms: App.myMs() }; return once('p' + p + JSON.stringify([o.hours, o.margin, !!own, App.msKey(), S.set.alts]), () => phasePlan(p, o)); };
 const tierTxt = p => { const t = PHASES[p].tiers; return t.length > 1 ? _`Paliers ${t[0]}-${t.at(-1)}` : _`Palier ${t[0]}`; };
 const head = (t, d) => `<header class="ph"><h1>${t}</h1><p>${d}</p></header>`;
 // Bloc : numéro, titre, une ligne d'explication, contenu repliable. L'état plié est gardé.
@@ -14,13 +14,6 @@ App.show = {};
 function draw(el, html) { el = $(el); const y = el.scrollTop; el.innerHTML = html; el.scrollTop = y; }
 
 // ---- Modèles ----
-const LINES = [
-  ['IronPlate', 'IronRod', 'IronScrew', 'Cable', 'Cement', 'IronPlateReinforced', 'CopperSheet', 'Rotor', 'ModularFrame', 'SpaceElevatorPart_1'],
-  ['SteelPlate', 'SteelPipe', 'SteelPlateReinforced', 'Stator', 'Motor', 'Rotor', 'ModularFrame', 'IronPlateReinforced', 'Cement', 'SpaceElevatorPart_1', 'SpaceElevatorPart_2', 'SpaceElevatorPart_3'],
-  ['Plastic', 'Rubber', 'CircuitBoard', 'Computer', 'ModularFrameHeavy', 'Motor', 'SteelPlateReinforced', 'HighSpeedWire', 'CircuitBoardHighSpeed', 'HighSpeedConnector', 'QuartzCrystal', 'CrystalOscillator', 'SpaceElevatorPart_2', 'SpaceElevatorPart_4', 'SpaceElevatorPart_5'],
-  ['AluminumPlate', 'AluminumCasing', 'Battery', 'ModularFrameLightweight', 'ComputerSuper', 'AluminumPlateReinforced', 'CoolingSystem', 'ModularFrameFused', 'MotorLightweight', 'ElectromagneticControlRod', 'NuclearFuelRod', 'CopperDust', 'PressureConversionCube', 'SpaceElevatorPart_6', 'SpaceElevatorPart_7', 'SpaceElevatorPart_8', 'SpaceElevatorPart_9'],
-  ['SAMIngot', 'SAMFluctuator', 'FicsiteIngot', 'FicsiteMesh', 'Diamond', 'TimeCrystal', 'DarkMatter', 'QuantumOscillator', 'TemporalProcessor', 'SingularityCell', 'SpaceElevatorPart_9', 'SpaceElevatorPart_10', 'SpaceElevatorPart_12', 'SpaceElevatorPart_11'],
-];
 App.LINES = LINES;
 const DEPOT = [
   { IronPlate: 20, IronRod: 15, Cable: 15, Wire: 15, Cement: 15, IronPlateReinforced: 2 },
@@ -42,13 +35,15 @@ const POWER = () => [
   [_`Plutonium`, _`Brûle les déchets d’uranium recyclés`, 'GeneratorNuclear', { have: [['NuclearWaste', 100]], gen: 'Gen_PlutoniumFuelRod' }],
   [_`Ficsonium`, _`Élimine les derniers déchets`, 'GeneratorNuclear', { have: [['PlutoniumWaste', 10]], gen: 'Gen_FicsoniumFuelRod' }],
 ];
-const usage_ = (p, i, full) => { const own = p === S.prog.phase && !S.tpl.past && plan(p, true), x = plan(p), q = y => (y && (full ? y.full : y.base)?.use[i]) || 0; return q(own) > .01 ? q(own) : q(x); };
+const usage_ = (p, i, full) => { const own = p === S.prog.phase && plan(p, true), x = plan(p), q = y => (y && (full ? y.full : y.base)?.use[i]) || 0; return q(own) > .01 ? q(own) : q(x); };
 App.need = (p, i) => usage_(p, i, false);
 const rateOf = (p, i) => { const z = S.tpl.size, u = usage_(p, i, !!z) * (z === 2 ? 2 : 1); return whole(i, Math.max(u, 1e-3)); };
-const phaseGoals = p => { const x = plan(p), z = S.tpl.size, g = {}; if (!x) return g; for (const i in (z ? x.full : x.base).goals) g[i] = (z ? x.full : x.base).goals[i] * (z === 2 ? 2 : 1); return g; };
+// Qui consomme une pièce, au strict nécessaire : [[pièce fabriquée, débit]…] et ce qui reste en réserve
+App.uses = (p, i) => { const x = plan(p, p === S.prog.phase)?.base; if (!x) return { L: [], free: 0 }; const o = {}; for (const r in x.sol.recipes) { const q = (RATE[r].netIn[i] || 0) * x.sol.recipes[r]; if (q > .05) { const k = Object.keys(RATE[r].netOut)[0]; o[k] = (o[k] || 0) + q; } } return { L: Object.entries(o).sort((a, b) => b[1] - a[1]), free: x.goals[i] || 0 }; };
+const phaseGoals = p => { const x = plan(p, p === S.prog.phase), z = S.tpl.size, g = {}; if (!x) return g; for (const i in (z ? x.full : x.base).goals) g[i] = (z ? x.full : x.base).goals[i] * (z === 2 ? 2 : 1); return g; };
 // ---- Centrales : par phase, avec ce que le joueur a sous la main ----
 const FUELS = [['Gen_Biofuel', 'Leaves'], ['Gen_Coal', 'Coal'], ['Gen_LiquidFuel', 'LiquidOil'], ['Gen_LiquidTurboFuel', 'LiquidOil'], ['Gen_NuclearFuelRod', 'OreUranium'], ['Gen_RocketFuel', 'LiquidOil'], ['Gen_IonizedFuel', 'LiquidOil']].filter(f => RATE[f[0]]);
-const powerNeed = p => { const x = plan(p); if (!x) return 500; const g = phaseGoals(p), z = S.tpl.size, s = (z ? x.full : x.base).sol; return Math.ceil(once('w' + p + z + S.set.mk + S.tpl.past + JSON.stringify(g), () => App.sizing({ ...s, recipes: Object.fromEntries(Object.entries(s.recipes).map(([k, v]) => [k, v * (z === 2 ? 2 : 1)])), raw: Object.fromEntries(Object.entries(s.raw).map(([k, v]) => [k, v * (z === 2 ? 2 : 1)])) }, g).t.use) * 1.1 / 50) * 50; };
+const powerNeed = p => { const x = plan(p, p === S.prog.phase); if (!x) return 500; const g = phaseGoals(p), z = S.tpl.size, s = (z ? x.full : x.base).sol; return Math.ceil(once('w' + p + z + S.set.mk + JSON.stringify(g), () => App.sizing({ ...s, recipes: Object.fromEntries(Object.entries(s.recipes).map(([k, v]) => [k, v * (z === 2 ? 2 : 1)])), raw: Object.fromEntries(Object.entries(s.raw).map(([k, v]) => [k, v * (z === 2 ? 2 : 1)])) }, g).t.use) * 1.1 / 50) * 50; };
 App.infraMW = () => Object.entries(S.me.inf).reduce((s, [m, n]) => { const r = Object.values(RATE).filter(r => r.gen && r.m === m); return s + (r.length ? n * Math.max(...r.map(x => x.out.Power)) : 0); }, 0);
 const baseLack = () => { let u = -App.infraMW(); for (const p of S.plans) if (p.saved) { const t = compute(p, S.set).tot; u += t.use - t.gen; } return u; };
 const W = () => { const w = S.tpl.w ||= {}; w.p ??= S.prog.phase; w.mode ||= 'mw'; w.mw ||= powerNeed(w.p); w.res ||= w.p ? 'Coal' : 'Leaves'; w.q ||= 240; return w; };
@@ -76,7 +71,7 @@ App.show.models = () => {
   if (/^p\d/.test(T.tab)) {
     const p = +T.tab[1];
     b = bx('m-size', '1', _`Taille des modèles`, _`Choisis combien prévoir`, `<div class="ctlr">${seg('t-size', [[0, _`Juste la phase`], [1, p < 4 ? _`Prévoir la suite` : _`Confortable`], [2, _`Grande, ×2`]], T.size)}</div>
-    <p class="nt">${T.size === 2 ? (p < 4 ? _`Le double de « Prévoir la suite » : tu finis la phase ${p + 1} environ deux fois plus vite (${nf((S.prog.hours[p] || PHASES[p].hours) / 2)} h), avec la réserve pour la phase ${p + 2} doublée aussi. Demande deux fois plus de machines, de minerai et de courant.` : _`Le double de « Confortable » : tu finis la phase ${p + 1} environ deux fois plus vite (${nf((S.prog.hours[p] || PHASES[p].hours) / 2)} h). Demande deux fois plus de machines, de minerai et de courant.`) : T.size === 0 ? _`Calculé pour finir la phase ${p + 1} en ${S.prog.hours[p] || PHASES[p].hours} h, sans réserve.` : p < 4 ? _`Calculé pour finir la phase ${p + 1} en ${S.prog.hours[p] || PHASES[p].hours} h, plus ${S.prog.margin} % de ce que la phase ${p + 2} demandera. Tu pourras la commencer sans tout reconstruire.` : _`Calculé pour finir la phase ${p + 1} en ${S.prog.hours[p] || PHASES[p].hours} h.`}</p>${p ? `<div class="swi">${sw('t-past', T.past, p > 1 ? _`Garder aussi la production des phases 1 à ${p}` : _`Garder aussi la production de la phase 1`, _`Pour une usine qui remplace les anciennes`)}${inf('past')}</div>` : ''}
+    <p class="nt">${T.size === 2 ? (p < 4 ? _`Le double de « Prévoir la suite » : tu finis la phase ${p + 1} environ deux fois plus vite (${nf((S.prog.hours[p] || PHASES[p].hours) / 2)} h), avec la réserve pour la phase ${p + 2} doublée aussi. Demande deux fois plus de machines, de minerai et de courant.` : _`Le double de « Confortable » : tu finis la phase ${p + 1} environ deux fois plus vite (${nf((S.prog.hours[p] || PHASES[p].hours) / 2)} h). Demande deux fois plus de machines, de minerai et de courant.`) : T.size === 0 ? _`Calculé pour finir la phase ${p + 1} en ${S.prog.hours[p] || PHASES[p].hours} h, sans réserve.` : p < 4 ? _`Calculé pour finir la phase ${p + 1} en ${S.prog.hours[p] || PHASES[p].hours} h, plus ${S.prog.margin} % de ce que la phase ${p + 2} ajoutera. Elle pourra commencer sans rien reconstruire.` : _`Calculé pour finir la phase ${p + 1} en ${S.prog.hours[p] || PHASES[p].hours} h.`}</p><p class="nt rule">${_`Règle appliquée : au moins une machine à 100 % de chaque pièce débloquée depuis la phase 1, en plus des livraisons. Rien n’est jamais démoli.`}</p>
     `, inf('size')) + bx('m-all', '2', _`Tout d’un coup`, _`Une usine complète, prête à bâtir`, `<div class="cds big">${card(icon('SpaceElevatorPart_' + [1, 2, 4, 6, 10][p]), _`Usine complète de la phase ${p + 1}`, '', _`Pièces d’ascenseur et tous les jalons, dans une seule usine`, `data-act="t-phase" data-p="${p}"`, 'hot')}${card(mach('StorageContainerMk1'), _`Dépôt de construction`, '', _`De quoi bâtir sans jamais manquer de matériaux`, `data-act="t-depot" data-p="${p}"`, 'hot')}${card(icon('Power'), _`Centrale électrique`, mw(powerNeed(p)), _`De quoi alimenter l’usine complète de la phase`, `data-act="pw" data-p="${p}"`, 'hot')}</div>
     `) + bx('m-line', '3', _`Une ligne à la fois`, _`Chaque ligne couvre tous les usages de la pièce pendant la phase.`, `<div class="cds">${LINES[p].map(i => lineCard(p, i)).join('')}</div>`);
   } else if (T.tab === 'power') b = powerUI() + bx('m-pow', '★', _`Centrales toutes prêtes`, _`De la biomasse au nucléaire`, `<div class="cds">${POWER().map(([n, d, m, c], k) => card(mach(m), n, c.mode ? mw(c.rate) : `${esc(name(c.have[0][0]))} ${c.have[0][1]}${unit(c.have[0][0])}`, d, `data-act="t-pow" data-k="${k}"`)).join('')}</div>`);
@@ -97,7 +92,6 @@ const load = c => App.setCalc({ mode: 'max', want: 'Power', have: [], alts: S.se
 const re = () => { local(); App.show[S.view]?.(); };
 Object.assign(A, {
   bx: d => { const f = S.me.fold ||= {}; f[d.v] = f[d.v] ? 0 : 1; re(); }, 'g-goal': d => { App.setGoal(d.v); re(); },
-  't-past': () => { S.tpl.past = !S.tpl.past; re(); },
   pw: d => { const p = d.p != null ? +d.p : S.prog.phase, w = W(); if (d.p != null || w.p !== p) { w.p = p; w.mw = powerNeed(p); } App.shut(); S.tpl.tab = 'power'; App.go('models'); $('#models').scrollTop = 0; },
   'pw-p': d => { const w = W(), was = powerNeed(w.p); w.p = +d.v; if (w.mw === was) w.mw = powerNeed(w.p); if (!FUELS.some(([g, r]) => r === w.res && powerSolve(g, { ...w, mode: 'mw', mw: 500 }))) w.res = w.p ? 'Coal' : 'Leaves'; re(); }, 'pw-mode': d => { W().mode = d.v; re(); }, 'pw-set': d => { W().mw = +d.v; re(); }, 'pw-res': d => { W().res = d.v; re(); },
   'pw-go': d => { const w = W(), z = powerSolve(d.g, w); App.preview({ title: `${name(Object.keys(RATE[d.g].in)[0])} ${mw(z.mw)}`, text: z.shut ? lockTxt() : '', goals: { Power: z.mw }, s: mineFirst(w.p, { Power: z.mw }, { gens: new Set([d.g]) }).s }); },
