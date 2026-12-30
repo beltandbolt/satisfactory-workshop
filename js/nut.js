@@ -1,5 +1,4 @@
 // But « écrou d'or » : tous les filons de la planète au broyeur. La première partie est du calcul pur, sans DOM.
-// Une statue de l'écrou d'or coûte 1000 coupons (données du jeu, confirmées par les wikis).
 // Points du n-ième coupon (depuis la 1.0) : 500 pour les trois premiers, puis 250 × (⌈n/3⌉ − 1)² + 1000, plafonné au 2998e.
 const couponAt = n => n <= 3 ? 500 : 250 * Math.min(999, Math.ceil(n / 3) - 1) ** 2 + 1000;
 // Total exact des n premiers coupons, puis de k coupons après les `had` premiers.
@@ -87,7 +86,6 @@ const NUTICON = 'M9 1.800h6l3 5.200-3 5.200H9L6 7zM12 4.900a2.100 2.100 0 1 0 0 
 const memo = new Map(), once = (k, f) => { if (!memo.has(k)) { if (memo.size > 60) memo.clear(); memo.set(k, f()); } return memo.get(k); };
 const hoursOf = () => PHASES.map((x, k) => S.prog.hours[k] || x.hours), key = p => p + JSON.stringify(hoursOf()) + App.msKey();
 const saved = () => S.plans.filter(p => p.saved && p.nodes.length), had = () => me.nut || 0;
-// Points à gagner avant la n-ième statue, coupons en poche déduits
 
 // ---- L'usine équilibrée ----
 // Recette de base partout, comme pour les autres buts : une recette de disque dur se choisit usine par usine.
@@ -99,7 +97,7 @@ const ph = () => S.prog.cre ? 4 : S.prog.phase, filons = P => Object.keys(P.raw)
 const round = (i, q) => { const one = whole(i, 1e-3); return q / one > 10 ? Math.floor(q / one + 1e-3) * one : Math.max(one, Math.round(q * 100) / 100); };
 // Une seule usine : au plus 260 machines, pour que l'app puisse encore les dessiner une par une
 const split = (i, t, m) => { const n = Math.ceil(t * m / 260 - 1e-6); return n < 2 ? t : Math.min(t, whole(i, t / n)); };
-const pct = x => x > 0 && x < .001 ? '< ' + nf(.1) + ' %' : nf(Math.round(x * 1000) / 10) + ' %', big = q => q >= 1e6 ? _`${nf(q / 1e6)} millions de` : nf(Math.round(q));
+const pct = x => x > 0 && x < .001 ? '< ' + App.pcs(nf(.1)) : App.pcs(nf(Math.round(x * 1000) / 10)), big = q => q >= 1e6 ? _`${nf(q / 1e6)} millions de` : nf(Math.round(q));
 const hrs = h => h < 1 ? _`${nf(Math.max(1, Math.round(h * 60)))} min` : h < 100 ? _`${nf(Math.round(h * 10) / 10)} h` : _`${nf(Math.round(h))} h`;
 const N = App.nut = {
   icon: NUTICON, plan, ph, on: () => S.tpl.size === 3 && !!plan(ph()),
@@ -115,7 +113,7 @@ const N = App.nut = {
     const P = plan(p); if (!P) return ''; const t = raw ? round(i, P.net[i] || 0) : N.total(p, i), q = raw ? N.line(p, i) : N.rate(p, i), n = Math.ceil(t / q - 1e-6), u = raw || P.cost[i] || {}; let b = null; for (const r in u) if (P.cap[r]) { const x = u[r] * (raw ? 1 : q) / P.cap[r]; if (!b || x > b[1]) b = [r, x]; }
     return [n > 1 ? raw ? _`${n} usines comme celle-ci` : _`Usine ${Math.min(n, Math.floor(had / q + .01) + 1)} sur ${n}` : '', !(b && b[1] > 5e-4) ? '' : raw ? _`${esc(name(b[0]))} : ${pct(b[1])} de la planète` : _`${pct(b[1])} de la planète`].filter(Boolean).join(raw ? ' · ' : '<br>');
   },
-  proof: (i, need) => { const p = ph(), P = plan(p); if (!P) return ''; const q = N.total(p, i); return `${nf(q)}${unit(i)} ${_`: la planète entière, ${nf(q / need)} fois le besoin`}<small>${_`${big(P.points)} points/min au broyeur`}</small>`; },
+  proof: (i, need) => { const p = ph(), P = plan(p); if (!P) return ''; const q = N.total(p, i); return `${nf(q)}${unit(i)}${LANG === 'fr' ? ' ' : ''}${_`: la planète entière, ${nf(q / need)} fois le besoin`}<small>${_`${big(P.points)} points/min au broyeur`}</small>`; },
 };
 // Une pièce finie : livrée, ou envoyée au broyeur parce qu'aucune autre usine n'en a besoin
 N.end = n => n.k === 'out' || n.k === 'sink' && !!n.main;
@@ -140,12 +138,13 @@ const opened = () => S.prog.cre || !S.prog.limit || S.prog.ms.includes('2-5');
 function tally() {
   const L = saved().map(p => { const t = compute(p, S.set).tot; return { p, st: App.stOf(p), pts: t.points, t }; }).sort((a, b) => b.pts - a.pts), sum = l => l.reduce((s, e) => s + e.pts, 0), net = {}, out = {};
   for (const e of L) { for (const i in e.t.make) if (i !== 'Power') { net[i] = (net[i] || 0) + e.t.make[i]; out[i] = (out[i] || 0) + e.t.make[i]; } for (const i in e.t.raw) if (!(i in RAW)) net[i] = (net[i] || 0) - e.t.raw[i]; }
-  const free = {}; let loose = 0; for (const i in out) if (!fluid(i) && ITEMS[i][2] > 0 && net[i] > .01) { free[i] = net[i] / out[i]; loose += net[i] * ITEMS[i][2]; }
-  return { L, done: sum(L.filter(e => e.st === 'done')), all: sum(L), free, loose };
+  // ce que l'ascenseur spatial attend pendant la phase n'est pas un surplus, sauf si le but est de tout broyer
+  const want = me.goal === 'nut' || S.prog.cre ? {} : PHASES[S.prog.phase].need, free = {}; let loose = 0, lift = false; for (const i in out) if (!fluid(i) && ITEMS[i][2] > 0 && net[i] > .01 && net[i] / out[i] > .005) { if (i in want) { lift = true; continue; } free[i] = net[i] / out[i]; loose += net[i] * ITEMS[i][2]; }
+  return { L, done: sum(L.filter(e => e.st === 'done')), all: sum(L), free, loose, lift };
 }
 const cnt = n => (LANG === 'fr' ? n < 2 : n === 1) ? _`${nf(n)} coupon` : _`${nf(n)} coupons`, after = (r, h) => couponsFor(had(), r * h * 60);
 // Ce qu'il faut faire tant que rien n'est broyé
-const zero = T => !opened() ? _`Le broyeur A.W.E.S.O.M.E. se débloque au palier 2, avec le jalon « ${esc(tr('Resource Sink Bonus Program'))} ».` : T.loose > 0 ? _`Vos usines livrent des pièces que personne n’attend. Reliées à un broyeur, elles rapporteraient ${nf(Math.round(T.loose))} points/min.` : _`Reliez un surplus de pièces à un broyeur A.W.E.S.O.M.E. : chaque pièce rapporte des points, et les points deviennent des coupons.`;
+const zero = T => !opened() ? _`Le broyeur A.W.E.S.O.M.E. se débloque au palier 2, avec le jalon « ${esc(tr('Resource Sink Bonus Program'))} ».` : T.loose > 0 ? _`Vos usines livrent des pièces qu’aucune autre usine n’attend. Reliées à un broyeur, elles rapporteraient ${nf(Math.round(T.loose))} points/min.` : _`Reliez un surplus de pièces à un broyeur A.W.E.S.O.M.E. : chaque pièce rapporte des points, et les points deviennent des coupons.`;
 N.coup = () => {
   const T = tally(), r = T.done || T.all; return `<button class="cpn" data-act="coup">${svg(COUPON)}<span><small>${_`Coupons A.W.E.S.O.M.E.`}</small>${r ? `<b>${cnt(after(r, 10))}</b><span>${T.done ? _`en 10 h de production, à ${nf(Math.round(T.done))} points/min` : _`en 10 h, une fois vos projets bâtis (${nf(Math.round(T.all))} points/min)`}</span>${T.done && T.all > T.done * 1.001 ? `<span class="pl">${_`Avec vos projets : ${cnt(after(T.all, 10))}`}</span>` : ''}` : `<b>${cnt(0)}</b><span>${zero(T)}</span>`}</span><em>${_`Détail`} ›</em></button>`;
 };
@@ -154,20 +153,21 @@ N.tile = () => { const T = tally(), r = T.done || T.all; return `<button data-ac
 // Ce que rapportent les usines terminées, puis avec les projets, puis la planète entière
 const curves = T => { const P = me.goal === 'nut' && plan(ph()); return [['s1', _`Usines terminées`, T.done], ['s2', _`Avec vos projets`, T.all > T.done * 1.001 ? T.all : 0], ['s3', _`Planète entière`, P ? P.points : 0]].filter(c => c[2] > 0).map(([k, t, r]) => ({ k, t, r, n: h => had() + couponsFor(had(), r * h * 60) })); };
 const num = (id, v, t, d) => `<label class="nfl"><span>${t}<small>${d}</small></span><input id="${id}" inputmode="numeric" value="${v}"></label>`;
+let sure = false; const loose = T => T.L.filter(({ p }) => p.nodes.some(n => n.k === 'out' && T.free[n.item])); // relier touche plusieurs usines : on confirme
 function sheet() {
   const T = tally(), C = curves(T), next = r => couponAt(had() + 1) / r / 60;
   const tb = (head, rows) => `<div class="ctw"><table class="ctb"><thead><tr><th>${head}</th>${C.map(c => `<th><i class="${c.k}"></i>${c.t}</th>`).join('')}</tr></thead><tbody>${rows.map(([h, f, cls = '']) => `<tr class="${cls}"><th>${h}</th>${C.map(c => `<td>${f(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   App.open(_`Coupons A.W.E.S.O.M.E.`, `${T.L.length || C.length ? '' : `<p>${_`Aucune usine enregistrée : 0 coupon.`}</p>`}${T.all ? '' : `<div class="warn"><b>${cnt(0)}</b><p>${zero(T)}</p></div>`}
-  ${T.loose > 0 && T.all ? `<p class="nt">${_`Surplus que personne n’attend : ${nf(Math.round(T.loose))} points/min de plus s’ils étaient broyés.`}</p>` : ''}${T.loose > 0 && opened() ? `<button class="bt wide" data-act="coup-link">${_`Relier ces surplus à un broyeur`}</button>` : ''}
+  ${T.loose > 0 && T.all ? `<p class="nt">${_`Surplus qu’aucune autre usine n’attend : ${nf(Math.round(T.loose))} points/min de plus s’il était broyé.`}</p>` : ''}${T.loose > 0 && opened() ? `<button class="bt wide" data-act="coup-link">${sure ? _`Toucher encore pour relier ${loose(T).length} usines` : _`Relier ces surplus à un broyeur`}</button>${T.lift ? `<p class="nt">${_`Les pièces que l’ascenseur spatial attend pour cette phase n’en font pas partie.`}</p>` : ''}` : ''}
   ${num('nutc', had(), _`Coupons déjà obtenus`, _`Depuis le début de la partie. Ils fixent le prix du prochain : ${nf(couponAt(had() + 1))} points.`)}
   ${C.length ? tb(_`Nouveaux coupons`, [1, 10, 100].map(h => [_`Après ${nf(h)} h`, c => nf(c.n(h) - had())]).concat([[_`Prochain coupon`, c => next(c.r) * 3600 < 1 ? '< 1 s' : next(c.r) < 1 / 60 ? _`${nf(Math.ceil(next(c.r) * 3600))} s` : hrs(next(c.r))]])) : ''}
-  ${T.L.length ? `<h3>${_`Points par usine`}</h3>${T.L.map(e => `<button class="li" data-act="b-open" data-v="${e.p.id}"><span class="pic">${App.thumb(e.p)}</span><div><b>${esc(e.p.name)}</b><small>${App.ST()[e.st][0]}</small></div><em>${nf(Math.round(e.pts))} ${_`points/min`}</em></button>`).join('')}` : ''}
+  ${T.all ? `<h3>${_`Points par usine`}</h3>${(L => L.slice(0, 8).join('') + (L.length > 8 ? `<details data-n="pts" ${openD.has('pts') ? 'open' : ''}><summary>${_`Voir les autres usines (${L.length - 8})`}</summary>${L.slice(8).join('')}</details>` : ''))(T.L.filter(e => e.pts > 0).map(e => `<button class="li" data-act="b-open" data-v="${e.p.id}"><span class="pic">${App.thumb(e.p)}</span><div><b>${esc(e.p.name)}</b><small>${App.ST()[e.st][0]}</small></div><em>${nf(Math.round(e.pts))} ${_`points/min`}</em></button>`))}${T.L.some(e => !e.pts) ? `<p class="nt">${_`Usines sans broyeur : ${T.L.filter(e => !e.pts).length}.`}</p>` : ''}` : ''}
   <p class="nt">${_`Prix exact du n-ième coupon : 500 points pour les trois premiers, puis 250 × (⌈n ÷ 3⌉ − 1)² + 1 000, avec un plafond de ${nf(couponAt(2998))} points à partir du 2 998e. Les capsules d’ADN ont leur propre compteur et ne sont pas comptées ici.`}</p>`, '', 'coup');
   $('#sheet').classList.add('wide');
 }
 Object.assign(A, {
-  coup: () => sheet(), 
-  'coup-link': () => { const T = tally(); let n = 0, man = 0; for (const { p } of T.L) { if (p.man) { if (p.nodes.some(x => x.k === 'out' && T.free[x.item])) man++; continue; } const tidyed = p.eq || neat(p), k = grind(p, i => T.free[i] || 0); if (k) { n += k; if (tidyed) tidy(p); App.keep(p); } } App.render(); sheet(); toast(_`Surplus reliés à un broyeur : ${n}.` + (man ? ' ' + _`Les usines manuelles se relient à la main.` : '')); },
+  coup: () => { sure = false; sheet(); }, 
+  'coup-link': () => { const T = tally(); if (!sure) { sure = true; return sheet(); } sure = false; let n = 0, man = 0; for (const { p } of T.L) { if (p.man) { if (p.nodes.some(x => x.k === 'out' && T.free[x.item])) man++; continue; } const tidyed = p.eq || neat(p), k = grind(p, i => T.free[i] || 0); if (k) { n += k; if (tidyed) tidy(p); App.keep(p); } } App.render(); sheet(); toast(_`Surplus reliés à un broyeur : ${n}.` + (man ? ' ' + _`Les usines manuelles se relient à la main.` : '')); },
 });
 document.addEventListener('change', e => { const k = { nutc: 'nut' }[e.target.id]; if (!k) return; const v = parseInt(e.target.value.replace(/\D/g, ''), 10) || 0; me[k] = Math.min(99999, v); local(); if (App.sheetName() === 'coup') sheet(); });
 
@@ -177,7 +177,7 @@ N.box = () => {
   for (const e of T.L) for (const i in e.t.raw) if (P.cap[i] && P.raw[i]) use[i] = (use[i] || 0) + e.t.raw[i]; const R = Object.keys(P.raw), share = R.reduce((s, r) => s + Math.min(1, (use[r] || 0) / P.cap[r]), 0) / R.length, over = R.filter(r => use[r] > P.cap[r] * 1.01), idle = Object.keys(P.cap).filter(r => !P.raw[r]), rest = R.filter(r => P.raw[r] < P.cap[r] * .98);
   const t = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`, fold = (k, s, b) => `<details data-n="${k}" ${openD.has(k) ? 'open' : ''}><summary>${s}</summary>${b}</details>`;
   return `<section class="nutb"><header>${svg(NUTICON)}<div><h2>${_`Écrou d’or`}</h2><p>${S.prog.cre ? _`Toutes les pièces, ${filons(P)} filons, ${big(P.points)} points/min.` : _`Toutes les pièces de la phase ${p + 1}, ${filons(P)} filons, ${big(P.points)} points/min.`}</p></div></header>
-  <div class="nbr" role="img" aria-label="${nf(w(T.all))} %"><i style="width:${w(T.all)}%"></i><u style="width:${w(T.done)}%"></u></div><div class="nky"><span class="b">${_`Construit : ${nf(Math.round(T.done))} points/min`}</span><span>${_`Prévu : ${nf(Math.round(T.all))} points/min`}</span></div>
+  <div class="nbr" role="img" aria-label="${App.pcs(nf(w(T.all)))}"><i style="width:${w(T.all)}%"></i><u style="width:${w(T.done)}%"></u></div><div class="nky"><span class="b">${_`Construit : ${nf(Math.round(T.done))} points/min`}</span><span>${_`Prévu : ${nf(Math.round(T.all))} points/min`}</span></div>
   <div class="kp">${t(pct(share), _`de la planète exploités`)}${t(mw(P.mw), _`de courant à prévoir`)}</div>
   ${over.length ? `<p class="wr">${_`Prévu au-delà de la planète : ${over.map(r => `${esc(name(r))} ${pct(use[r] / P.cap[r])}`).join(', ')}. Elle n’en contient pas plus.`}</p>` : ''}
   <button class="bt wide" data-act="coup">${_`Voir le détail des coupons`}</button>

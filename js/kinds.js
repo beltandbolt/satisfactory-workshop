@@ -20,7 +20,7 @@ App.powerNote = (t, s) => `<p class="pwn">${_`${mw(t.gen)} produits, dont ${mw(t
 // ---- Phase complète ----
 App.phaseIcon = p => icon('SpaceElevatorPart_' + ELEV[p]);
 App.phasePane = c => { const p = c.ph; return `<h3>${_`Quelle phase ?`}</h3><div class="phc" role="group">${PHASES.map((_x, k) => `<button class="pickc vrt${k === p ? ' on' : ''}" data-act="nu-ph" data-v="${k}" aria-pressed="${k === p}">${App.phaseIcon(k)}<span><b>${_`Phase ${k + 1}`}</b><small>${App.tierTxt(k)}</small></span>${k === p ? CHECK : ''}</button>`).join('')}</div>
-  <h3>${_`Quelle taille ?`}</h3>${opts('nu-size', [[0, _`Juste la phase`, _`Le strict nécessaire, sans réserve`], [1, p < 4 ? _`Prévoir la suite` : _`Confortable`, p < 4 ? _`Avec ${S.prog.margin} % de la phase suivante en réserve` : _`Avec une réserve`], [2, _`Grande, ×2`, _`Deux fois plus vite, deux fois plus de tout`]], S.tpl.size).replace('class="op"', 'class="op tri"')}
+  <h3>${_`Quelle taille ?`}</h3>${(L => opts('nu-size', L, p > 3 && S.tpl.size === 1 ? 0 : S.tpl.size).replace('class="op"', L.length === 3 ? 'class="op tri"' : 'class="op"'))([[0, _`Juste la phase`, _`Le strict nécessaire, sans réserve`], ...(p < 4 ? [[1, _`Prévoir la suite`, _`Avec ${S.prog.margin} % de la phase suivante en réserve`]] : []), [2, _`Grande, ×2`, _`Deux fois plus vite, deux fois plus de tout`], ...(S.me.goal === 'nut' || S.tpl.size === 3 ? [[3, _`La planète`, _`Tous les filons, avec l’équipement de la phase`]] : [])])}
   ${p ? `<h3>${_`Et les phases d’avant ?`}</h3>${opts('nu-solo', [[0, _`Les garder`, _`Leurs pièces restent produites en plus`], [1, _`Cette phase seulement`, _`Si vos usines précédentes tournent déjà`]], +!!c.solo)}` : ''}`; };
 
 // ---- Passer d'un choix à l'autre ----
