@@ -95,6 +95,11 @@ const DRAW = {
   FrackingExtractor: () => box(48, 92, 40, 40, 8, GR) + cyl(48, 74, 20, 9, 24, OR) + cyl(48, 52, 11, 5, 26, LG) + L('M37 40a11 5 0 0 0 22 0', OR, 4) + F('M48 22q-14-6-8-14 8 2 8-4 10 2 9 10 2 6-9 8z', '#e4ebf1'),
   ResourceSink: () => box(48, 92, 40, 40, 44, OR) + P('M20 48l20 10v18L20 66z', DK) + L('M24 54l12 6M24 60l12 6', '#e05ad0', 4) + P('M54 66l22-11v-12l-22 11z', '#fff') + L('M59 60l4 1 9-8', '#4a9a3c', 4) + box(48, 48, 22, 22, 10, GR) + EL(48, 28, 13, 6, INK),
   StorageContainerMk1: () => box(48, 88, 42, 42, 40, LG) + L('M20 38v38M29 43v38M38 47v38M58 80V44M67 76V40M76 71V35', tint(LG, -.4), 3) + P('M48 60l37-19v8L48 68zM48 60L11.500 41v8L48 68z', OR),
+  Belt: () => P('M6 52L62 24l28 14-56 28z', LG) + P('M6 52v12l28 14V66zM34 66v12l56-28V38z', DK) + F('M20 52l8-4 14 7-8 4zM42 41l8-4 14 7-8 4zM62 31l6-3 14 7-6 3z', OR),
+  train: () => P('M10 28h34v40H10z', OR) + P('M44 34h14v34H44z', tint(OR, -.2)) + P('M18 34h16v14H18z', '#7fd6f0') + P('M62 40h28v28H62z', LG) + L('M69 46v16M76 46v16M83 46v16', DK, 3) + P('M6 68h84v6H6z', DK) + [20, 38, 70, 84].map(x => C(x, 78, 6, DK)).join('') + L('M4 86h88', DK, 3),
+  truck: () => DRAW.Truck(),
+  tractor: () => P('M34 34h50v28H34z', OR) + P('M12 44h26v22H12z', tint(OR, -.15)) + P('M34 20h22v26H34z', '#7fd6f0') + P('M10 62h76v7H10z', DK) + C(24, 74, 10, DK) + C(24, 74, 4, LG) + C(68, 72, 13, DK) + C(68, 72, 5, LG),
+  drone: () => L('M22 30L74 30', DK, 5) + EL(22, 27, 17, 5, LG) + EL(74, 27, 17, 5, LG) + P('M34 26h28l6 14-8 12H36l-8-12z', OR) + C(48, 38, 6, '#7fd6f0') + L('M38 52v8M58 52v8', DK, 3) + P('M32 60h32v18H32z', LG) + F('M32 66h32v5H32z', OR),
   Truck: () => P('M8 30h50v40H8z', OR) + F('M44 31h13v38H44z', tint(OR, -.2)) + P('M58 42h18l12 14v14H58z', LG) + P('M64 47h11l8 10H64z', '#7fd6f0') + P('M6 68h84v7H6z', DK) + C(24, 78, 9, DK) + C(24, 78, 4, LG) + C(74, 78, 9, DK) + C(74, 78, 4, LG) + L('M18 40h24M18 50h24', '#fff', 4),
 };
 DRAW.MinerMk2 = DRAW.MinerMk3 = DRAW.MinerMk1; DRAW.FrackingSmasher = DRAW.FrackingExtractor;

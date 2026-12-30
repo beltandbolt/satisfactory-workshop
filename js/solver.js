@@ -64,7 +64,7 @@ function pivot(c1, c2, A, b, slack2) {
   return x;
 }
 
-/* solve({goals:{item:débit}, max, have:{item:limite}, only, alts:Set|'all', burn, free:{item:débit}, allow:Set, external:Set})
+/* solve({goals:{item:débit}, max, have:{item:limite}, only, alts:Set|'all', burn, locked:Set, gens:Set, noRaw:Set, free:{item:débit}, allow:Set, external:Set})
    goals + max=false : atteindre ces débits (t ≤ 1 = part atteinte). max=true : maximiser. */
 function solve(q) {
   // Passe 1 : seconds membres légèrement perturbés (évite de piétiner). Passe 2 : calcul exact, réduit aux recettes retenues.
@@ -77,6 +77,8 @@ function solveCore(q, fuzz) {
   const have = q.have || {}, free = q.free || {}, goals = q.goals;
   const rs = Object.values(RATE).filter(r => {
     if (q.allow) return q.allow.has(r.id);
+    if (q.locked && q.locked.has(r.id)) return false;
+    if (r.gen && q.gens && 'Power' in goals) return q.gens.has(r.id);
     if (oreSwap(r)) return false;
     if (r.gen) return 'Power' in goals || r.m === 'GeneratorNuclear' || (q.burn && r.m === 'GeneratorFuel');
     return !r.alt || q.alts === 'all' || !!(q.alts && q.alts.has(r.id));
@@ -89,7 +91,7 @@ function solveCore(q, fuzz) {
     if (i === 'Power') continue;
     if (i in free) sup.push([i, free[i], 0]);
     if (i in have) sup.push([i, have[i], (RAW[i] || .1) * .1]);
-    else if (q.external ? q.external.has(i) : (i in RAW ? (!q.only || i === 'Water') : NATURE.includes(i) && !q.only)) sup.push([i, Infinity, RAW[i] || 500]);
+    else if (q.external ? q.external.has(i) : q.noRaw && q.noRaw.has(i) ? false : (i in RAW ? (!q.only || i === 'Water') : NATURE.includes(i) && !q.only)) sup.push([i, Infinity, RAW[i] || 500]);
   }
   const n = 1 + rs.length + sup.length, lim = sup.map((s, k) => [s, k]).filter(([s]) => s[1] < Infinity);
   const A = items.map(() => new Float64Array(n)), b = items.map((_, i) => fuzz ? 1e-6 * (1 + (i * 7919 % 101) / 101) : 0);

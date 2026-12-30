@@ -122,8 +122,8 @@ function tidy(plan, nodes = plan.nodes, ox = 0, oy = 0) {
     const sh = p.reduce((s, v, i) => s + v - w[i][1], 0) / p.length;
     w.forEach(([u], i) => pos[u] = p[i] - sh); r.splice(0, r.length, ...w.map(x => x[0]));
   }
-  const min = Math.min(...nodes.map(n => pos[n.id]));
-  R.forEach((r, y) => { let last = -99; r.forEach(u => { let x = Math.round(pos[u] - min); if (x < last + 4) x = last + 4; last = x; N[u].x = ox + x; N[u].y = oy + y * 5; }); });
+  const min = Math.min(...nodes.map(n => pos[n.id])), H = plan.h; // H : l'arbre coule de gauche à droite (paysage)
+  R.forEach((r, y) => { let last = -99; r.forEach(u => { let x = Math.round(pos[u] - min); if (x < last + 4) x = last + 4; last = x; N[u].x = ox + (H ? y * 6 : x); N[u].y = oy + (H ? x : y * 5); }); });
 }
 
 const freeAt = (plan, x, y, skip) => !plan.nodes.some(n => n !== skip && Math.abs(n.x - x) < W && Math.abs(n.y - y) < W);
@@ -145,7 +145,7 @@ function build(plan, sol, goals, { merge = false, out = true } = {}) {
 }
 
 // Complète tout ce qui manque en amont (ou pour un seul nœud).
-function complete(plan, alts, only) {
+function complete(plan, alts, only, extra = {}) {
   // le bâtiment visé et tout ce qui l'alimente déjà
   let set = null;
   if (only) { set = new Set([only]); for (const id of set) for (const l of plan.links) if (l.b === id) set.add(l.a); }
@@ -157,7 +157,7 @@ function complete(plan, alts, only) {
     for (const i in s.left) if (Object.keys(s.make).length > 1 && i !== mainOut(n)) free[i] = (free[i] || 0) + s.left[i];
   }
   if (!Object.keys(D).length) return { ok: true, add: [] };
-  const sol = solve({ goals: D, alts, free });
+  const sol = solve({ goals: D, alts, free, ...extra });
   if (!sol.ok || sol.t < .999) return { ok: false };
   return { ok: true, add: build(plan, sol, D, { merge: true, out: false }) };
 }

@@ -28,7 +28,7 @@ for i in d['items'].values():
     k = key(i['className'])
     if k in used:
         c = i['fluidColor']
-        items[k] = [i['name'], int(i['liquid']), 0 if i['liquid'] else i['sinkPoints'], num(i['energyValue'])] + (['#%02x%02x%02x' % (c['r'], c['g'], c['b'])] if i['liquid'] else [])
+        items[k] = [i['name'], int(i['liquid']), 0 if i['liquid'] else i['sinkPoints'], num(i['energyValue']), 0 if i['liquid'] else i['stackSize']]
 missing = used - set(items)
 if missing: sys.exit(f'items manquants: {missing}')
 
@@ -45,10 +45,24 @@ for g in d['generators'].values():
         o = {'Power': P}
         if k in waste: o[waste[k][0]] = q * waste[k][1]
         gens['Gen_' + k] = [items[k][0], key(g['className']), 60, 0, 0, clean(i), clean(o)]
+# Jalons du HUB et recherches M.A.M. qui débloquent une recette ou un bâtiment utile au calcul.
+KIND = {'EST_Tutorial': 't', 'EST_Milestone': 'm', 'EST_MAM': 'r'}
+BLD = re.compile(r'^(SmelterMk1|FoundryMk1|ConstructorMk1|AssemblerMk1|ManufacturerMk1|OilRefinery|Packager|Blender|HadronCollider|Converter|QuantumEncoder|Generator\w+|MinerMk\d|OilPump|WaterPump|FrackingExtractor|ConveyorBeltMk\d|Pipeline|PipelineMK2|TruckStation|Truck|Locomotive|DroneStation)$')
+miles = []
+for s in d['schematics'].values():
+    if s['type'] not in KIND: continue
+    rs = [d['recipes'][x] for x in s['unlock']['recipes'] if x in d['recipes']]
+    rec = [key(r['className']) for r in rs if r['inMachine']]
+    bld = [k for k in (key(r['products'][0]['item']) for r in rs if r['forBuilding']) if BLD.match(k)]
+    if s['type'] == 'EST_MAM' and not rec and not bld: continue
+    miles.append([key(s['className']).replace('Schematic_', ''), s['name'], s['tier'] if s['type'] == 'EST_Milestone' else 0, KIND[s['type']], rec, bld, {k: v for k, v in clean(amt(s['cost'])).items() if k in items}])
+miles.sort(key=lambda m: ('tmr'.index(m[3]), m[2], m[1]))
 line = lambda o: '{\n' + ',\n'.join(json.dumps(k) + ':' + json.dumps(v, separators=(',', ':')) for k, v in o.items()) + '\n}'
 print('// Fichier généré par tools/build-data.py. Ne pas modifier à la main.')
-print('// ITEMS: [nom anglais, fluide, points évier, énergie MJ, couleur]')
+print('// ITEMS: [nom anglais, fluide, points évier, énergie MJ, taille de pile]')
 print('const ITEMS=' + line(items) + ';')
 print('// RECIPES: [nom, machine, secondes, alternative, MW moyens, entrées, sorties]')
 print('const RECIPES=' + line({**recipes, **gens}) + ';')
 print('const COSTS=' + line(costs) + ';')
+print('// MILES: [id, nom anglais, palier, t|m|r, recettes, bâtiments, coût]')
+print('const MILES=[\n' + ',\n'.join(json.dumps(m, separators=(',', ':')) for m in miles) + '\n];')
