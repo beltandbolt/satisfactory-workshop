@@ -2371,4 +2371,5 @@ const ZH = {
 "Rien à monter pour l’instant.":"暂无可组装内容。",
 "ligne {} sur {}":"第 {} 条产线，共 {} 条",
 "déjà construite":"已建成",
+"Les pièces que vous avez débloquées défilent ici, au hasard.":"您已解锁的零件会在此随机轮换。",
 };

@@ -205,7 +205,7 @@ MAN.inspect = el => {
   }
   const id = l ? l.id : n.id; if (el.dataset.n !== id) el.scrollTop = 0; el.dataset.n = id; el.innerHTML = h; if (n && !l) MAN.relier(el, n); return true;
 };
-MAN.extra = n => `<div class="bts">${btn('e-rot', _`Tourner`)}</div>${folB()}`;
+MAN.extra = n => (MOUSE ? '' : `<div class="bts">${btn('e-rot', _`Tourner`)}</div>`) + folB(); // à la souris : clic droit ou touche R
 MAN.tip = () => {
   if (MAN.hand || MAN.pend) return ''; // l'étape en cours s'écrit dans sa propre barre
   if (!S.set.tips) return ''; const f = P().links.filter(l => !l.a || !l.b).length; if (f) return `<span>${_`${f} convoyeur(s) débranché(s). Tirez le rond rouge vers une machine.`}</span><button data-act="e-clean">${_`Les démolir`}</button>`;
@@ -227,7 +227,7 @@ Object.assign(A, {
   'e-line': () => act(() => { const l = link(MAN.selL), z = l.pts, a = l.a && portOf(node(l.a), l.ap), b = l.b && portOf(node(l.b), l.bp); l.pts = route(P(), a || { x: z[0][0], y: z[0][1] }, b || { x: z[z.length - 1][0], y: z[z.length - 1][1] }, l); }, true),
   'e-flip': () => { const l = link(MAN.selL), e = s => l[s] ? endOf(l[s], l[s + 'p']) : { x: 0, y: 0 }, a = e('a'), b = e('b'); if (roleOf(a) === 'out' || roleOf(b) === 'in' || !canGive(b, l) || !canTake(a, l)) return toast(_`Impossible : une sortie de machine ne peut pas devenir une entrée.`); act(() => { [l.a, l.b, l.ap, l.bp] = [l.b, l.a, l.bp, l.ap]; l.pts = [...l.pts].reverse(); }, true); },
   'e-see': d => MAN.pick(link(d.v)), 'e-fol': () => { S.set.fix = !S.set.fix; App.local(); render(); }, 'e-esc': unpend,
-  'e-ov': d => act(() => { const n = node(E.sel); if (d.v) n.ov = d.v; else delete n.ov; }, true), 'e-rot': () => act(() => { const n = P().nodes.find(n => n.id === E.sel); moved(n, () => { n.rot = ((n.rot || 0) + 1) % 4; }); }, true),
+  'e-ov': d => act(() => { const n = node(E.sel); if (d.v) n.ov = d.v; else delete n.ov; }, true), 'e-rot': d => act(() => { const n = P().nodes.find(n => n.id === (d?.n || E.sel)); moved(n, () => { n.rot = ((n.rot || 0) + 1) % 4; }); }, true),
   'e-swap': () => { const n = node(E.sel), k = n.k === 'split' ? 'merge' : 'split', i = cnt(n, 'b'), o = cnt(n, 'a'); if (i > LOGI[k].in || o > LOGI[k].out) return toast(_`Débranchez d’abord ce qui dépasse.`); act(() => { n.k = k; delete n.ov; }, true); },
   'e-pull': () => { const n = node(E.sel), F = PT.filter(q => q.n === n && !q.l), q = F.find(q => q.io === 'out') || F.find(q => q.io === 'any') || F[0]; if (!q) return toast(_`Tous les branchements sont occupés.`); pendTo(q); },
 });

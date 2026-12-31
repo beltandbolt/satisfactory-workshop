@@ -2371,4 +2371,5 @@ const RU = {
 "Rien à monter pour l’instant.":"Пока нечего собирать.",
 "ligne {} sur {}":"линия {} из {}",
 "déjà construite":"уже построено",
+"Les pièces que vous avez débloquées défilent ici, au hasard.":"Здесь в случайном порядке появляются открытые вами детали.",
 };

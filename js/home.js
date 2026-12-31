@@ -91,14 +91,15 @@ let nxT; App.nextBar = P => { clearTimeout(nxT); const b = $('#nxt'); if (!(P.sa
 // Terrain vide : la fenêtre du milieu porte elle-même « Bâtir pour moi ». Le bouton du coin prend le relais dès qu'une usine est posée.
 App.mark = () => { const h = MARK(); for (const q of ['#brand', '#pmk']) if ($(q).innerHTML !== h) { $(q).innerHTML = h; $(q).title = h && `Satisfactory Workshop · ${_`Planificateur non officiel, fait par un fan`}`; } };
 const WAND = $('#go svg').outerHTML;
-// Les cases du milieu défilent : de temps en temps, une seule change, au hasard, pour n'importe quelle pièce qu'une machine fabrique.
+// Les cases du milieu défilent : de temps en temps, une seule change, au hasard. Ce sont des propositions : seulement des pièces réalisables avec ce qui est débloqué, ou toutes en créatif et quand tout est débloqué.
 // Un tirage sans remise : toutes les pièces passent avant qu'une revienne. Rien ne bouge sous le pointeur, pendant le tutoriel ou derrière une fenêtre.
 const reel = App.reel = (() => {
-  let bag = [], on = [], hush = 0, last = -1; const rnd = n => Math.floor(Math.random() * n), qv = {};
-  const draw = () => { if (!bag.length) { bag = App.partsAll().filter(i => !on.includes(i)); for (let k = bag.length - 1; k > 0; k--) { const o = rnd(k + 1); [bag[k], bag[o]] = [bag[o], bag[k]]; } } return bag.pop(); };
+  let bag = [], on = [], hush = 0, last = -1, poolK = '', poolV = []; const rnd = n => Math.floor(Math.random() * n), qv = {};
+  const pool = () => { const k = S.game + '|' + S.prog.limit + '|' + App.msKey() + '|' + S.set.alts.join(); if (k !== poolK) { poolK = k; poolV = App.partsAll().filter(i => !S.prog.limit || !closed(i) && canMake(i)); bag = []; on = on.filter(i => poolV.includes(i)); } return poolV; };
+  const draw = () => { const P = pool(); if (!bag.length) { bag = P.filter(i => !on.includes(i)); for (let k = bag.length - 1; k > 0; k--) { const o = rnd(k + 1); [bag[k], bag[o]] = [bag[o], bag[k]]; } } return bag.pop(); };
   const by = i => mname(App.recipesFor(i)[0]?.m), rate = i => { const k = i + S.prog.phase + App.nut.on(); return qv[k] ??= App.rate(i); };
   const face = i => `<div class="rl"><span>${icon(i)}</span><b title="${esc(name(i))}"${name(i).length > 19 ? ' class="lg"' : ''}><u>${esc(name(i))}</u></b><small>${nf(rate(i))}${unit(i)}</small><em class="${closed(i) ? 'sh' : ''}">${closed(i) ? _`Verrouillé` : esc(by(i))}</em></div>`;
-  const show = n => { while (on.length < n) on.push(draw()); on.length = n; return on.map((i, k) => `<button data-act="sg" data-i="${i}" data-q="${rate(i)}" data-k="${k}">${face(i)}</button>`).join(''); };
+  const show = n => { n = Math.min(n, pool().length); while (on.length < n) on.push(draw()); on.length = n; return on.map((i, k) => `<button data-act="sg" data-i="${i}" data-q="${rate(i)}" data-k="${k}">${face(i)}</button>`).join(''); };
   const live = () => S.view === 'build' && !document.hidden && $('#sheet').hidden && !document.querySelector('#tour:not([hidden]), #hello:not([hidden])') && performance.now() > hush;
   const turn = async () => {
     const box = $('#auto:not([hidden]) .qks'); if (!box || !live()) return; const L = [...box.children], F = L.map((_, k) => k).filter(k => k !== last && !L[k].matches('.go,:hover,:focus,:active')); if (!F.length) return;
@@ -110,14 +111,14 @@ const reel = App.reel = (() => {
   const loop = () => setTimeout(() => { turn(); loop(); }, 4000 * (.6 + Math.random() * .8)); loop(); // toutes les 4 s environ, sans régularité
   // La souris approche ou le doigt se pose : tout s'arrête un moment, on ne clique jamais sur une pièce qui vient de changer.
   const wait = ms => e => { if (e.target.closest?.('#auto .qks')) hush = performance.now() + ms; }; document.addEventListener('pointermove', wait(1600), { passive: true }); document.addEventListener('pointerdown', wait(4000), { passive: true });
-  return { show, turn, get on() { return on; }, reset: () => { bag = []; on = []; } };
+  return { show, turn, get on() { return on; }, get pool() { return pool(); }, reset: () => { bag = []; on = []; poolK = ''; } };
 })();
 App.propose = () => {
   const L = sugg(), n = L.slice(0, land() ? 5 : 6), lack = kept().reduce((s, p) => { const t = compute(p, S.set).tot; return s + t.use - t.gen; }, -App.infraMW()), wip = kept().filter(p => App.stOf(p) === 'wip');
   if (me.goal === 'free') return `${BRAND()}<h2>${_`Calcule tes ratios`}</h2><p>${_`Aucune suggestion, comme tu l’as demandé. Change de but dans Progression.`}</p><div class="fr2"><button class="bt" data-act="fr" data-v="rate"><b>${_`Je veux un débit`}</b><small>${_`Une pièce, tant par minute`}</small></button><button class="bt" data-act="fr" data-v="max"><b>${_`J’ai des ressources`}</b><small>${_`Le maximum que tu peux en tirer`}</small></button></div>`;
   const o = n.length ? null : nextOpen(), some = Object.keys(byState()).length; // rien à proposer : des jalons manquent, ou tout est fait
   const more = `${lack > 1 && n[0]?.i !== 'Power' ? `<button class="bt" data-act="pw">${icon('Power')}${_`Il manque ${mw(lack)}`}</button>` : ''}${wip.length ? `<button class="bt" data-act="b-wip">${_`${wip.length} en cours`}</button>` : ''}${n.length ? '' : `<button class="bt" data-act="g-see" data-m="${o || ''}">${o ? _`Voir dans Progression` : S.prog.cre || S.prog.phase > 3 ? _`Progression` : _`Changer de phase`}</button>`}`;
-  return `${BRAND()}<h2>${_`Choisis une pièce, l’usine se bâtit toute seule`}</h2><p>${o ? `${some ? _`Tout ce que vous avez débloqué est déjà en route.` : _`Aucune pièce réalisable pour l’instant.`} ${_`Pour continuer, débloquez : ${esc(App.openTxt(o))}. Cochez-le ensuite dans Progression.`}` : n.length ? _`Toutes les pièces du jeu défilent ici, au hasard.` : S.prog.cre ? _`Toutes les pièces du jeu sont en route. Bravo.` : _`Toutes les pièces de la phase ${S.prog.phase + 1} sont en route. Bravo.`}</p>
+  return `${BRAND()}<h2>${_`Choisis une pièce, l’usine se bâtit toute seule`}</h2><p>${o ? `${some ? _`Tout ce que vous avez débloqué est déjà en route.` : _`Aucune pièce réalisable pour l’instant.`} ${_`Pour continuer, débloquez : ${esc(App.openTxt(o))}. Cochez-le ensuite dans Progression.`}` : n.length ? S.prog.limit ? _`Les pièces que vous avez débloquées défilent ici, au hasard.` : _`Toutes les pièces du jeu défilent ici, au hasard.` : S.prog.cre ? _`Toutes les pièces du jeu sont en route. Bravo.` : _`Toutes les pièces de la phase ${S.prog.phase + 1} sont en route. Bravo.`}</p>
   <div class="qks">${reel.show(land() ? 5 : 6)}</div>
   ${n[0] ? `<button class="nxl" data-act="sg" data-i="${n[0].i}" data-q="${n[0].q}">${icon(n[0].i)}<span><small>${_`Prochaine usine conseillée`}</small> <b>${esc(ename(n[0].i))} · ${eqty(n[0])}</b></span></button>` : ''}
   <button class="cta bfm" data-act="calc">${WAND}<span><b>${_`Bâtir pour moi`}</b><small>${_`Une autre pièce, une centrale ou une phase complète`}</small></span></button>${more ? `<div class="bts">${more}</div>` : ''}`;

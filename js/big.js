@@ -21,7 +21,7 @@ function index() {
     const { ls } = by[r.i].find(t => t.r === r); if (!ls.length) continue; const n = net(ls[0], ls.reduce((s, l) => s + C.flow[l.id], 0)), live = new Set(), from = new Set(); for (const l of ls) { live.add(l.a); live.add(l.b); from.add(l.a); }
     for (const s of r.seg) line(n, c(s[0]), c(s[1]), c(s[2]), c(s[3]), 1);
     for (const [id, x, y, x2, y2] of r.drop) { const m = C.N[id], a = r.at[id]; if (!m || !live.has(id)) continue; if (m.x === a[0] && m.y === a[1]) { if (x !== x2 || y !== y2) line(n, c(x), c(y), c(x2), c(y2), 0); continue; } const o = from.has(id), px = c(o ? x2 : x), py = c(o ? y2 : y), mx = c(m.x) + SZ / 2, my = c(m.y) + SZ / 2; line(n, mx, my, px, my, 0); line(n, px, my, px, py, 0); } // machine déplacée : un coude la rattache
-    for (const [x, y] of r.dot) put(n.dot, cellKey(Math.floor(x / CELLS), Math.floor(y / CELLS)), [c(x), c(y)]);
+    n.hub = r.dot.map(d => [c(d[0]), c(d[1])]); for (const d of r.dot) put(n.dot, cellKey(Math.floor(d[0] / CELLS), Math.floor(d[1] / CELLS)), E.hubsAt(d, r.i));
     if (r.chip) chips.push({ l: n.l, q: n.q, at: r.chip.map(c) });
   }
   if (P.eq) { const off = E.shifts(), k = {}; for (const l of rest) { const v = E.curve(C.N[l.a], C.N[l.b], off[l.id].a, off[l.id].b), q = C.flow[l.id], n = net(l, q, 1), j = k[l.b] = (k[l.b] || 0) + 1; let p = v.at(0); for (let t = 1; t <= 12; t++) { const z = v.at(t / 12); line(n, ...p, ...z, 0); p = z; } n.tx = [.2, .8].map(v.at); chips.push({ l, q, at: v.at([.5, .36, .64][j % 3]) }); } }
@@ -72,10 +72,10 @@ function tile(i, j) {
   if (far) for (const [k, L_] of by) { path(L_); g.strokeStyle = k === 's' ? E.line('*') : k; g.lineWidth = Math.max(11, 1.3 / z); g.stroke(); }
   else for (const [n, L_] of [...by].sort((p, q) => p[0].k - q[0].k)) {
     path(L_); g.strokeStyle = dark() ? '#0b0c0d' : INK; g.lineWidth = n.w[0]; g.stroke(); if (n.f) { g.strokeStyle = E.CASE; g.lineWidth = n.w[0] - 3; g.stroke(); } g.strokeStyle = n.c; g.lineWidth = n.w[1]; g.stroke(); g.setLineDash(n.f ? [12, 26] : [2, 22]); g.strokeStyle = n.f ? '#ffffffa6' : tint(n.c, .6); g.lineWidth = n.w[2]; g.stroke(); g.setLineDash([]);
-    for (let a = i0; a <= i1; a++) for (let b = j0; b <= j1; b++) for (const [x, y] of n.dot.get(cellKey(a, b)) || []) { g.fillStyle = n.f ? E.CASE : tint(n.c, .45); g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x - 6, y - 6, 12, 12, 3); g.fill(); g.stroke(); }
+    for (let a = i0; a <= i1; a++) for (let b = j0; b <= j1; b++) for (const H of n.dot.get(cellKey(a, b)) || []) for (const [m, x, y] of H) paint(g, 'm:' + m, x - E.HUB / 2, y - E.HUB / 2, E.HUB, E.HUB * L);
     const small = cur.tiny; g.font = `800 ${small ? 21 : 13}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     const word = (x, y, v) => { if (x < X0 - 40 || x > X1 + 40 || y < Y0 - 40 || y > Y1 + 40) return; g.save(); g.translate(x, y); if (v) g.rotate(-Math.PI / 2); g.strokeStyle = INK; g.lineWidth = small ? 5 : 4; g.strokeText(n.mk, 0, 0); g.fillStyle = '#fff'; g.fillText(n.mk, 0, 0); g.restore(); };
-    for (const s of L_) { if (!s.m) continue; const l = Math.abs(s.a - s.x) + Math.abs(s.b - s.y); if (l < 96) continue; const q = Math.max(1, Math.round(l / 330)); for (let k = 0; k < q; k++) { const t = (k + .25) / q; word(s.a + (s.x - s.a) * t, s.b + (s.y - s.b) * t, Math.abs(s.a - s.x) < 1); } } // mêmes places que marks()
+    for (const s of L_) { if (!s.m) continue; const l = Math.abs(s.a - s.x) + Math.abs(s.b - s.y); if (l < 96) continue; const q = Math.max(1, Math.round(l / 330)); for (let k = 0; k < q; k++) { const t = (k + .25) / q; const v = Math.abs(s.a - s.x) < 1; word(...E.aside(s.a + (s.x - s.a) * t, s.b + (s.y - s.b) * t, v, n.hub || []), v); } } // mêmes places que marks()
     if (n.tx) for (const [x, y] of n.tx) word(x, y);
   }
   // machines

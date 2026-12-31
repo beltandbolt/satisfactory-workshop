@@ -2371,4 +2371,5 @@ const PT = {
 "Rien à monter pour l’instant.":"Nada a montar por enquanto.",
 "ligne {} sur {}":"linha {} de {}",
 "déjà construite":"já construído",
+"Les pièces que vous avez débloquées défilent ici, au hasard.":"As peças que você desbloqueou passam por aqui, ao acaso.",
 };

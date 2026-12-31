@@ -325,7 +325,7 @@ function columns(plan, us, U, of, lay, L, ox, oy, many) {
     let c = 0; for (const { g, w, h } of k) {
       const R2 = v => Math.round(v * 100) / 100, da = a - g.b[0], dc = c - g.b[1], dx = R2(ox + (plan.h ? da : dc)), dy = R2(oy + (plan.h ? dc : da)), at = ([p, q]) => [R2(p + dx), R2(q + dy)]; c += h + S;
       for (const u of g.us) for (const n of U[u]) [n.x, n.y] = at([n.x, n.y]);
-      for (const r of g.rt) { r.seg = r.seg.map(s => [...at(s), ...at(s.slice(2))]); r.drop = r.drop.map(s => [s[0], ...at(s.slice(1)), ...at(s.slice(3))]); r.dot = r.dot.map(at); for (const id in r.at) r.at[id] = at(r.at[id]); if (r.chip) r.chip = at(r.chip); rt.push(r); }
+      for (const r of g.rt) { r.seg = r.seg.map(s => [...at(s), ...at(s.slice(2))]); r.drop = r.drop.map(s => [s[0], ...at(s.slice(1)), ...at(s.slice(3))]); r.dot = r.dot.map(d => [...at(d), d[2]]); for (const id in r.at) r.at[id] = at(r.at[id]); if (r.chip) r.chip = at(r.chip); rt.push(r); }
     } a += Math.max(...k.map(b => b.w)) + A;
   }
   return rt;
@@ -381,10 +381,13 @@ function manifold(plan, us, U, of, lay, ox, oy) {
   const inC = (u, i) => { const j = ins[u].indexOf(i); return one(u) ? [mc(u, 0) + T * (j + 1) / (ins[u].length + 1)] : Array.from({ length: rowsN(u) }, (_, r) => mc(u, r) - G * (j + 1)); };
   const outC = (u, i) => { const j = outs[u].indexOf(i); return one(u) ? [mc(u, 0) + T * (j + 1) / (outs[u].length + 1)] : Array.from({ length: rowsN(u) }, (_, r) => mc(u, r) + T + G * (j + 1)); };
   // canaux entre les couches : chaque trajet y reçoit sa propre voie
-  const ch = rows.map(() => []); ch[-1] = []; let lanes = 0; const use = (L, n, l, r, via) => { const own = n.ch ||= {}; let e = own[L]; if (!e) ch[L].push(e = own[L] = { n, l: [], r: [], via: [] }); e.l.push(...l); e.r.push(...r); if (via !== undefined) e.via.push(via); return e; };
+  const ch = rows.map(() => []); ch[-1] = []; let lanes = 0; const use = (L, n, l, r, via, wl = [], wr = [], wv = 0) => { const own = n.ch ||= {}; let e = own[L]; if (!e) ch[L].push(e = own[L] = { n, l: [], r: [], via: [], wl: [], wr: [], wv: [] }); e.l.push(...l); e.r.push(...r); if (via !== undefined) { e.via.push(via); e.wv.push(wv); } e.wl.push(...wl); e.wr.push(...wr); return e; };
+  // débit de chaque rangée : il dit plus loin où une ligne se divise et où elle se réunit
+  const exact = new Map(); for (const l of plan.links) if (l.q > 0 && of[l.a] && of[l.b]) for (const k of [of[l.a] + '|' + l.i + '|o' + l.a, of[l.a] + '|' + l.i + '|i' + l.b]) exact.set(k, (exact.get(k) || 0) + l.q); // un débit par lien, quand il est connu : une machine peut avoir deux provenances
+  const flowOf = (u, n, f) => { const q = cols(u), v = m => { const x = exact.get(n.a + '|' + n.i + (f === makes ? '|o' : '|i') + m.id) ?? f(m)[n.i]; return x > 0 && x < Infinity ? x : 1e-3; }; return Array.from({ length: one(u) ? 1 : rowsN(u) }, (_, r) => (one(u) ? U[u] : U[u].slice(r * q, r * q + q)).reduce((s, m) => s + v(m), 0)); }, sum_ = L => L.reduce((s, x) => s + x, 0);
   for (const n of NL) {
-    for (const L in n.rep) { const u = n.rep[L], nx = n.rep[+L + 1], r = n.fwd.filter(b => lay[b] === +L + 1).flatMap(b => inC(b, n.i)); if (nx) r.push(mid(nx)); if (r.length) use(+L, n, dum.has(u) ? [mid(u)] : outC(u, n.i), r); }
-    if (n.back.length) { n.bc = bottom + .5 + G * lanes++; use(lay[n.a], n, n.ch?.[lay[n.a]] ? [] : outC(n.a, n.i), [], n.bc); for (const b of n.back) use(lay[b] - 1, n, [], inC(b, n.i), n.bc); }
+    for (const L in n.rep) { const u = n.rep[L], nx = n.rep[+L + 1], B = n.fwd.filter(b => lay[b] === +L + 1), r = B.flatMap(b => inC(b, n.i)), wr = B.flatMap(b => flowOf(b, n, needs)); if (nx) { r.push(mid(nx)); wr.push(sum_(n.fwd.filter(b => lay[b] > +L + 1).flatMap(b => flowOf(b, n, needs)))); } if (r.length) use(+L, n, dum.has(u) ? [mid(u)] : outC(u, n.i), r, undefined, dum.has(u) ? [1] : flowOf(u, n, makes), wr); }
+    if (n.back.length) { n.bc = bottom + .5 + G * lanes++; const had = n.ch?.[lay[n.a]]; use(lay[n.a], n, had ? [] : outC(n.a, n.i), [], n.bc, had ? [] : flowOf(n.a, n, makes), [], sum_(n.back.flatMap(b => flowOf(b, n, needs)))); for (const b of n.back) { const w = flowOf(b, n, needs); use(lay[b] - 1, n, [], inC(b, n.i), n.bc, [], w, sum_(w)); } }
   }
   const start = [], width = []; let at = 0;
   const place = L => {
@@ -397,12 +400,14 @@ function manifold(plan, us, U, of, lay, ox, oy) {
   // machines
   const xy = (a, c) => plan.h ? [R2(ox + a), R2(oy + c)] : [R2(ox + c), R2(oy + a)];
   us.forEach(u => U[u].forEach((n, k) => { const q = cols(u); n.ma = start[lay[u]] + (k % q) * (T + G); n.mc = mc(u, Math.floor(k / q)); [n.x, n.y] = xy(n.ma, n.mc); }));
+  // Sur une colonne, chaque point divise ou réunit selon le sens du débit de part et d'autre.
+  const forks = (e, home) => { const I = new Map(), O = new Map(), add = (M, c, w) => M.set(c, (M.get(c) || 0) + w); e.l.forEach((c, k) => add(I, c, e.wl[k])); e.r.forEach((c, k) => add(O, c, e.wr[k])); e.via.forEach((c, k) => add(home ? O : I, c, e.wv[k])); const i0 = sum_([...I.values()]), o0 = sum_([...O.values()]), eps = 1e-6; let f = 0; return [...new Set([...e.l, ...e.r, ...e.via])].sort((a, b) => a - b).map(c => { const g = f + (I.get(c) || 0) / i0 - (O.get(c) || 0) / o0, i = I.has(c) + (f > eps) + (g < -eps), o = O.has(c) + (f < -eps) + (g > eps); f = g; return [c, i > 1 && o > 1 ? 2 : i > 1 ? 1 : 0]; }); };
   const res = NL.map(n => {
-    const o = { i: n.i, seg: [], drop: [], dot: [], at: {}, chip: null }, seg = (a, c, b, d) => { if (Math.abs(a - b) + Math.abs(c - d) > .01) o.seg.push([...xy(a, c), ...xy(b, d)]); }, dot = (a, c) => o.dot.push(xy(a, c));
+    const o = { i: n.i, seg: [], drop: [], dot: [], at: {}, chip: null }, seg = (a, c, b, d) => { if (Math.abs(a - b) + Math.abs(c - d) > .01) o.seg.push([...xy(a, c), ...xy(b, d)]); }, dot = (a, c, k) => o.dot.push([...xy(a, c), k]); // k : 0 séparateur, 1 fusionneur, 2 les deux
     const row = (u, out) => { const L = out ? outs[u] : ins[u], j = L.indexOf(n.i), q = cols(u), e = start[lay[u]] + wide(u); (out ? outC : inC)(u, n.i).forEach((c, r) => {
       const ms = U[u].slice(r * q, r * q + q); ms.forEach(m => o.at[m.id] = [m.x, m.y]); if (one(u)) { const a = out ? ms[0].ma + T : ms[0].ma; o.drop.push([ms[0].id, ...xy(a, c), ...xy(a, c)]); return; }
       const p = m => m.ma + T * (j + 1) / (L.length + 1), first = p(ms[0]), last = p(ms[ms.length - 1]); if (out) seg(first, c, e, c); else seg(start[lay[u]], c, last, c);
-      ms.forEach((m, k) => { const a = p(m), z = out ? m.mc + T : m.mc; o.drop.push(out ? [m.id, ...xy(a, z), ...xy(a, c)] : [m.id, ...xy(a, c), ...xy(a, z)]); if (out ? k > 0 : k < ms.length - 1) dot(a, c); });
+      ms.forEach((m, k) => { const a = p(m), z = out ? m.mc + T : m.mc; o.drop.push(out ? [m.id, ...xy(a, z), ...xy(a, c)] : [m.id, ...xy(a, c), ...xy(a, z)]); if (out ? k > 0 : k < ms.length - 1) dot(a, c, +out); });
     }); };
     row(n.a, true); n.to.forEach(b => row(b, false));
     for (const L in n.rep) if (dum.has(n.rep[L])) seg(start[L], mid(n.rep[L]), start[L] + width[L], mid(n.rep[L]));
@@ -410,7 +415,7 @@ function manifold(plan, us, U, of, lay, ox, oy) {
       const s = L < 0 ? 0 : start[L] + width[L], z = L + 1 < rows.length ? start[L + 1] : at, from = n.rep[L] === n.a ? start[L] + wide(n.a) : s;
       if (e.flat) { seg(from, e.l[0], z, e.r[0]); if (!o.chip) o.chip = xy((s + z) / 2, e.l[0]); continue; }
       const src = e.l.length ? e.l : e.via, m = src.reduce((x, y) => x + y, 0) / src.length; e.l.forEach(c => seg(from, c, e.a, c)); e.r.forEach(c => seg(e.a, c, z, c));
-      if (e.lo < m) seg(e.a, m, e.a, e.lo); if (e.hi > m) seg(e.a, m, e.a, e.hi); [...new Set([...e.l, ...e.r, ...e.via])].forEach(c => { if (c > e.lo + .01 && c < e.hi - .01) dot(e.a, c); });
+      if (e.lo < m) seg(e.a, m, e.a, e.lo); if (e.hi > m) seg(e.a, m, e.a, e.hi); forks(e, L === lay[n.a]).forEach(([c, k]) => { if (c > e.lo + .01 && c < e.hi - .01) dot(e.a, c, k); });
       if (e.via.length && L !== lay[n.a]) { const f = n.ch[lay[n.a]]; seg(f.a, n.bc, e.a, n.bc); }
       if (!o.chip) o.chip = e.l.length === 1 ? xy(plan.h ? (from + e.a) / 2 : e.a, plan.h ? e.l[0] : (e.lo + e.hi) / 2) : xy(e.a, (e.lo + e.hi) / 2);
     }

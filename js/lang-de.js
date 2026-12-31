@@ -2371,4 +2371,5 @@ const DE = {
 "Rien à monter pour l’instant.":"Noch nichts aufzubauen.",
 "ligne {} sur {}":"Linie {} von {}",
 "déjà construite":"bereits gebaut",
+"Les pièces que vous avez débloquées défilent ici, au hasard.":"Hier ziehen die von Ihnen freigeschalteten Teile in zufälliger Folge vorbei.",
 };

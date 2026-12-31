@@ -19,7 +19,7 @@
     if (logi) show(x, y, MAN.pic(n), MAN.nameOf(n), [see, n.k !== 'tee' && [D.swap, n.k === 'split' ? _`Changer en groupeur` : _`Changer en séparateur`, on(n.id, 'e-swap')], dup, null, del].filter(i => i !== false));
     else {
       const done = [D.ok, n.done ? _`Pas encore construit` : _`Marquer construit`, () => { on(n.id, 'done')(); E.select(null); }], k = n.g ? 2 : E.cnt(n), part = man && MAN.partOf(n), i = part?.i, title = n.via ? mname(stopOf(n)) : n.k === 'r' ? mname(RATE[n.r].m) : n.k === 'sink' ? mname('ResourceSink') : name(n.item);
-      show(x, y, MAN.pic1(n), title, [see, part && [D.wire, fluid(i) ? _`Tirer un tuyau` : _`Tirer un convoyeur`, on(n.id, 'm-take', { v: 'belt' })], man && [D.rot, _`Tourner`, () => { const s = E.sel; on(n.id, 'e-rot')(); E.sel = s; E.render(); mark?.(); ring(n); }, { key: 'R', stay: 1 }], !man && k > 1 && [D.grid, n.g ? _`Regrouper` : _`Éclater`, on(n.id, 'burst1')], done, dup, null, del].filter(i => i !== false && i !== undefined));
+      show(x, y, MAN.pic1(n), title, [see, part && [D.wire, fluid(i) ? _`Tirer un tuyau` : _`Tirer un convoyeur`, on(n.id, 'm-take', { v: 'belt' })], man && [D.rot, _`Tourner`, () => { A['e-rot']({ n: n.id }); mark?.(); ring(n); }, { key: 'R', stay: 1 }], !man && k > 1 && [D.grid, n.g ? _`Regrouper` : _`Éclater`, on(n.id, 'burst1')], done, dup, null, del].filter(i => i !== false && i !== undefined));
     }
     ring(n);
   }

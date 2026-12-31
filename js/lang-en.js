@@ -2120,6 +2120,7 @@ const EN = {
 "Rien à monter pour l’instant.":"Nothing to assemble yet.",
 "ligne {} sur {}":"line {} of {}",
 "déjà construite":"already built",
+"Les pièces que vous avez débloquées défilent ici, au hasard.":"The parts you have unlocked pass through here, at random.",
 };
 // Noms des jalons : les données du jeu sont en anglais, voici leur version française.
 const FR = {

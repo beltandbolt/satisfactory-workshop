@@ -61,11 +61,11 @@ function lines(u) {
   for (const l of LS.slice(0, 1500)) { if (P.man) { d.push(poly(l.pts.map(q => q.map(c)))); continue; } if (!E.C.N[l.a] || !E.C.N[l.b]) continue;
     const r = !P.eq && P.rt?.find(r => covers(r, l)); if (r) { if (had.has(r)) continue; had.add(r); for (const s of r.seg) d.push(`M${c(s[0])} ${c(s[1])}L${c(s[2])} ${c(s[3])}`); for (const [id, x, y, x2, y2] of r.drop) if (E.C.N[id]) d.push(`M${c(x)} ${c(y)}L${c(x2)} ${c(y2)}`); }
     else if (P.eq) { const o = E.shifts()[l.id], v = E.curve(E.C.N[l.a], E.C.N[l.b], o.a, o.b); d.push(poly(Array.from({ length: 13 }, (_x, t) => v.at(t / 12)))); } else d.push(poly(E.elbow(l).xy)); }
-  return d.join('');
+  return [d.join(''), [...had].map(E.hubs).join('')];
 }
 function veil() {
   const u = live() && !all && !list && L[cur]; svg.style.display = u ? '' : 'none'; if (!u) return; const b = 1e5, z = n => sizeOf(n) * CELL, B = [...u.nodes, ...u.logi], hole = n => { const x = n.x * CELL - 9, y = n.y * CELL - 9, w = z(n) + 18; return `M${x} ${y}h${w}v${w}h${-w}z`; };
-  svg.innerHTML = `<path class="v" fill-rule="evenodd" d="M${-b} ${-b}H${b}V${b}H${-b}z${B.map(hole).join('')}"/><path class="l0" d="${lines(u)}"/><path class="l1" d="${lines(u)}"/>${u.nodes.map(n => `<rect class="${n.done ? 'ok' : ''}" x="${n.x * CELL - 6}" y="${n.y * CELL - 6}" width="${z(n) + 12}" height="${z(n) + 12}" rx="14"/>`).join('')}`;
+  const [ln, hb] = lines(u); svg.innerHTML = `<path class="v" fill-rule="evenodd" d="M${-b} ${-b}H${b}V${b}H${-b}z${B.map(hole).join('')}"/><path class="l0" d="${ln}"/><path class="l1" d="${ln}"/>${hb}${u.nodes.map(n => `<rect class="${n.done ? 'ok' : ''}" x="${n.x * CELL - 6}" y="${n.y * CELL - 6}" width="${z(n) + 12}" height="${z(n) + 12}" rx="14"/>`).join('')}`;
 }
 function look() { const u = L[cur]; if (!u || all) return E.fit(); const A = App.area(), N = [...u.nodes, ...u.logi], X = N.map(n => n.x * CELL), Y = N.map(n => n.y * CELL), x0 = Math.min(...X) - 130, x1 = Math.max(...X) + 226, y0 = Math.min(...Y) - 110, y1 = Math.max(...Y) + 206, w = A.r - A.l, h = A.b - A.t; V.s = Math.max(.12, Math.min(.85, w / (x1 - x0), h / (y1 - y0))); V.x = A.l + (w - (x1 - x0) * V.s) / 2 - x0 * V.s; V.y = A.t + (h - (y1 - y0) * V.s) / 2 - y0 * V.s; E.view(); }
 const show = () => { E.render(); look(); }, to = k => { cur = Math.max(0, Math.min(L.length, k)); all = list = false; $('#insp').scrollTop = 0; show(); };

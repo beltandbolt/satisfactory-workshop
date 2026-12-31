@@ -2371,4 +2371,5 @@ const ES = {
 "Rien à monter pour l’instant.":"Nada que montar por ahora.",
 "ligne {} sur {}":"línea {} de {}",
 "déjà construite":"ya construido",
+"Les pièces que vous avez débloquées défilent ici, au hasard.":"Las piezas que ha desbloqueado desfilan aquí, al azar.",
 };
