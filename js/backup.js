@@ -25,12 +25,12 @@ const BACKUP = (() => {
   }
   function each(v, type, d = 0) { if (!obj(v)) return undefined; const o = {}; let n = 0; for (const k of Object.keys(v)) { const t = type(k); if (!t || !okKey(k) || n++ > 5000) continue; const x = fit(v[k], t, d); if (x !== undefined) o[k] = x; } return o; }
   const Q = ['N', 5], KIT = { belt: int(0, BELTS.length - 1), pipe: int(0, PIPES.length - 1), mk: int(1, 3) };
-  const NODE = { id: 'K', k: 'K', r: 'K', item: 'K', n: 'N', c: 'N', x: 'N', y: 'N', rate: 'N', pur: 'K', done: 'B', main: 'B', g: 'K', x1: 'B', x0: 'B', fr: 'N', bs: 'N', ex: 'N', md: 'N', ps: ['P', 2e4], mv: Q, lim: ['V', 3], rot: 'N', ov: 'K', pi: ['K', 8], po: ['K', 8], via: has(VEHICLES), rt: v => amount(v) && v >= .1 && v <= 600 };
+  const NODE = { id: 'K', k: 'K', r: 'K', item: 'K', n: 'N', c: 'N', x: 'N', y: 'N', rate: 'N', pur: 'K', done: 'B', main: 'B', g: 'K', x1: 'B', x0: 'B', sh: one(1), from: 'K', fr: 'N', bs: 'N', ex: 'N', md: 'N', ps: ['P', 2e4], mv: Q, lim: ['V', 3], rot: 'N', ov: 'K', pi: ['K', 8], po: ['K', 8], via: has(VEHICLES), rt: v => amount(v) && v >= .1 && v <= 600 };
   const LINK = { id: 'K', a: 'K', b: 'K', i: 'K', q: 'N', ap: 'K', bp: 'K', pts: [Q, 400], mk: 'N', par: 'N' }, RT = { i: 'K', seg: [Q], drop: [['V', 5]], dot: [Q], chip: Q };
   const PLAN = { id: 'K', saved: 'B', demo: 'B', ph: 'N', name: 'T', t: 'N', st: 'K', man: 'B', h: 'B', x: 'B', eq: 'B', wide: 'B', ln: v => typeof v === 'string' && v.length < 1e6 && /^[\w,|;:.-]*$/.test(v), b: Q, gear: KIT, pow: 'X' };
   const PROG = { phase: int(0, PHASES.length - 1), limit: 'B', cre: 'B', off: ['K'], ms: [has(MS)], hours: 'A', margin: v => amount(v) && v <= 1000, mem: [has(MS)], mam2: 'N', auto: [has(MS)] };
   const CALC = { mode: one('max', 'rate'), have: [['V', 2], 100], want: 'K', rate: amount, alts: one('std', 'mine', 'all'), rec: 'M', recW: 'K', burn: 'B', only: 'B', gen: 'K', kind: one('part', 'power', 'phase'), ph: int(0, PHASES.length - 1), cut: 'N', gw: 'B', mix: 'X', mem: 'X', solo: 'B', hand: 'K' };
-  const MAP = { hide: ['K'], pur: ['N', 3], finds: [has(FINDS)], sel: [node], used: [node], clock: v => amount(v) && v >= 1 && v <= 250, got: 'X', fauna: 'M', ico2: 'N', free: 'B', ex: 'N', open: 'M' };
+  const MAP = { hide: ['K'], pur: ['N', 3], finds: [has(FINDS)], sel: [node], used: [node], clock: v => amount(v) && v >= 1 && v <= 250, got: 'X', fauna: 'M', ico2: 'N', free: 'B', ex: 'N', open: 'M', take: 'X' };
   const ME = { done: 'B', seen: 'B', goal: one('', 'phase', 'mini', 'mega', 'free', 'nut'), start: v => v === '' || v === 'map' || int(0, 99)(v), base: ['N', 2], own: 'M', qty: 'A', inf: 'A', toured: 'B', tut: 'N', view: one('list', 'vil'), map: one(0, 1), fold: 'M', showDone: 'B', run: one('nut'), nut: 'N', ga: KIT };
   const GAME = { cur: 'K', prog: PROG, tpl: { tab: 'K', size: int(0, 3), raw: part, q: amount }, tr: { item: part, rate: amount, by: one('time', 'dist'), rt: amount, m: amount }, calc: CALC, map: MAP, me: ME, gear: { ...KIT, alts: [has(RATE)], lb: int(0, BELTS.length - 1), lp: int(0, PIPES.length - 1) } };
   const SET = { lang: has(typeof LANGS === 'undefined' ? {} : LANGS), snd: int(0, 2), lock: 'B', fold: 'B', tips: 'B', x: 'B', eq: 'B', theme: one('light', 'dark', 'auto'), size: one('auto', 'c', 'n', 'g'), pics: one('game', 'draw'), man: 'B' };
@@ -42,7 +42,7 @@ const BACKUP = (() => {
     if (q.b && q.b.length !== 2) delete q.b; if (!['plan', 'wip', 'done'].includes(q.st)) delete q.st; return STORE.fixPlan(q);
   }
   // Règles qui touchent plusieurs valeurs à la fois
-  const sane = o => { const { calc: c, map: m, me } = o; if (c?.have) c.have = c.have.filter(h => part(h[0]) && amount(h[1])); if (c && c.mix && !obj(c.mix)) c.mix = null; if (c && c.mem && !obj(c.mem)) delete c.mem; for (const k in c?.mem || {}) if (!obj(c.mem[k])) delete c.mem[k]; for (const i in c?.rec || {}) if (!has(RATE)(c.rec[i])) delete c.rec[i]; if (m?.pur && m.pur.length !== 3) delete m.pur; if (m?.got) { if (!obj(m.got)) delete m.got; else for (const k in m.got) if (!Array.isArray(m.got[k])) delete m.got[k]; } if (me?.base && me.base.length !== 2) delete me.base; return o; };
+  const sane = o => { const { calc: c, map: m, me } = o; if (c?.have) c.have = c.have.filter(h => part(h[0]) && amount(h[1])); if (c && c.mix && !obj(c.mix)) c.mix = null; if (c && c.mem && !obj(c.mem)) delete c.mem; for (const k in c?.mem || {}) if (!obj(c.mem[k])) delete c.mem[k]; for (const i in c?.rec || {}) if (!has(RATE)(c.rec[i])) delete c.rec[i]; if (m?.pur && m.pur.length !== 3) delete m.pur; if (m?.got) { if (!obj(m.got)) delete m.got; else for (const k in m.got) if (!Array.isArray(m.got[k])) delete m.got[k]; } if (m?.take) { if (!obj(m.take)) delete m.take; else for (const h in m.take) { const e = m.take[h]; if (!obj(e) || !node(+h) || ![1, 2, 3].includes(e.mk) || !(e.c >= 1 && e.c <= 250) || e.q !== undefined && !(e.q >= 0)) delete m.take[h]; } } if (me?.base && me.base.length !== 2) delete me.base; return o; };
   const game = (id, name, o, L) => { const { plans, ...d } = o; return { id, name, data: { ...d, plans: L } }; };
   // Texte lisible : une usine par ligne, le reste en retrait.
   function write(games, set, now = new Date()) {
@@ -58,7 +58,7 @@ const BACKUP = (() => {
     const at = Date.parse(o.at); return games.length ? { games, open: fit(o.game, 'K'), set: fit(o.set || {}, SET) || {}, at: at > 0 ? at : 0, plans, bad } : { err: 'other' };
   }
   // Des identifiants neufs partout : ce qui revient ne se mélange jamais à ce qui est déjà là, ni à ce qui a été supprimé.
-  const renew = (g, id, name, now) => { const o = structuredClone(g.data), ren = {}; o.plans.forEach((p, k) => { ren[p.id] = uid(); p.id = ren[p.id]; p.gm = id; p.t = now + k; }); o.cur = ren[o.cur] || o.plans[0]?.id || null; return { id, name, o }; };
+  const renew = (g, id, name, now) => { const o = structuredClone(g.data), ren = {}; o.plans.forEach((p, k) => { ren[p.id] = uid(); p.id = ren[p.id]; p.gm = id; p.t = now + k; }); for (const p of o.plans) for (const n of p.nodes) if (n.from) n.from = ren[n.from] || n.from; for (const h in o.map?.take || {}) { const e = o.map.take[h]; if (e?.p) e.p = ren[e.p] || ''; } o.cur = ren[o.cur] || o.plans[0]?.id || null; return { id, name, o }; };
   return { write, read, renew, V, MAX, FIELDS: { ...GAME, set: SET, plan: PLAN, node: NODE, link: LINK } };
 })();
 

@@ -226,6 +226,7 @@ App.show.transport = () => {
 Object.assign(A, { 'r-by': d => { S.tr.by = d.v; re(); }, 'r-item': () => App.pickItem(_`Que veux-tu transporter ?`, Object.keys(META), i => { S.tr.own = null; S.tr.item = i; App.shut(); re(); }), 'r-map': () => { App.go('map'); A['m-measure'](); } });
 App.field = (i, v) => {
   if (/^i[qb]-/.test(i.id)) { const k = i.id.slice(3), o = i.id[1] === 'q' ? S.me.qty : S.me.inf; if (v > 0) o[k] = Math.min(1e6, i.id[1] === 'q' ? v : Math.round(v)); else delete o[k]; local(); App.invSum(); return true; }
+  if (/^x-n[cq]$/.test(i.id)) { App.nodeField(i.id, v); return true; }
   if (!/^(x|pw)-/.test(i.id) || i.id === 'x-all') return false; if (!(v > 0)) { App.show[S.view](); return true; }
   if (i.id === 'x-h') S.prog.hours[S.prog.phase] = Math.min(500, v); if (i.id === 'x-rate') S.tr.rate = v; if (i.id === 'x-rt') S.tr.rt = v; if (i.id === 'x-m') S.tr.m = v; if (i.id === 'x-clk') S.map.clock = Math.min(250, v);
   re(); return true;

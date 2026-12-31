@@ -96,7 +96,7 @@ function compute(plan, set = { mk: 2 }) {
     for (const i in s.make) if (s.make[i] - (s.used[i] || 0) > Math.max(.01, s.make[i] * 1e-4)) s.left[i] = s.make[i] - (s.used[i] || 0);
     const outs = Object.keys(s.make);
     // un sous-produit coincé bloque la machine ; un produit final libre est normal
-    s.block = n.k === 'r' ? Object.keys(s.left).filter(i => outs.length > 1 && i !== mainOut(n) || RATE[n.r].gen) : [];
+    s.block = n.k === 'r' ? Object.keys(s.left).filter(i => s.left[i] > .02 && (outs.length > 1 && i !== mainOut(n) || RATE[n.r].gen)) : []; // sous 0,02/min : poussière d'arrondi, il faudrait des jours pour bloquer la machine
     s.mw = 0;
     if (n.k === 'r') { const r = RATE[n.r]; tot.machines += n.n; if (r.gen) { s.mw = -r.out.Power * amount(n); tot.gen -= s.mw; } else { s.mw = n.n * r.mw * (n.c / 100) ** 1.321929; tot.use += s.mw; } }
     if (n.k === 'src') { tot.raw[n.item] = (tot.raw[n.item] || 0) + n.rate; const e = extractor(n, set.mk); s.ext = e; if (e) { s.mw = (e.base || 0) + e.mw * e.n; tot.use += s.mw; tot.machines += n.sh ? 0 : n.item === 'NitrogenGas' ? bats(e.n) : count(n, set.mk); } }
