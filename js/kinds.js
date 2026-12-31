@@ -21,7 +21,7 @@ App.powerNote = (t, s) => `<p class="pwn">${_`${mw(t.gen)} produits, dont ${mw(t
 // ---- Centrale hybride : plusieurs sources dans un seul plan, chacune à sa part ----
 // Ce que la carte peut encore donner avec la foreuse du joueur, une fois servies les usines enregistrées ; les geysers déjà pris sont comptés à part.
 App.spare = () => {
-  const w = { ...App.mapTot() }, geo = geysers(new Set(S.map.used)), inUse = [0, 0, 0]; for (const p of S.plans) if (p.saved) { const t = compute(p, S.set).tot.raw; for (const i in t) if (i in w) w[i] = Math.max(0, w[i] - t[i]); for (const n of p.nodes) if (n.k === 'r' && GEO.includes(n.r)) inUse[RATE[n.r].geo] += n.n; }
+  const w = { ...App.mapTot() }, geo = geysers(new Set(S.map.used)), inUse = [0, 0, 0]; for (const p of S.plans) if (p.saved) { const t = mined(compute(p, S.set).tot); for (const i in t) if (i in w) w[i] = Math.max(0, w[i] - t[i]); for (const n of p.nodes) if (n.k === 'r' && GEO.includes(n.r)) inUse[RATE[n.r].geo] += n.n; }
   const all = geysers(); return { left: w, geo: App.closed('Geyser') ? [0, 0, 0] : all.map((n, k) => Math.max(0, Math.min(geo[k], n - inUse[k]))) }; // un geyser marqué « exploité » sur la carte peut être celui d'une centrale enregistrée : on ne le retire pas deux fois
 };
 App.mixReq = (c, have) => { const ok = sources(), sh = c.mix && Object.fromEntries(Object.entries(c.mix).filter(([id]) => ok.includes(id))), rate = c.mode !== 'max'; return { goals: { Power: rate ? c.rate : 1 }, max: !rate, have, only: c.only, net: App.netMW(), alts: App.base(), ...App.lk(), ...App.spare(), mix: { share: sh && Object.values(sh).some(v => v > 0) ? sh : null } }; };

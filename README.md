@@ -99,7 +99,7 @@ Parts, buildings, creatures and places are shown with **real pictures from Satis
 | Codex (`img/cx/`) | Game icons, through SatisfactoryMapRenderer, [ErpForFactoryGames](https://github.com/erp-for-factory-games/ErpForFactoryGames) and [SatisFacts](https://github.com/PhysoxNB/SatisFacts) |
 | Map and starting areas | In-game map and official screenshots, through [Albis0/ficsit_planner](https://github.com/Albis0/ficsit_planner) and [Michaelangel007/satisfactory_cheat_sheet](https://github.com/Michaelangel007/satisfactory_cheat_sheet) |
 
-Still without a picture: the Flying Crab and one steel window, which show their initials. "Game pictures" can be switched to the app's own drawings in Settings. Without `img/` and `js/pics.js`, the app uses those drawings by itself.
+Still without a picture: the Flying Crab and one steel window, which show their initials. Without `img/` and `js/pics.js`, the app falls back to its own drawings. `OFFICIAL` in `js/icons.js` brings back the choice of pictures in Settings.
 
 ## Data and credits
 - **Recipes and milestones**: [greeny/SatisfactoryTools](https://github.com/greeny/SatisfactoryTools) (MIT code), checked against [satisfactory.wiki.gg](https://satisfactory.wiki.gg) (CC BY-NC-SA 4.0 content). Crash sites were checked against the same wiki.

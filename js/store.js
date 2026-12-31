@@ -18,7 +18,7 @@ const STORE = (() => {
     if (!obj(p) || !Array.isArray(p.nodes)) return null;
     p = structuredClone(p); if (typeof p.id !== 'string' || !p.id) p.id = uid(); if (typeof p.name !== 'string') p.name = tr('Nouvelle usine'); if (!num(p.t)) p.t = +p.t || 0;
     p.nodes = p.nodes.filter(okNode); p.links = (Array.isArray(p.links) ? p.links : []).filter(l => obj(l) && (l.i == null || l.i === '*' || known(l.i)) && (l.pts == null || Array.isArray(l.pts))); if (p.rt != null && !Array.isArray(p.rt)) delete p.rt; if (p.gear && !(BELTS[p.gear.belt] && PIPES[p.gear.pipe] && [1, 2, 3].includes(p.gear.mk))) delete p.gear;
-    const ren = {}; p.nodes.forEach(n => { if (n.id in {}) n.id = ren['_' + n.id] = 'x' + n.id; if (!num(n.x)) n.x = +n.x || 0; if (!num(n.y)) n.y = +n.y || 0; if (n.k === 'r') { if (!(n.n > 0)) n.n = 1; if (!(n.c > 0)) n.c = 100; } });
+    const ren = {}; p.nodes.forEach(n => { if (n.id in {}) n.id = ren['_' + n.id] = 'x' + n.id; if (!num(n.x)) n.x = +n.x || 0; if (!num(n.y)) n.y = +n.y || 0; if (n.k === 'r') { if (!(n.n > 0)) n.n = 1; if (!(n.c > 0)) n.c = 100; } if (n.via != null || n.rt != null) fixVia(n); });
     p.links.forEach(l => { for (const s of ['a', 'b']) l[s] = ren['_' + l[s]] || l[s]; }); if (p.ph != null && !PHASES[p.ph]) delete p.ph;
     try { const q = structuredClone(p); compute(q); if (!q.eq && !q.rt && !q.man && q.links.length) tidy(q); return p; } catch { return null; }
   }

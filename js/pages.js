@@ -206,6 +206,13 @@ function haulCards() {
     return top + `<p class="n"><b>${h.units}</b> ${v === 'truck' ? _`camion(s)` : _`tracteur(s)`}</p><p>${why}</p><ul><li>${_`${h.stations} gares routières au total`}</li><li>${_`Rempli à ${nf(h.fill * 100)} %`}</li></ul></article>`;
   }).join('') + belt;
 }
+// Fiche d'une gare posée dans l'usine : véhicule, trajet, et ce qu'il faut bâtir. Mêmes calculs et mêmes phrases que cette page.
+App.hopBox = (n, h) => {
+  const v = n.via, fl = fluid(n.item), u = fl ? ' m³' : '', L = STOPS[h.b].v, one = (b, k, s = '') => `<span>${mach(b)}<span><b>×${nf(k)}</b> ${esc(mname(b))}${s ? `<small>${s}</small>` : ''}</span></span>`;
+  const why = h.bad ? _`Trajet trop court ou débit trop élevé pour ce véhicule.` : _`Pendant ${clock(n.rt)}, ${nf(h.buffer)}${u} s’accumulent. ${v === 'train' ? _`Un wagon` : _`Un voyage`} en prend ${nf(h.cap)}${u}.` + (h.trains > 1 ? ' ' + _`Il faut ${h.trains} trains de ${h.wagons} wagons.` : '') + (h.byLine ? ' ' + _`C’est la vitesse de chargement des quais qui limite, pas la place dans les wagons.` : v !== 'train' && v !== 'drone' && h.k > 1 ? ' ' + _`Une gare n’a que deux branchements, limités à ${nf(h.line)}${unit(n.item)} chacun.` : '');
+  return `${L.length > 1 ? `<div class="fld" style="margin-top:10px">${_`Véhicule`}${seg('via', L.map(x => [x, x === 'truck' ? _`Camion` : _`Tracteur`]), v, x => x === 'truck' ? 'b:Truck' : STOPS[h.b].ref)}</div>` : ''}<label class="fld" for="f-rt" style="margin-top:10px">${_`Aller-retour complet, arrêts compris (minutes)`} ${App.inf('rt')}${stepper('f-rt', plain(n.rt), _`Minutes`)}</label>
+  <div class="hop"><h3>${_`À bâtir ici`}</h3><div class="mini">${one(h.b, h.k)}${v === 'train' ? one(HALT, 1, _`Une par usine, pour tous ses quais` + ' · ' + mw(HALTMW)) : ''}</div>${h.veh.length ? `<h3>${_`Pour tout le trajet`}</h3><div class="mini">${h.veh.map(([b, k]) => one(b, k)).join('')}</div>` : ''}</div>${h.bad || h.buffer ? `<p class="nt${h.bad ? ' wr' : ''}">${why}</p>` : ''}<p class="nt">${v === 'train' ? _`Il faut autant de quais à l’autre bout. Le courant des trains en marche n’est pas compté.` : v === 'drone' ? _`Il faut autant de ports à l’autre bout. Le carburant n’est pas compté.` : _`Il faut autant de gares à l’autre bout. Le carburant n’est pas compté.`}${n.k === 'src' && n.item in RAW && n.item !== 'Water' ? ' ' + _`L’extraction se compte dans l’usine de départ.` : ''}</p>`;
+};
 App.phaseGoals = phaseGoals; App.rateOf = rateOf;
 App.show.transport = () => {
   const T = S.tr;

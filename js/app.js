@@ -17,7 +17,7 @@ const DEF = { plans: [], cur: null, gone: {}, view: 'build', set: { lang: myLang
   prog: { phase: 0, limit: false, cre: false, off: [], ms: MILES.filter(m => m[3] === 't').map(m => m[0]), hours: {}, margin: 25 }, tpl: { tab: 'p0', size: 1 }, tr: { item: 'IronPlate', rate: 1200, by: 'time', rt: 10, m: 2000 }, map: { hide: [], pur: [1, 1, 1], finds: [], sel: [], used: [], clock: 100 }, me: { done: false, seen: false, goal: '', start: '', base: null, own: {}, qty: {}, inf: {}, toured: false } };
 let S = structuredClone(DEF); S.game = 'a'; S.games = [{ id: 'a', name: '' }];
 { const o = STORE.load(DEF); if (o) S = { ...S, ...o, set: { ...DEF.set, ...o.set }, calc: { ...DEF.calc, ...o.calc }, prog: { ...DEF.prog, ...o.prog }, tpl: { ...DEF.tpl, ...o.tpl }, tr: { ...DEF.tr, ...o.tr }, map: { ...DEF.map, ...o.map }, me: { ...DEF.me, ...o.me } }; }
-LANG = LANGS[S.set.lang] ? S.set.lang : 'fr'; REALPICS = S.set.pics !== 'draw';
+LANG = LANGS[S.set.lang] ? S.set.lang : 'fr'; REALPICS = wantReal(S.set);
 let P, C, sel = null, fresh = new Set(), undo = [], redo = [], cloud = null, tSave;
 const name = i => i === 'Power' ? tr('Électricité') : i === 'Geyser' ? tr('Geyser') : local2(ITEMS[i][0], META[i][0]);
 const mname = m => local2(MACH[m][1], MACH[m][0]);
@@ -100,7 +100,7 @@ function regear() { const k = gk(); if (k === gearK || !P) return false; const [
 let rev = 0; // change à chaque retouche de l'usine : dit s'il faut recalculer et redessiner
 function save() { rev++; P.t = Date.now(); const ok = local(); if (cloud) { clearTimeout(tSave); tSave = setTimeout(() => cloud(P), 1200); } return ok || !!cloud; }
 // Un autre onglet a changé la sauvegarde : l'usine ouverte est remplacée si la sienne est plus récente, puis l'écran suit.
-let tM; STORE.on({ state: () => ({ S, D: DEF }), cloud: () => cloud, merged: () => { const q = S.plans.find(p => p.id === P?.id); if (q && q !== P) { P = q; wake(); sel = null; undo = []; redo = []; } clearTimeout(tM); tM = setTimeout(() => { if (!S.plans.includes(P)) { if (!S.plans.length) S.plans.push(mkPlan(NEW())); openPlan(S.plans[0]); } REALPICS = S.set.pics !== 'draw'; if (!sheet.hidden && sheet.querySelector('[data-n],[data-act=swapto]')) shut(); theme(); refresh(); }, 30); } }); // une fenêtre sur une machine de l'ancienne version se ferme
+let tM; STORE.on({ state: () => ({ S, D: DEF }), cloud: () => cloud, merged: () => { const q = S.plans.find(p => p.id === P?.id); if (q && q !== P) { P = q; wake(); sel = null; undo = []; redo = []; } clearTimeout(tM); tM = setTimeout(() => { if (!S.plans.includes(P)) { if (!S.plans.length) S.plans.push(mkPlan(NEW())); openPlan(S.plans[0]); } REALPICS = wantReal(S.set); if (!sheet.hidden && sheet.querySelector('[data-n],[data-act=swapto]')) shut(); theme(); refresh(); }, 30); } }); // une fenêtre sur une machine de l'ancienne version se ferme
 const mkPlan = n => ({ id: uid(), gm: S.game, saved: false, ph: S.prog.phase, name: n, nodes: [], links: [], t: Date.now() });
 const NEW = () => tr('Nouvelle usine');
 const pnm = n => ['Nouvelle usine', ...[EN, ES, PT, DE, RU, ZH].map(D => D['Nouvelle usine'])].includes(n) ? NEW() : n; // une usine jamais nommée suit la langue
@@ -201,8 +201,12 @@ function reveal(n) { // garde le bâtiment choisi visible et lisible
 }
 
 // ---- Rendu ----
-const sprite = n => isLogi(n) ? { split: 'Splitter', merge: 'Merger', tee: 'PipeJunction' }[n.k] : n.k === 'r' ? RATE[n.r].m : n.k === 'out' ? 'StorageContainerMk1' : n.k === 'sink' ? 'ResourceSink' : (C.st[n.id]?.ext || extractor(n, kit().mk))?.m || inlet(n.item);
-const byHand = n => n.k === 'src' && NATURE.includes(n.item), HANDSVG = '<svg viewBox="0 0 24 24"><path d="M8 12.500V5.800a1.500 1.500 0 0 1 3 0V11m0-6.500a1.500 1.500 0 0 1 3 0V11m0-4.700a1.500 1.500 0 0 1 3 0V14c0 4-2.300 7-6 7-3 0-4.300-1.400-5.700-4l-2-3.800a1.500 1.500 0 0 1 2.600-1.500L8 14"/></svg>';
+const sprite = n => n.via ? stopOf(n) : isLogi(n) ? { split: 'Splitter', merge: 'Merger', tee: 'PipeJunction' }[n.k] : n.k === 'r' ? RATE[n.r].m : n.k === 'out' ? 'StorageContainerMk1' : n.k === 'sink' ? 'ResourceSink' : (C.st[n.id]?.ext || extractor(n, kit().mk))?.m || inlet(n.item);
+// Une gare dit son sens sur le plan : ce qui y arrive, ou ce qui en part
+const way = n => n.k === 'src' ? _`Arrivage` : _`Envoi`, WAY = { src: 'M12 3v11M7 9.500l5 5 5-5M4 20h16', out: 'M12 15V4M7 8.500l5-5 5 5M4 20h16' }, waySvg = k => `<svg viewBox="0 0 24 24"><path d="${WAY[k]}"/></svg>`;
+// Nom sur la carte du bâtiment : « Quai de fret pour fluides » n'y tient pas, sa pièce dit déjà que c'est un fluide.
+const stopNm = b => { const t = mname(b); return STOPS[b].fl && t.length > 18 ? mname(b === 'FluidTruckStation' ? 'TruckStation' : 'TrainDockingStation') : t; };
+const byHand = n => n.k === 'src' && !n.via && NATURE.includes(n.item), HANDSVG = '<svg viewBox="0 0 24 24"><path d="M8 12.500V5.800a1.500 1.500 0 0 1 3 0V11m0-6.500a1.500 1.500 0 0 1 3 0V11m0-4.700a1.500 1.500 0 0 1 3 0V14c0 4-2.300 7-6 7-3 0-4.300-1.400-5.700-4l-2-3.800a1.500 1.500 0 0 1 2.600-1.500L8 14"/></svg>';
 // Comment le joueur obtient chaque matière
 const HOW = { Leaves: () => _`Cueillez les buissons et les plantes.`, Wood: () => _`Coupez des arbres à la tronçonneuse.`, Mycelia: () => _`Cueillez des champignons, surtout dans les grottes.`, HogParts: () => _`Abattez des hogs, puis ramassez leurs restes.`, SpitterParts: () => _`Abattez des cracheurs, puis ramassez leurs restes.`, StingerParts: () => _`Abattez des dardeurs, puis ramassez leurs restes.`, HatcherParts: () => _`Détruisez des éclosoirs, puis ramassez leurs restes.`, Crystal: () => _`Ramassez des limaces énergétiques. La carte les situe.`, Crystal_mk2: () => _`Ramassez des limaces énergétiques. La carte les situe.`, Crystal_mk3: () => _`Ramassez des limaces énergétiques. La carte les situe.` };
 const color = i => i === 'Water' ? '#5fb4ea' : META[i][3];
@@ -261,12 +265,12 @@ function drawLinks() {
   world.classList.toggle('still', P.links.length > 45); world.classList.toggle('h', !!P.h);
 }
 // Combien de bâtiments derrière une icône : machines, foreuses, broyeurs, conteneurs. 0 : un seul conteneur ou broyeur, rien à dire.
-const built = n => n.k === 'src' && n.item === 'NitrogenGas' ? Math.ceil((C.st[n.id]?.ext || extractor(n, kit().mk)).n - 1e-3) : cnt(n), tally = n => { if (n.sh) return 0; const k = built(n); return k > 1 || n.k === 'r' || n.k === 'src' && C.st[n.id].ext ? k : 0; };
+const built = n => n.via ? C.st[n.id]?.hop?.k || 1 : n.k === 'src' && n.item === 'NitrogenGas' ? Math.ceil((C.st[n.id]?.ext || extractor(n, kit().mk)).n - 1e-3) : cnt(n), tally = n => { if (n.sh) return 0; const k = built(n); return k > 1 || n.k === 'r' || n.k === 'src' && C.st[n.id].ext ? k : 0; };
 // Ce qu'un bâtiment affiche
 function face(n) {
   const s = C.st[n.id], main = mainOut(n), gen = n.k === 'r' && RATE[n.r].gen, miss = Object.keys(s.miss), it = gen ? Object.keys(RATE[n.r].in)[0] : main;
   const rate = gen ? mw(-s.mw) : n.k === 'r' ? nf(s.make[main] || 0) + unit(main) : n.k === 'src' ? nf(n.rate) + unit(n.item) : n.k === 'sink' ? nf(s.points) + _` pts/min` : nf(s.got[n.item] || 0) + unit(n.item);
-  const lab = gen ? mname(RATE[n.r].m) : n.k === 'sink' ? mname('ResourceSink') : n.k === 'out' ? _`Livraison` : name(main);
+  const lab = n.via ? stopNm(stopOf(n)) : gen ? mname(RATE[n.r].m) : n.k === 'sink' ? mname('ResourceSink') : n.k === 'out' ? _`Livraison` : name(main);
   const ct = tally(n);
   return { s, it, rate, lab, ct, miss, left: Object.keys(s.left) };
 }
@@ -274,7 +278,7 @@ function nodeHtml(n) {
   if (isLogi(n)) return MAN.nodeHtml(n);
   const { s, it, rate, lab, ct, miss, left } = face(n);
   const bub = (i, c) => `<button class="bub ${c}" data-bub="${c === 'miss' ? 'in' : 'out'}" data-n="${n.id}" data-i="${i}" aria-label="${c === 'miss' ? _`Il manque` : _`Disponible :`} ${esc(name(i))}">${icon(i)}<b>${c === 'miss' ? '−' + nf(s.miss[i]) : '+' + nf(s.left[i])}</b></button>`;
-  return `<div class="node ${n.k}${P.man && n.rot & 1 ? ' rv' : ''}${sel === n.id ? ' sel' : ''}${miss.length ? ' bad' : ''}${n.done ? ' done' : ''}${fresh.has(n.id) ? ' pop' : ''}" data-node="${n.id}" role="button" tabindex="0" aria-label="${esc(lab)} ${rate}" style="left:${n.x * CELL}px;top:${n.y * CELL}px${fresh.has(n.id) ? `;animation-delay:${Math.min(1400, Math.round((P.h ? n.x * 3 + n.y : n.y * 3 + n.x) * grow))}ms` : ''}"><div class="sp">${mach(sprite(n))}</div><div class="it">${icon(it)}</div>${byHand(n) ? `<div class="ct hnd" title="${_`Dépôt manuel`}">${HANDSVG}<span>${_`À la main`}${ct ? ' ×' + ct : ''}</span></div>` : n.sh ? `<div class="ct hnd shr">${_`Partagée`}</div>` : ct ? `<div class="ct"${ct < 2 ? " data-one" : ""}>×${ct}</div>` : ''}<div class="lb"><span>${esc(lab)}</span><b>${rate.replace(/( ?m³)?\/min$/, '<u>$&</u>')}</b></div>${miss.length && !P.man ? `<div class="bubs up">${miss.map(i => bub(i, 'miss')).join('')}</div>` : ''}${left.length && !P.man ? `<div class="bubs dn">${left.map(i => bub(i, s.block.includes(i) ? 'block' : '')).join('')}</div>` : ''}</div>`;
+  return `<div class="node ${n.k}${P.man && n.rot & 1 ? ' rv' : ''}${sel === n.id ? ' sel' : ''}${miss.length ? ' bad' : ''}${n.done ? ' done' : ''}${fresh.has(n.id) ? ' pop' : ''}" data-node="${n.id}" role="button" tabindex="0" aria-label="${esc(lab)} ${rate}" style="left:${n.x * CELL}px;top:${n.y * CELL}px${fresh.has(n.id) ? `;animation-delay:${Math.min(1400, Math.round((P.h ? n.x * 3 + n.y : n.y * 3 + n.x) * grow))}ms` : ''}"><div class="sp">${mach(sprite(n))}</div><div class="it">${icon(it)}</div>${n.via ? `<div class="ct hnd" title="${way(n)}">${waySvg(n.k)}${ct ? `<span>×${ct}</span>` : P.man && n.rot & 1 ? '' : `<span>${way(n)}</span>`}</div>` : byHand(n) ? `<div class="ct hnd" title="${_`Dépôt manuel`}">${HANDSVG}<span>${_`À la main`}${ct ? ' ×' + ct : ''}</span></div>` : n.sh ? `<div class="ct hnd shr">${_`Partagée`}</div>` : ct ? `<div class="ct"${ct < 2 ? " data-one" : ""}>×${ct}</div>` : ''}<div class="lb"><span>${esc(lab)}</span><b>${rate.replace(/( ?m³)?\/min$/, '<u>$&</u>')}</b></div>${miss.length && !P.man ? `<div class="bubs up">${miss.map(i => bub(i, 'miss')).join('')}</div>` : ''}${left.length && !P.man ? `<div class="bubs dn">${left.map(i => bub(i, s.block.includes(i) ? 'block' : '')).join('')}</div>` : ''}</div>`;
 }
 let grow = 0;
 const burst_ = () => P.nodes.some(n => n.g) && !P.nodes.some(n => cnt(n) > 1); // tout est-il éclaté ?
@@ -364,7 +368,7 @@ function inspect() {
   const lock = `<button class="sw${S.set.lock ? ' on' : ''}" data-act="lock" aria-pressed="${S.set.lock}"><span>${_`Garder les ratios`}<small>${S.set.lock ? _`Toute la chaîne suit quand tu changes un chiffre` : _`Seul ce bâtiment change`}</small></span></button>`;
   const boom = P.man ? MAN.extra(n) : many ? `<div class="bts x2"><button class="bt" data-act="burst1">${_`Regrouper ces ${nf(grp.length)}`}</button><button class="bt" data-act="burst" data-v="0">${_`Tout regrouper`}</button></div>` : num > 1 ? `<div class="bts x2"><button class="bt" data-act="burst1">${_`Éclater ces ${nf(num)}`}</button><button class="bt" data-act="burst" data-v="1">${_`Tout éclater`}</button></div>` : '';
   const feed = Object.keys(s.miss).length ? `<button class="cta" data-act="feed">${_`Construire tout ce qu’il lui faut`}</button>` : '';
-  const head = (p, k, t, d) => `<div class="hd"><button class="pic" data-act="pic" data-i="${k}" aria-label="${_`Changer l’image`}">${p}</button><div><h2>${t}</h2><p>${d}</p></div><button class="x" data-act="desel" aria-label="${_`Fermer`}">${X}</button></div>`;
+  const head = (p, k, t, d) => `<div class="hd">${artFixed() ? `<span class="pic">${p}</span>` : `<button class="pic" data-act="pic" data-i="${k}" aria-label="${_`Changer l’image`}">${p}</button>`}<div><h2>${t}</h2><p>${d}</p></div><button class="x" data-act="desel" aria-label="${_`Fermer`}">${X}</button></div>`;
   let h, more = '';
   if (r) {
     const alts = recipesFor(main).length;
@@ -376,16 +380,17 @@ function inspect() {
     if (alts > 1 && !r.gen) more = `<button class="bt" data-act="swap">${_`Autre recette (${alts - 1})`}</button>`;
   } else {
     const e = s.ext, hb = byHand(n), t = { src: e ? mname(e.m) : hb ? _`Dépôt manuel dans un conteneur` : fluid(n.item) ? _`Entrée par tuyau` : _`Conteneur d’entrée`, out: _`Livraison`, sink: mname('ResourceSink') }[n.k];
-    h = head(icon(n.item), n.item, esc(name(n.item)), `${esc(t)}${e ? ` · ${mw(s.mw)}` : ''}${n.k === 'sink' ? ` · ${_`${nf(sum(m => C.st[m.id].points))} points/min`}` : ''}`);
+    const stop = n.via && stopOf(n); h = stop ? head(mach(stop), 'm:' + stop, esc(mname(stop)), `${n.k === 'src' ? _`Arrive ici : ${esc(name(n.item))}` : _`Part d’ici : ${esc(name(n.item))}`}<br>${_`Consomme ${mw(s.mw)}`}`) : head(icon(n.item), n.item, esc(name(n.item)), `${esc(t)}${e ? ` · ${mw(s.mw)}` : ''}${n.k === 'sink' ? ` · ${_`${nf(sum(m => C.st[m.id].points))} points/min`}` : ''}`);
     if (n.k !== 'sink') h += `<div class="ctl"><label for="f-q">${n.k === 'src' ? _`Débit` : _`Objectif`}${unit(n.item)}${stepper('f-q', n.rate ? plain(sum(m => m.rate)) : '', _`Débit`)}</label><label>${n.k === 'src' ? _`Disponible` : _`Reçu`}<span class="st ro">${nf(n.k === 'src' ? s.left[n.item] || 0 : sum(m => C.st[m.id].got[n.item] || 0))}</span></label></div>`;
+    if (n.via) h += App.hopBox(n, s.hop);
     if (e && n.item !== 'Water' && !n.sh) h += `<div class="fld" style="margin-top:10px">${_`Pureté du nœud`} ${inf('pur')}${seg('pur', [['imp', _`Impur`], ['norm', _`Normal`], ['pur', _`Pur`]], n.pur || 'norm')}</div>`;
     if (e && !n.sh) h += `<p class="nt">${_`${bats(e.n)} × ${esc(mname(e.m))} à ${nf(e.n / bats(e.n) * 100)} %, soit ${nf(e.per)}${unit(n.item)} chacun au maximum.`}</p>`;
     if (e) h += App.digs.note(n);
     if (hb) { const q = sum(m => m.rate); h += `<div class="hbx">${HANDSVG}<div><b>${_`Vous déposez cette matière vous-même.`}</b><p>${HOW[n.item]()}</p><p>${_`Quantité : ${nf(q * 60)} par heure de jeu. Un conteneur plein dure ${nf(24 * ITEMS[n.item][4] / q / 60, 1)} h.`}</p></div></div>`; }
-    if (n.k !== 'sink' && n.item !== 'Water' && !hb) more = `<button class="bt" data-act="haul" data-i="${n.item}" data-q="${n.k === 'src' ? n.rate : n.rate || s.got[n.item] || 0}">${_`Calculer le transport`}</button>`;
+    if (n.k !== 'sink' && (n.item !== 'Water' || n.via) && !hb) more = `<button class="bt" data-act="haul" data-i="${n.item}" data-q="${n.k === 'src' ? n.rate : n.rate || s.got[n.item] || 0}"${n.via ? ` data-rt="${n.rt}"` : ''}>${_`Calculer le transport`}</button>`;
   }
   if (el.dataset.n !== n.id) el.scrollTop = 0; el.dataset.n = n.id;
-  el.innerHTML = h.replace('<div class="ctl">', feed + '<div class="ctl">') + why + (n.k === 'sink' ? '' : lock) + boom + `<a class="wk" target="_blank" rel="noopener" href="${WIKI.url(ITEMS[r ? main : n.item]?.[0] || MACH[r.m][0])}">${_`Voir sur le wiki`} ↗</a>` + App.codex.link(r ? 'm:' + r.m : n.item) + `<div class="bts">${more}<button class="bt${n.done ? ' on' : ''}" data-act="done">${n.done ? _`Construit` : _`Marquer construit`}</button><button class="bt" data-act="dup">${_`Dupliquer`}</button><button class="bt del" data-act="del">${_`Démolir`}</button></div>`; if (P.man) MAN.relier(el, n);
+  el.innerHTML = h.replace('<div class="ctl">', feed + '<div class="ctl">') + why + (n.k === 'sink' ? '' : lock) + boom + `<a class="wk" target="_blank" rel="noopener" href="${WIKI.url(n.via ? MACH[stopOf(n)][1] : ITEMS[r ? main : n.item]?.[0] || MACH[r.m][0])}">${_`Voir sur le wiki`} ↗</a>` + App.codex.link(r ? 'm:' + r.m : n.via ? 'm:' + stopOf(n) : n.item) + `<div class="bts">${more}<button class="bt${n.done ? ' on' : ''}" data-act="done">${n.done ? _`Construit` : _`Marquer construit`}</button><button class="bt" data-act="dup">${_`Dupliquer`}</button><button class="bt del" data-act="del">${_`Démolir`}</button></div>`; if (P.man) MAN.relier(el, n);
 }
 function setField(id, v) {
   if (!C.N[sel] || !(v > 0)) return render();
@@ -393,6 +398,7 @@ function setField(id, v) {
     const n = C.N[sel];
     const was = n.k === 'r' ? amount(n) : n.rate;
     if (id === 'f-n') { n.n = Math.max(1, Math.round(v)); }
+    if (id === 'f-rt') { n.rt = Math.min(600, Math.max(.1, v)); return; }
     if (id === 'f-c') n.c = Math.min(250, Math.max(1, v));
     if (id === 'f-q') { if (n.k !== 'r') n.rate = v; else { const r = RATE[n.r]; setAmount(n, v / (r.gen ? r.out.Power : r.netOut[mainOut(n)])); } }
     const now = n.k === 'r' ? amount(n) : n.rate;
@@ -421,8 +427,12 @@ function pick(title, list, cb) {
 }
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, ' ').trim();
 const found = (list, q) => { q = norm(q); return list.filter(i => !q || norm(i === 'Power' ? 'electricite power energie energy mw' : META[i][0] + ' ' + ITEMS[i][0] + ' ' + name(i)).includes(q)); };
-const LOG = () => [['split', mname('Splitter')], ['merge', mname('Merger')], ['tee', mname('PipeJunction')], ['out', _`Conteneur`], ['sink', mname('ResourceSink')]];
-const tile = (t, id) => t === 'l' ? `<button class="tile" data-t="l" data-id="${id}"><i>${mach({ split: 'Splitter', merge: 'Merger', tee: 'PipeJunction', out: 'StorageContainerMk1', sink: 'ResourceSink' }[id])}</i><span>${esc(LOG().find(l => l[0] === id)[1])}</span></button>` : t === 'r' ? `<button class="tile${lkc('r:' + id)}" data-t="r" data-id="${id}"${lka('r:' + id)}><i>${mach(RATE[id].m)}<u>${icon(Object.keys(RATE[id].in)[0])}</u></i><span>${esc(name(Object.keys(RATE[id].in)[0]))}</span></button>` : `<button class="tile${lkc('i:' + id)}" data-t="i" data-id="${id}"${lka('i:' + id)}><i>${icon(id)}</i><span>${esc(name(id))}</span></button>`;
+// Logistique : [clé, nom, bâtiment, ce qui le débloque]. Les gares viennent à la suite.
+const LOGB = { split: 'Splitter', merge: 'Merger', tee: 'PipeJunction', out: 'StorageContainerMk1', sink: 'ResourceSink' }, LOG = () => [...Object.entries(LOGB).map(([k, b]) => [k, k === 'out' ? _`Conteneur` : mname(b), b, '']), ...Object.entries(STOPS).map(([b, s]) => [b, mname(b), b, s.ref])];
+const lref = (t, id) => t === 'l' ? STOPS[id]?.ref : t + ':' + id, lkOf = r => r ? lkc(r) : '', laOf = r => r ? lka(r) : '';
+// Une gare se cherche aussi par son véhicule.
+const foundL = q => { q = norm(q); return LOG().filter(([k, n, b]) => norm([n, ...MACH[b], ...(STOPS[k]?.v || []).flatMap(v => [v, ...{ train: [_`Train`], truck: ['camion', _`Camion`], tractor: ['tracteur', _`Tracteur`], drone: [_`Drone`] }[v]])].join(' ')).includes(q)); };
+const tile = (t, id) => t === 'l' ? `<button class="tile${lkOf(lref(t, id))}" data-t="l" data-id="${id}"${laOf(lref(t, id))}><i>${mach(LOGB[id] || id)}${STOPS[id]?.fl ? `<u>${icon('Water')}</u>` : ''}</i><span>${esc(LOG().find(l => l[0] === id)[1])}</span></button>` : t === 'r' ? `<button class="tile${lkc('r:' + id)}" data-t="r" data-id="${id}"${lka('r:' + id)}><i>${mach(RATE[id].m)}<u>${icon(Object.keys(RATE[id].in)[0])}</u></i><span>${esc(name(Object.keys(RATE[id].in)[0]))}</span></button>` : `<button class="tile${lkc('i:' + id)}" data-t="i" data-id="${id}"${lka('i:' + id)}><i>${icon(id)}</i><span>${esc(name(id))}</span></button>`;
 const craft = Object.keys(META).filter(i => Object.values(RATE).some(r => !r.gen && !oreSwap(r) && i in r.netOut) && !(i in RAW));
 const inputs = Object.keys(META).filter(i => i !== 'PortableMiner');
 
@@ -449,8 +459,8 @@ App.refit = () => { const c = S.calc; if (c.mode !== 'max' || c.gen === 'mix') r
 App.mapTot = () => S.prog.limit ? Object.fromEntries(Object.entries(App.world()).filter(([i]) => i !== 'Water').map(([i, e]) => [i, e.max])) : App.worldMax();
 // Ce que prennent déjà les usines enregistrées de la partie ouverte, même celles qui restent à bâtir. Calculé une seule fois tant qu'elles ne changent pas.
 let othK = '', othV = null; const others = () => {
-  const L = S.plans.filter(p => p.saved && p.nodes.length), k = S.set.mk + '|' + S.set.belt + '|' + L.map(p => p.id + ':' + p.nodes.reduce((t, n) => t + (n.n || 1) * (n.c || 100) + (n.rate || 0), p.nodes.length)).join(); if (k === othK && othV) return othV;
-  const raw = {}; let n = 0; for (const p of L) { const t = compute(p, S.set).tot.raw; let any = false; for (const i in t) if (i !== 'Water' && t[i] > 1e-6) { raw[i] = (raw[i] || 0) + t[i]; any = true; } if (any) n++; } othK = k; return othV = { raw, n };
+  const L = S.plans.filter(p => p.saved && p.nodes.length), k = S.set.mk + '|' + S.set.belt + '|' + L.map(p => p.id + ':' + p.nodes.reduce((t, n) => t + (n.n || 1) * (n.c || 100) + (n.rate || 0) + (n.via ? .5 : 0), p.nodes.length)).join(); if (k === othK && othV) return othV;
+  const raw = {}; let n = 0; for (const p of L) { const t = mined(compute(p, S.set).tot); let any = false; for (const i in t) if (i !== 'Water' && t[i] > 1e-6) { raw[i] = (raw[i] || 0) + t[i]; any = true; } if (any) n++; } othK = k; return othV = { raw, n };
 };
 const leftMap = () => { const w = App.mapTot(), u = others().raw; return Object.fromEntries(Object.entries(w).map(([i, v]) => [i, Math.max(0, v - (u[i] || 0))])); };
 // La ressource la plus sollicitée, par rapport à ce qui reste : au-dessus de 1, la carte ne suffit pas
@@ -613,7 +623,7 @@ function useSheet(id, i) {
 // Appui long sur un bâtiment : les actions courantes, écrites en toutes lettres.
 function nodeMenu(id) {
   const n = C.N[id], k = n.g ? P.nodes.filter(m => m.g === n.g).length : cnt(n), r = (a, p, t, d) => `<button class="li" data-act="nm" data-v="${a}" data-n="${id}"><span class="pic">${p}</span><div><b>${t}</b><small>${d}</small></div></button>`, G = d => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#33363c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/></svg>`;
-  open(n.k === 'r' ? `${mname(RATE[n.r].m)} · ${rname(n.r)}` : name(n.item), (n.g && k > 1 ? r('burst1', G('M7 7h10v10H7zM3 3l3 3M21 3l-3 3M3 21l3-3M21 21l-3-3'), _`Regrouper`, _`Remplace les ${k} machines par une seule icône ×${k}`) : k > 1 ? r('burst1', G('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'), _`Éclater`, _`Dessine les ${k} machines une par une, avec leurs branchements`) : '') + r('sel', G('M4 7h9M19 7h1M4 17h2M12 17h8M16 4v6M9 14v6'), _`Régler`, _`Nombre, cadence, recette, entrées et sorties`) + r('done', G('M5 12.500l5 5L19 7'), n.done ? _`Pas encore construit` : _`Marquer construit`, _`Garde le fil de ce que tu as bâti dans le jeu`) + r('dup', G('M8 8h12v12H8zM4 16V4h12'), _`Dupliquer`, _`Pose une copie juste à côté`) + r('del', G('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'), _`Démolir`, _`L’enlève du plan. Tu peux annuler.`));
+  open(n.k === 'r' ? `${mname(RATE[n.r].m)} · ${rname(n.r)}` : (n.via ? mname(stopOf(n)) + ' · ' : '') + name(n.item), (n.g && k > 1 ? r('burst1', G('M7 7h10v10H7zM3 3l3 3M21 3l-3 3M3 21l3-3M21 21l-3-3'), _`Regrouper`, _`Remplace les ${k} machines par une seule icône ×${k}`) : k > 1 ? r('burst1', G('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'), _`Éclater`, _`Dessine les ${k} machines une par une, avec leurs branchements`) : '') + r('sel', G('M4 7h9M19 7h1M4 17h2M12 17h8M16 4v6M9 14v6'), _`Régler`, _`Nombre, cadence, recette, entrées et sorties`) + r('done', G('M5 12.500l5 5L19 7'), n.done ? _`Pas encore construit` : _`Marquer construit`, _`Garde le fil de ce que tu as bâti dans le jeu`) + r('dup', G('M8 8h12v12H8zM4 16V4h12'), _`Dupliquer`, _`Pose une copie juste à côté`) + r('del', G('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'), _`Démolir`, _`L’enlève du plan. Tu peux annuler.`));
 }
 const hook = (a, b, i, n) => { if (P.man) { if (isLogi(P.nodes.find(m => m.id === n)) === false) P.nodes.find(m => m.id === n).rot = P.h ? 0 : 1; MAN.join(a, b, i); } else { P.links.push({ id: uid(), a, b, i }); autolink(P, new Set([n])); } };
 function addNear(id, n, d) { const b = C.N[id], [x, y] = P.h ? nearestFree(P, b.x + d * 1.2, b.y) : nearestFree(P, b.x, b.y + d); n.x = x; n.y = y; P.nodes.push(n); fresh.add(n.id); return n; }
@@ -624,7 +634,7 @@ function buildQ() {
 }
 const extend = only => { for (const q of buildQ()) { const r = complete(P, only, q); if (r.ok) return r; } return { ok: false }; };
 // Un bâtiment et son nombre, ou rien pour une livraison vide
-const whatOf = n => { if (n.sh) return null; const m = isLogi(n) ? MAN.kind(n) : n.k === 'r' ? RATE[n.r].m : n.k === 'sink' ? 'ResourceSink' : n.k === 'out' ? 'StorageContainerMk1' : C.st[n.id].ext?.m || (fluid(n.item) ? null : inlet(n.item)); return m && [m, isLogi(n) ? 1 : built(n)]; };
+const whatOf = n => { if (n.sh) return null; const m = n.via ? stopOf(n) : isLogi(n) ? MAN.kind(n) : n.k === 'r' ? RATE[n.r].m : n.k === 'sink' ? 'ResourceSink' : n.k === 'out' ? 'StorageContainerMk1' : C.st[n.id].ext?.m || (fluid(n.item) ? null : inlet(n.item)); return m && [m, isLogi(n) ? 1 : built(n)]; };
 const bill = () => { const ms = {}; let n = 0; const lines = P.man ? P.links.reduce((s, l) => s + (l.par || 1), 0) : kitUse(P, null, S.set).lines; for (const x of P.nodes) { const w = whatOf(x); if (!w) continue; ms[w[0]] = (ms[w[0]] || 0) + w[1]; if (!isLogi(x)) n += w[1]; } return { ms, n, lines, t: C.tot, bad: C.issues.length }; };
 // Essai : f transforme l'usine, le résultat est noté, puis tout revient en place. Rien n'est enregistré ni dessiné.
 function trial(f) {
@@ -646,14 +656,18 @@ function finish(only) { propose(() => { if (P.man) return MAN.complete(only); if
 
 // Liste de construction
 function report() {
-  const ms = {}, cost = {}, R = P.nodes.filter(n => !isLogi(n) && (n.k !== 'out' || n.rate || C.st[n.id].got[n.item] > .01)), what = whatOf;
+  const ms = {}, cost = {}, R = P.nodes.filter(n => !isLogi(n) && (n.k !== 'out' || n.via || n.rate || C.st[n.id].got[n.item] > .01)), what = whatOf;
   const lg = Object.entries(P.nodes.filter(isLogi).reduce((o, n) => { const k = MAN.kind(n); o[k] = (o[k] || 0) + 1; return o; }, {})); let all = 0, ok = 0;
   for (const n of R) { const c = what(n); if (!c) continue; (ms[c[0]] ||= [0, 0])[0] += c[1]; all += c[1]; if (n.done) { ok += c[1]; ms[c[0]][1] += c[1]; } else for (const [i, q] of Object.entries(COSTS[c[0]] || {})) cost[i] = (cost[i] || 0) + q * c[1]; }
   if (P.nodes.some(n => C.st[n.id].ext?.base && !n.done)) for (const [i, q] of Object.entries(COSTS.FrackingSmasher)) cost[i] = (cost[i] || 0) + q;
+  // Gares : la gare ferroviaire commune, et les véhicules, comptés au départ seulement pour ne pas les bâtir deux fois
+  const more = (b, k, ok_) => { if (!ok_) for (const [i, q] of Object.entries(COSTS[b])) cost[i] = (cost[i] || 0) + q * k; }, V = {}; if (C.tot.halt) { const ok_ = P.nodes.some(n => n.via === 'train' && n.done); ms[HALT] = [1, +ok_]; all++; if (ok_) ok++; more(HALT, 1, ok_); }
+  for (const n of R) if (n.via && n.k === 'out') for (const [b, k] of C.st[n.id].hop.veh) { V[b] = (V[b] || 0) + k; more(b, k, n.done); }
   const T = C.tot, d = T.gen - T.use, mini = o => `<div class="mini">${Object.entries(o).sort((a, b) => b[1] - a[1]).map(([i, q]) => `<span>${icon(i)}<span><b>${nf(q)}</b> ${esc(name(i))}</span></span>`).join('')}</div>`;
   open(_`Liste de construction`, !R.length ? `<p>${_`Rien à construire pour l’instant. Pose un bâtiment ou pars d’un modèle.`}</p>` : `<div class="bar"><i style="width:${all ? ok / all * 100 : 0}%"></i></div><p style="margin:6px 0 0">${_`${ok} bâtiments construits sur ${all}. Coche-les depuis leur fiche au fil du jeu.`}</p>
   <h3>${_`Électricité`}</h3><p>${_`${mw(T.use)} consommés`}${T.gen ? `, ${_`${mw(T.gen)} produits`} : <b>${d >= 0 ? _`${mw(d)} en trop` : _`${mw(-d)} manquants`}</b>` : ''}</p>
   <h3>${_`Bâtiments`}</h3><div class="mini">${Object.entries(ms).sort((a, b) => b[1][0] - a[1][0]).map(([m, [k, d]]) => `<span>${mach(m)}<span><b>×${k}</b> ${esc(mname(m))}${d ? `<small>${_`${d} déjà construits`}</small>` : ''}</span></span>`).join('')}</div>
+  ${Object.keys(V).length ? `<h3>${_`Véhicules`}</h3><div class="mini">${Object.entries(V).map(([m, k]) => `<span>${mach(m)}<span><b>×${nf(k)}</b> ${esc(mname(m))}</span></span>`).join('')}</div>` : ''}
   ${lg.length ? `<h3>${_`Logistique`}</h3><div class="mini">${lg.map(([m, k]) => `<span>${MAN.icon(m)}<span><b>×${k}</b> ${esc(mname(m))}</span></span>`).join('')}</div>` : ''}
   ${Object.keys(cost).length ? `<h3>${_`Matériaux à apporter`}</h3><p>${_`Pour les bâtiments restants, sans convoyeurs ni tuyaux.`}</p>${mini(cost)}` : ''}
   ${Object.keys(T.raw).length ? `<h3>${_`Arrivées par minute`}</h3>${mini(T.raw)}` : ''}${Object.keys(T.make).length ? `<h3>${_`Livré par minute`}</h3>${mini(T.make)}` : ''}`);
@@ -670,7 +684,7 @@ function plans() {
 const enc = p => btoa(unescape(encodeURIComponent(JSON.stringify({ n: (p = lite(p)).name, d: p.nodes, l: p.man ? p.links.map(({ id, i, fl, rev, fluid, ...l }) => l) : p.links, h: !!p.h, x: !!p.x, eq: !!p.eq, man: !!p.man })))), dec = s => JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
 const clean = o => { // un code vient d'ailleurs : on ne garde que ce qu'on connaît
   const f = v => Math.max(-9999, Math.min(1e7, +v || 0)), sid = v => String(v).replace(/[^\w-]/g, '').slice(0, 20).replace(/^(?=__|(constructor|toString|valueOf|hasOwnProperty|isPrototypeOf|propertyIsEnumerable|toLocaleString)$)/, 'x'), p = mkPlan(String(o.n || _`Usine reçue`).slice(0, 60)); p.h = !!o.h; p.x = !!o.x; p.eq = !!o.eq; p.man = !!o.man; const pt = (v, re) => re.test(String(v)) ? { v: String(v) } : null, PRT = /^([io]:\w{1,60}|s[0-3])$/, its = a => Array.isArray(a) ? a.filter(i => Object.hasOwn(ITEMS, i)).slice(0, 8) : undefined;
-  p.nodes = o.d.filter(n => n.k === 'r' ? Object.hasOwn(RATE, n.r) : ['src', 'out', 'sink'].includes(n.k) ? Object.hasOwn(ITEMS, n.item) : p.man && ['split', 'merge', 'tee'].includes(n.k)).map(n => ({ id: sid(n.id), k: n.k, x: p.man ? r2(f(n.x)) : Math.round(f(n.x)), y: p.man ? r2(f(n.y)) : Math.round(f(n.y)), ...(p.man ? { rot: Math.round(f(n.rot)) & 3, ...(its(n.pi) ? { pi: its(n.pi) } : {}), ...(its(n.po) ? { po: its(n.po) } : {}), ...(/^s[0-3]$/.test(n.ov) ? { ov: n.ov } : {}) } : {}), done: !!n.done, ...(n.g ? { g: sid(n.g) } : {}), ...(n.x1 ? { x1: true } : {}), ...(n.x0 ? { x0: true } : {}), ...(!p.man && Array.isArray(n.ps) ? { ps: n.ps.slice(0, 2e4).map(q => [f(q?.[0]), f(q?.[1]), !!q?.[2]]) } : {}), ...(!p.man && Array.isArray(n.mv) ? { mv: [f(n.mv[0]), f(n.mv[1])] } : {}), ...(n.fr ? { fr: 1 } : {}), ...(p.man && n.n > 1 && isEnd(n) ? { n: Math.min(9999, Math.round(f(n.n))) } : {}), ...(!p.man && n.ex > 0 ? { ex: f(n.ex), bs: f(n.bs) } : {}), ...(n.k === 'r' ? { r: n.r, n: Math.max(1, Math.round(f(n.n))), c: Math.max(1e-4, Math.min(250, f(n.c))) } : ['split', 'merge', 'tee'].includes(n.k) ? {} : { item: n.item, rate: Math.max(0, f(n.rate)), pur: n.pur in PURITY ? n.pur : 'norm', ...(n.k === 'sink' && n.main ? { main: true } : {}) }) }));
+  p.nodes = o.d.filter(n => n.k === 'r' ? Object.hasOwn(RATE, n.r) : ['src', 'out', 'sink'].includes(n.k) ? Object.hasOwn(ITEMS, n.item) : p.man && ['split', 'merge', 'tee'].includes(n.k)).map(n => ({ id: sid(n.id), k: n.k, x: p.man ? r2(f(n.x)) : Math.round(f(n.x)), y: p.man ? r2(f(n.y)) : Math.round(f(n.y)), ...(p.man ? { rot: Math.round(f(n.rot)) & 3, ...(its(n.pi) ? { pi: its(n.pi) } : {}), ...(its(n.po) ? { po: its(n.po) } : {}), ...(/^s[0-3]$/.test(n.ov) ? { ov: n.ov } : {}) } : {}), done: !!n.done, ...(n.g ? { g: sid(n.g) } : {}), ...(n.x1 ? { x1: true } : {}), ...(n.x0 ? { x0: true } : {}), ...(!p.man && Array.isArray(n.ps) ? { ps: n.ps.slice(0, 2e4).map(q => [f(q?.[0]), f(q?.[1]), !!q?.[2]]) } : {}), ...(!p.man && Array.isArray(n.mv) ? { mv: [f(n.mv[0]), f(n.mv[1])] } : {}), ...(n.fr ? { fr: 1 } : {}), ...(p.man && n.n > 1 && isEnd(n) ? { n: Math.min(9999, Math.round(f(n.n))) } : {}), ...(!p.man && n.ex > 0 ? { ex: f(n.ex), bs: f(n.bs) } : {}), ...(n.k === 'r' ? { r: n.r, n: Math.max(1, Math.round(f(n.n))), c: Math.max(1e-4, Math.min(250, f(n.c))) } : ['split', 'merge', 'tee'].includes(n.k) ? {} : { item: n.item, rate: Math.max(0, f(n.rate)), pur: n.pur in PURITY ? n.pur : 'norm', ...(n.k === 'sink' && n.main ? { main: true } : {}), ...(n.via ? fixVia({ k: n.k, item: n.item, via: String(n.via), rt: f(n.rt) }) : {}) }) }));
   if (p.man) { p.links = o.l.filter(l => Array.isArray(l.pts) && l.pts.length > 1).map(l => ({ id: uid(), a: l.a ? sid(l.a) : null, b: l.b ? sid(l.b) : null, ...(l.a && pt(l.ap, PRT) ? { ap: l.ap } : {}), ...(l.b && pt(l.bp, PRT) ? { bp: l.bp } : {}), pts: l.pts.slice(0, 200).map(q => [r2(f(q?.[0])), r2(f(q?.[1]))]), ...(l.mk >= 0 && l.mk < 6 ? { mk: Math.round(l.mk) } : {}), ...(l.par > 1 ? { par: Math.min(99, Math.round(l.par)) } : {}) })); for (const l of p.links) for (const s of ['a', 'b']) if (l[s]) { const n = p.nodes.find(n => n.id === l[s]); if (!n || !portOf(n, l[s + 'p'])) { l[s] = null; delete l[s + 'p']; } } return p; }
   p.links = o.l.filter(l => Object.hasOwn(ITEMS, l.i)).map(l => ({ id: uid(), a: sid(l.a), b: sid(l.b), i: l.i, ...(l.q > 0 ? { q: f(l.q) } : {}) })); return p; };
 // Une base par partie : on choisit où va l'usine, ou on en crée une nouvelle.
@@ -709,7 +723,7 @@ let minText = () => { minText = () => {}; const go = L => { for (const r of L) {
 { const d = document.createElement('div'), G = Element.prototype.getBoundingClientRect; d.style.cssText = 'position:absolute;zoom:2;width:10px;height:1px'; document.body.append(d); const old = d.getBoundingClientRect().width < 15; d.remove();
   if (old) Element.prototype.getBoundingClientRect = function () { const r = G.call(this); if (Z === 1 || this.closest('#field,#mc,#m3,#vils,#ghost') || this.closest('#tour') && !this.closest('.say')) return r; return new DOMRect(r.x * Z, r.y * Z, r.width * Z, r.height * Z); }; }
 // ---- Tout est-il à jour ? La version de l'app, les recettes connues, les recettes nouvelles. Trois lignes qui se cochent : ça se voit même sans animation. ----
-const BUILD = 90, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
+const BUILD = 91, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
 let ck = { n: 3, last: null, fail: false }; // n : lignes déjà vérifiées ; last : numéro de la version en ligne (0 : inconnu)
 const newest = async () => { if (!HOSTED) return 0; try { const r = await fetch('sw.js', { cache: 'no-store', signal: AbortSignal.timeout?.(1e4) }), m = r.ok && /atelier-(\d+)/.exec(await r.text()); return m ? +m[1] : 0; } catch { return 0; } };
 function wikiBox() {
@@ -739,7 +753,7 @@ ${matchMedia('(hover:hover)').matches ? `<h3>${_`Son au survol de la souris`}</h
   ${STORE.asides().length ? `<button class="li go" data-act="st-copy"><div><b>${_`Données gardées de côté (${STORE.asides().length})`}</b><small>${_`Sauvegardes illisibles, conservées telles quelles. Toucher pour les copier`}</small></div></button>` : ''}
   ${App.backupUI()}<h3>${_`Aide`}</h3><div class="bts" style="margin:0 0 8px"><button class="bt" data-act="h-visit">${_`Tutoriel`}</button><button class="bt" data-act="h-again">${_`Refaire les questions de départ`}</button></div><button class="sw${s.tips ? ' on' : ''}" data-act="s-tips"><span>${_`Afficher les conseils`}<small>${_`Une ligne en haut du terrain te dit quoi faire ensuite`}</small></span></button>
   <h3>${_`Mises à jour`}</h3><div id="wk">${wikiBox()}</div>
-  <h3>${_`Images`}</h3>${typeof GAMEPICS === 'undefined' ? '' : opts('s-pics', [['game', _`Images du jeu`, _`Les vraies icônes de Satisfactory`], ['draw', _`Dessins`, _`Des icônes simplifiées, faites pour cet outil`]], REALPICS ? 'game' : 'draw')}<p>${_`Choisis des images sur ton appareil. Chacune est reconnue par son nom de fichier, en français ou en anglais (Iron_Plate.png, Refinery.png). Elles restent sur cet appareil.`}</p><label class="bt pk2">${np ? _`Importer des images (${np} en place)` : _`Importer des images`}<input type="file" id="pics" accept="image/*" multiple hidden></label>${np ? `<button class="bt del" data-act="pics-rm" style="width:100%;margin-top:8px">${_`Revenir aux dessins`}</button>` : ''}
+  ${artFixed() ? '' : `<h3>${_`Images`}</h3>${typeof GAMEPICS === 'undefined' ? '' : opts('s-pics', [['game', _`Images du jeu`, _`Les vraies icônes de Satisfactory`], ['draw', _`Dessins`, _`Des icônes simplifiées, faites pour cet outil`]], REALPICS ? 'game' : 'draw')}<p>${_`Choisis des images sur ton appareil. Chacune est reconnue par son nom de fichier, en français ou en anglais (Iron_Plate.png, Refinery.png). Elles restent sur cet appareil.`}</p><label class="bt pk2">${np ? _`Importer des images (${np} en place)` : _`Importer des images`}<input type="file" id="pics" accept="image/*" multiple hidden></label>${np ? `<button class="bt del" data-act="pics-rm" style="width:100%;margin-top:8px">${_`Revenir aux dessins`}</button>` : ''}`}
   <div class="bdf">${BRAND()}</div><p style="margin-top:10px;font-size:14px">${typeof GAMEPICS === 'undefined' ? '' : _`Images des pièces et des bâtiments : © Coffee Stain Studios, tirées du wiki.` + ' ' + _`Carte officielle et photos des biomes : © Coffee Stain Studios.` + ' '}${_`Recettes vérifiées avec satisfactory.wiki.gg (contenu CC BY-NC-SA). Projet de fan, sans lien avec Coffee Stain Studios. Satisfactory et ses marques leur appartiennent. Positions des ressources : satisfactory_node_heatmap et satisfactory-logistics (licence MIT).`} ${_`Gisements, créatures et dangers : SatisfactoryMapRenderer et des sauvegardes publiques.`}</p>`, '', 'settings');
 }
 const gear = () => `<div class="gear"><div class="fld">${_`Meilleur convoyeur`} ${inf('gear')}${seg('s-belt', BELTS.map((b, i) => [i, `Mk.${i + 1}<br><small>${b}</small>`]), S.set.belt, v => 'b:ConveyorBeltMk' + (v + 1))}</div><div class="fld">${_`Meilleur tuyau`}${seg('s-pipe', PIPES.map((b, i) => [i, `Mk.${i + 1}<br><small>${b} m³</small>`]), S.set.pipe, v => v ? 'b:PipelineMK2' : 'b:Pipeline')}</div><div class="fld">${_`Foreuse`}${seg('s-mk', [1, 2, 3].map(v => [v, `Mk.${v}<br><small>${30 * 2 ** v}</small>`]), S.set.mk, v => 'b:MinerMk' + v)}</div></div>${App.gearNote()}`;
@@ -774,19 +788,33 @@ function dock() {
   $('#catm').insertAdjacentHTML('afterbegin', `<button data-act="find">${_`Chercher une pièce`}</button>`);
   $('#catn').textContent = L.find(c => c[0] === cat)[1]; const shut = slimL() ? !drawer : S.set.fold; document.body.classList.toggle('folded', shut); $('#fold span').textContent = shut ? slimL() ? _`Pièces` : _`Afficher les pièces` : _`Masquer`;
   const list = dq ? found(inputs, dq) : inputs.filter(i => META[i][1] === cat);
-  $('#tray').innerHTML = cat === 'logi' && !dq ? LOG().map(l => tile('l', l[0])).join('') : cat === 'energie' && !dq ? lit(Object.values(RATE).filter(r => r.gen), r => 'r:' + r.id).map(r => tile('r', r.id)).join('') : lit(list, i => 'i:' + i).map(i => tile('i', i)).join('') || `<p>${_`Aucune pièce de ce nom.`}</p>`;
+  $('#tray').innerHTML = cat === 'logi' && !dq ? LOG().map(l => tile('l', l[0])).join('') : cat === 'energie' && !dq ? lit(Object.values(RATE).filter(r => r.gen), r => 'r:' + r.id).map(r => tile('r', r.id)).join('') : (dq ? foundL(dq).map(l => tile('l', l[0])).join('') : '') + lit(list, i => 'i:' + i).map(i => tile('i', i)).join('') || `<p>${_`Aucune pièce de ce nom.`}</p>`;
 }
 // Téléphone couché : les pièces s'ouvrent par-dessus le terrain et se referment dès que l'une est prise.
 App.drawer = on => { if (!slimL() || drawer === !!on) return; drawer = !!on; dock(); };
 $('#q-dock').oninput = e => { dq = e.target.value.trim(); dock(); };
 function drop(t, id, x, y) {
-  if (isShut(t + ':' + id)) return toast(lockMsg(t + ':' + id));
+  const ref = lref(t, id); if (ref && isShut(ref)) return toast(lockMsg(ref)); if (t === 'l' && STOPS[id]) return App.askStop(id, o => putStop(o, x, y));
   if (t === 'l') { if (!P.man) { S.set.man = true; act(MAN.convert); toast(_`Mode manuel : chaque convoyeur est à vous.`); } if (id === 'out' || id === 'sink') return pick(id === 'out' ? _`Que livre ce conteneur ?` : _`Que recevra le broyeur ?`, inputs.filter(i => i !== 'Power' && !(id === 'sink' && (fluid(i) || !ITEMS[i][2]))), i => { shut(); const n = { id: uid(), k: id, item: i, rate: 0, x, y, rot: P.h ? 0 : 1 }; act(() => { [n.x, n.y] = MAN.near(n, x, y); fresh.add(n.id); P.nodes.push(n); }, true); select(n.id); }); return MAN.place(id, x, y); }
   if (!P.nodes.length && !P.links.length && S.set.man !== false) { P.man = true; P.x = false; }
   let n; const r = t === 'i' && !(id in RAW) && !NATURE.includes(id) && recipesFor(id)[0];
   if (t === 'r') n = newRecipe(id, 1, x, y); else if (r) n = newRecipe(r.id, 1, x, y); else n = { id: uid(), k: 'src', item: id, rate: fluid(id) ? 120 : 60, x, y };
   [n.x, n.y] = P.man ? MAN.near(n, x, y) : nearestFree(P, x, y); if (P.man) n.rot = P.h ? 0 : 1; fresh.add(n.id); sel = n.id;
   if (lot(P)) n.fr = 1; act(() => { P.nodes.push(n); autolink(P, new Set([n.id])); }, P.nodes.length > 1 && !P.nodes.every(m => !P.links.length)); reveal(n);
+}
+
+// ---- Gares ----
+// Deux questions, comme pour un conteneur : le sens, puis la pièce. cb reçoit le bâtiment à poser.
+let stopQ = null; App.askStop = (b, cb) => { stopQ = [b, cb]; back = null; const r = (k, t, d) => li(`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="${WAY[k]}"/></svg>`, t, `<small>${d}</small>`, '', `data-act="stop-w" data-v="${k}"`); open(mname(b), r('src', _`Arrive ici`, _`D’une autre usine, ou d’un filon éloigné`) + r('out', _`Part d’ici`, _`Vers une autre usine, ou un dépôt`), '', 'stop'); };
+const stopPick = k => { const [b, cb] = stopQ, { v, fl } = STOPS[b], via = v.filter(x => x !== 'truck' || !isShut('b:Truck')).at(-1) || v[0]; back = () => App.askStop(b, cb); pick(k === 'src' ? _`Qu’est-ce qui arrive ici ?` : _`Qu’est-ce qui part d’ici ?`, inputs.filter(i => i !== 'Power' && fluid(i) === !!fl), i => { shut(); cb({ k, item: i, rate: k === 'out' ? 0 : fluid(i) ? 120 : 60, via, rt: S.tr.by === 'time' ? Math.min(600, Math.max(.1, S.tr.rt)) || RT : RT }); }); }; // le meilleur véhicule débloqué
+// En automatique, l'usine le reste : le conteneur ou les foreuses de la même pièce deviennent cette gare, sinon elle s'ajoute et se relie seule.
+function putStop(o, x, y) {
+  if (!P.nodes.length && !P.links.length && S.set.man !== false) { P.man = true; P.x = false; } const n = { id: uid(), ...o, x, y };
+  if (P.man) { n.rot = P.h ? 0 : 1; act(() => { [n.x, n.y] = MAN.near(n, x, y); fresh.add(n.id); P.nodes.push(n); }, true); return select(n.id); }
+  const same = m => m.k === o.k && m.item === o.item && !m.via; let id = n.id;
+  if (P.nodes.some(same)) { whole_(() => { const m = P.nodes.find(same); m.via = o.via; m.rt = o.rt; for (const k of ['x1', 'x0', 'ps', 'pur', 'sh', 'from']) delete m[k]; id = m.id; fresh.add(id); }); toast(o.k === 'out' ? _`Cette livraison part maintenant d’ici : ${name(o.item)}` : _`Cette arrivée passe maintenant par ici : ${name(o.item)}`); }
+  else { if (o.k === 'src') { let q = 0; for (const i in C.st) q += C.st[i].miss?.[o.item] || 0; if (q > .01) n.rate = q; } [n.x, n.y] = nearestFree(P, x, y); if (lot(P)) n.fr = 1; fresh.add(id); act(() => { P.nodes.push(n); autolink(P, new Set([n.id])); }, !P.nodes.every(m => !P.links.length)); }
+  if (C.N[id]) select(id);
 }
 
 // ---- Gestes ----
@@ -883,6 +911,7 @@ addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDra
 const setCalc = o => { App.kindFor(o); Object.assign(S.calc, o); local(); calc(); };
 const inCalc = (t, l, cb) => { back = calc; pick(t, l, i => { back = null; cb(i); }); };
 const A = {
+  'stop-w': d => stopPick(d.v), via: d => whole_(() => { C.N[sel].via = d.v; }),
   modes: () => modes($('#modem').hidden), 'md-x': d => { modes(); if (!P.nodes.length) { S.set.x = d.v === '1'; local(); burstB(); return toast(S.set.x ? _`Chaque machine dessinée et branchée` : _`Une icône par étape, avec le nombre`); } if (burst_() !== (d.v === '1')) A.burst({ v: d.v }); }, 'md-m': d => { modes(); if (!!P.man !== (d.v === '1')) A.man(); },
   // v : '1' tout éclater, '0' tout regrouper, rien : l'inverse de ce qui est affiché
   burst: (d = {}, _b, then) => {
@@ -919,7 +948,7 @@ const A = {
   close, shut, report, issues, plans, settings, view: d => go(d.v), desel: () => select(null), fit, find: () => { $('#catm').hidden = true; pick(_`Poser une pièce`, inputs, i => { shut(); drop('i', i, ...middle()); }); },
   catmenu: () => { $('#catm').hidden = !$('#catm').hidden; }, fold: () => { if (slimL()) return App.drawer(!drawer); S.set.fold = !S.set.fold; local(); dock(); fit(); }, notips: () => { S.set.tips = false; local(); render(); toast(_`Conseils masqués. Tu peux les remettre dans Réglages.`); }, 's-tips': () => { S.set.tips = !S.set.tips; local(); render(); settings(); },
   'to-prog': () => { shut(); go('progress'); },
-  haul: d => { shut(); Object.assign(S.tr, { item: d.i, rate: Math.max(1, Math.round(d.q)), own: P.gear ? { ...P.gear, of: P.name } : null }); go('transport'); },
+  haul: d => { shut(); Object.assign(S.tr, { item: d.i, rate: Math.max(1, Math.round(d.q)), ...(+d.rt ? { by: 'time', rt: +d.rt } : {}), own: P.gear ? { ...P.gear, of: P.name } : null }); go('transport'); },
   undo: () => { if (undo.length) { redo.push(snap()); const q = restore(undo.pop()), t = !lot(P) && tune(P); save(); render(q && !t); seen(); } }, redo: () => { if (redo.length) { undo.push(snap()); const q = restore(redo.pop()), t = !lot(P) && tune(P); save(); render(q && !t); seen(); } },
   tidy: () => { if (P.man) { act(() => { for (const l of P.links) { const a = l.a && portOf(C.N[l.a], l.ap), b = l.b && portOf(C.N[l.b], l.bp), z = l.pts; l.pts = route(P, a || { x: z[0][0], y: z[0][1] }, b || { x: z[z.length - 1][0], y: z[z.length - 1][1] }, l); } }, true); return toast(_`Tous les convoyeurs sont redressés. Les machines n’ont pas bougé.`); } if (P.nodes.length) { act(() => { P.h = land(); autolink(P); lay(P); }); fit(); } }, cat: d => { cat = d.v; dq = $('#q-dock').value = ''; $('#catm').hidden = true; dock(); $('#tray').scrollTo(0, 0); },
   's-map': () => { S.me.map = S.me.map === 0 ? 1 : 0; local(); if (S.view === 'map') App.show.map(); settings(); },
@@ -1012,7 +1041,7 @@ const v0 = App.show[S.view] && S.view !== 'transport' ? S.view : 'build'; S.view
 openPlan(S.plans.find(p => p.id === S.cur) || S.plans[0], v0 === 'build'); STORE.report();
 go(v0); App.hello();
 document.fonts?.ready.then(() => App.held || fit()); // vue retrouvée après un rechargement : on n'y touche pas
-idb().then(d => { const r = d.transaction('p').objectStore('p').openCursor(); r.onsuccess = () => { const c = r.result; if (c) { if (c.key === 'map:bg') App.mapBg?.(c.value); else if (c.value) PICS[c.key] = c.value; c.continue(); } else if (Object.keys(PICS).length) refresh(); }; }).catch(() => {});
+if (!artFixed()) idb().then(d => { const r = d.transaction('p').objectStore('p').openCursor(); r.onsuccess = () => { const c = r.result; if (c) { if (c.key === 'map:bg') App.mapBg?.(c.value); else if (c.value) PICS[c.key] = c.value; c.continue(); } else if (Object.keys(PICS).length) refresh(); }; }).catch(() => {});
 // Copie dans le nuage quand la page est servie par claude.ai : chaque usine est un document privé.
 (async () => {
   const db = await window.claude?.use?.('db'), user = await window.claude?.use?.('user'), id = await user?.id?.(); if (!db || !id) return;

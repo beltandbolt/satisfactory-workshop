@@ -193,7 +193,7 @@ N.end = n => n.k === 'out' || n.k === 'sink' && !!n.main;
 function grind(p, f) {
   const got = p.nodes.some(n => n.k === 'out' && !n.rate) ? compute(p, S.set).st : {}, add = new Set(); let n0 = 0;
   for (const n of [...p.nodes]) {
-    if (n.k !== 'out' || fluid(n.item) || !(ITEMS[n.item][2] > 0)) continue; const s = f(n.item); if (!(s > .005)) continue; n0++;
+    if (n.k !== 'out' || n.via || fluid(n.item) || !(ITEMS[n.item][2] > 0)) continue; const s = f(n.item); if (!(s > .005)) continue; n0++;
     if (s > .995) { n.k = 'sink'; n.rate = 0; n.main = true; continue; }
     const q = n.rate || got[n.id]?.got[n.item] || 0; n.rate = q * (1 - s); const [x, y] = nearestFree(p, n.x, n.y + 4), k = { id: uid(), k: 'sink', item: n.item, rate: 0, x, y }; p.nodes.push(k); add.add(k.id);
   }
@@ -225,7 +225,7 @@ N.tile = () => { const T = tally(), r = T.done || T.all; return `<button data-ac
 // Ce que rapportent les usines terminées, puis avec les projets, puis la planète entière
 const curves = T => { const P = me.goal === 'nut' && plan(ph()); return [['s1', _`Usines terminées`, T.done], ['s2', _`Avec vos projets`, T.all > T.done * 1.001 ? T.all : 0], ['s3', P?.f < 1 ? _`Objectif de la phase` : _`Planète entière`, P ? P.points : 0]].filter(c => c[2] > 0).map(([k, t, r]) => ({ k, t, r, n: h => had() + couponsFor(had(), r * h * 60) })); };
 const num = (id, v, t, d) => `<label class="nfl"><span>${t}<small>${d}</small></span><input id="${id}" inputmode="numeric" value="${v}"></label>`;
-let sure = false; const loose = T => T.L.filter(({ p }) => p.nodes.some(n => n.k === 'out' && T.free[n.item])); // relier touche plusieurs usines : on confirme
+let sure = false; const loose = T => T.L.filter(({ p }) => p.nodes.some(n => n.k === 'out' && !n.via && T.free[n.item])); // relier touche plusieurs usines : on confirme
 function sheet() {
   const T = tally(), C = curves(T), next = r => couponAt(had() + 1) / r / 60;
   const tb = (head, rows) => `<div class="ctw"><table class="ctb"><thead><tr><th>${head}</th>${C.map(c => `<th><i class="${c.k}"></i>${c.t}</th>`).join('')}</tr></thead><tbody>${rows.map(([h, f, cls = '']) => `<tr class="${cls}"><th>${h}</th>${C.map(c => `<td>${f(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -240,14 +240,14 @@ function sheet() {
 Object.assign(A, {
   'pw-all': () => { const p = ph(), P = N.on() || me.goal === 'nut' ? plan(p) : null, m = P && mixOf(p); App.plant(m ? Math.ceil(P.mw - powered()) : Math.ceil(Math.max(0, App.lack())), m); },
   coup: () => { sure = false; sheet(); }, 
-  'coup-link': () => { const T = tally(); if (!sure) { sure = true; return sheet(); } sure = false; let n = 0, man = 0; for (const { p } of T.L) { if (p.man) { if (p.nodes.some(x => x.k === 'out' && T.free[x.item])) man++; continue; } const tidyed = p.eq || neat(p), k = grind(p, i => T.free[i] || 0); if (k) { n += k; if (tidyed) tidy(p); App.keep(p); } } App.render(); sheet(); toast(_`Surplus reliés à un broyeur : ${n}.` + (man ? ' ' + _`Les usines manuelles se relient à la main.` : '')); },
+  'coup-link': () => { const T = tally(); if (!sure) { sure = true; return sheet(); } sure = false; let n = 0, man = 0; for (const { p } of T.L) { if (p.man) { if (p.nodes.some(x => x.k === 'out' && !x.via && T.free[x.item])) man++; continue; } const tidyed = p.eq || neat(p), k = grind(p, i => T.free[i] || 0); if (k) { n += k; if (tidyed) tidy(p); App.keep(p); } } App.render(); sheet(); toast(_`Surplus reliés à un broyeur : ${n}.` + (man ? ' ' + _`Les usines manuelles se relient à la main.` : '')); },
 });
 document.addEventListener('change', e => { const k = { nutc: 'nut' }[e.target.id]; if (!k) return; const v = parseInt(e.target.value.replace(/\D/g, ''), 10) || 0; me[k] = Math.min(99999, v); local(); if (App.sheetName() === 'coup') sheet(); });
 
 // ---- Encadré du but ----
 N.box = () => {
   if (me.goal !== 'nut') return ''; const p = ph(), P = plan(p); if (!P) return ''; const T = tally(), use = {}, built = {}, made = {}, ready = {}, all = (last() || P).cap; // all : la planète entière, foreuses Mk.3 à 100 %. La même mesure à toutes les phases.
-  for (const e of T.L) for (const i in e.t.raw) if (all[i]) { use[i] = (use[i] || 0) + e.t.raw[i]; if (e.st === 'done') built[i] = (built[i] || 0) + e.t.raw[i]; }
+  for (const e of T.L) { const t = mined(e.t); for (const i in t) if (all[i]) { use[i] = (use[i] || 0) + t[i]; if (e.st === 'done') built[i] = (built[i] || 0) + t[i]; } }
   for (const e of T.L) for (const n of e.p.nodes) if (n.k === 'r') { const m = e.c.st[n.id].make; for (const i in m) { made[i] = (made[i] || 0) + m[i]; if (e.st === 'done') ready[i] = (ready[i] || 0) + m[i]; } } // ce que sortent les machines, même si le broyeur l'avale ensuite
   const I = Object.keys(P.all).filter(i => P.all[i] > 0), step = o => I.reduce((s, i) => s + Math.min(1, (o[i] || 0) / P.all[i]), 0) / I.length, sA = step(made), sD = step(ready), w = v => Math.min(100, v * 100); // l'étape avance pièce par pièce : trop de plaques ne remplace pas les autres
   const R = Object.keys(P.raw), part = o => Object.keys(all).reduce((s, r) => s + Math.min(1, (o[r] || 0) / all[r]), 0) / Object.keys(all).length, share = part(use), over = Object.keys(all).filter(r => use[r] > all[r] * 1.01), tight = S.prog.cre ? [] : Object.keys(use).filter(r => !over.includes(r) && use[r] > (P.cap[r] || 0) * 1.01), ahead = S.prog.cre ? 0 : T.L.filter(e => (e.p.ph || 0) > p).length, idle = Object.keys(P.cap).filter(r => !P.raw[r]), rest = P.f < 1 ? [] : R.filter(r => P.raw[r] < P.cap[r] * .98), done = sA > .97;

@@ -2,7 +2,7 @@
 // Rien n'est noté à part : la réserve d'une usine enregistrée = ce que ses extracteurs sortent à 100 %, moins ce qu'elle prend, moins ce que d'autres lui empruntent.
 // Un emprunt est un nœud « src » marqué sh:1, from: l'usine qui prête. Il ne compte aucune foreuse, puisqu'elle est déjà bâtie là-bas.
 {
-const { S, A, nf, name, mname, esc, icon } = App, EPS = 1e-3, own = n => n.k === 'src' && !n.sh && n.item in RAW && n.item !== 'Water', mkOf = p => (p.gear || S.set).mk; // l'eau est partout : personne ne l'emprunte à une autre usine
+const { S, A, nf, name, mname, esc, icon } = App, EPS = 1e-3, own = n => n.k === 'src' && !n.sh && !n.via && n.item in RAW && n.item !== 'Water', mkOf = p => (p.gear || S.set).mk; // l'eau est partout : personne ne l'emprunte à une autre usine
 const units = (n, mk, p) => n.item === 'NitrogenGas' ? Math.ceil((extractor(n, mk)?.n || 1) - EPS) : App.ed.cnt(n, p);
 const live = () => S.plans.filter(p => p.nodes.length && (p.saved || p === App.ed.P));
 // Capacité libre par usine et par ressource : { id: { item: q } }. Négative : on lui emprunte plus qu'elle n'a.

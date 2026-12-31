@@ -1,6 +1,7 @@
 // Modèle d'usine : nœuds, liens, flux, disposition. Aucun accès au DOM.
 /* nœud : {id, k:'r'|'src'|'sink'|'out', r|item, n, c, rate, x, y, done, pur}
    'r' recette (n machines à c %) · 'src' arrivée · 'sink' broyeur · 'out' livraison (rate 0 = prend tout)
+   'src' et 'out' peuvent passer par une gare : via (véhicule) et rt (aller-retour en minutes), voir transport.js
    lien : {id, a, b, i} */
 const BELTS = [60, 120, 270, 480, 780, 1200], PIPES = [300, 600];
 const W = 3; // empreinte d'un bâtiment, en cases
@@ -38,6 +39,7 @@ function fitLines(plan, dry) {
 // Extraction : combien de bâtiments pour ce débit ?
 const PURITY = { imp: .5, norm: 1, pur: 2 };
 function extractor(n, mk) {
+  if (n.via) return null; // arrive par une gare : extrait ailleurs
   const i = n.item, p = PURITY[n.pur || 'norm'];
   if (i === 'Water') return { m: 'WaterPump', per: 120, mw: 20, n: n.rate / 120 };
   if (i === 'LiquidOil') return { m: 'OilPump', per: 120 * p, mw: 40, n: n.rate / (120 * p) };
@@ -87,7 +89,7 @@ function compute(plan, set = { mk: 2 }) {
       }
     }
   }
-  const tot = { use: 0, gen: 0, machines: 0, raw: {}, make: {}, points: 0 }, issues = [];
+  const tot = { use: 0, gen: 0, machines: 0, raw: {}, make: {}, points: 0, via: {} }, issues = []; // via : matières brutes extraites ailleurs, déjà comprises dans raw
   for (const n of plan.nodes) {
     const s = st[n.id]; s.miss = {}; s.left = {}; plan.man ? POSED.add(n) : POSED.delete(n); if (isEnd(n)) ENDS.set(n, linesFor(n.item, n.rate || s.got[n.item] || 0));
     for (const i in s.need) if (s.need[i] < Infinity && s.need[i] - (s.got[i] || 0) > Math.max(.01, s.need[i] * 1e-4)) s.miss[i] = s.need[i] - (s.got[i] || 0);
@@ -100,6 +102,7 @@ function compute(plan, set = { mk: 2 }) {
     if (n.k === 'src') { tot.raw[n.item] = (tot.raw[n.item] || 0) + n.rate; const e = extractor(n, set.mk); s.ext = e; if (e) { s.mw = (e.base || 0) + e.mw * e.n; tot.use += s.mw; tot.machines += n.sh ? 0 : n.item === 'NitrogenGas' ? bats(e.n) : count(n, set.mk); } }
     if (n.k === 'sink') { const k = count(n); s.mw = 30 * k; tot.use += 30 * k; tot.machines += k; const p = (s.got[n.item] || 0) * ITEMS[n.item][2]; s.points = p; tot.points += p; }
     if (n.k === 'out') tot.make[n.item] = (tot.make[n.item] || 0) + (s.got[n.item] || 0);
+    if (n.via && fixVia(n).via) { s.hop = hop(n, n.k === 'src' ? n.rate : n.rate || s.got[n.item] || 0); s.mw = s.hop.k * s.hop.mw; tot.use += s.mw; if (n.via === 'train' && !tot.halt) { tot.halt = 1; tot.use += HALTMW; } if (n.k === 'src' && n.item in RAW) tot.via[n.item] = (tot.via[n.item] || 0) + n.rate; }
     for (const i in s.miss) issues.push({ id: n.id, t: 'miss', i, q: s.miss[i] });
     for (const i of s.block) issues.push({ id: n.id, t: 'block', i, q: s.left[i] });
   }
@@ -107,6 +110,8 @@ function compute(plan, set = { mk: 2 }) {
   return { st, flow, tot, issues, N };
 }
 
+// Ce qu'une usine prend elle-même sur la carte : ce qui arrive par une gare se compte là où il est extrait.
+const mined = t => { const o = { ...t.raw }; for (const i in t.via) o[i] = Math.max(0, o[i] - t.via[i]); return o; };
 // Ce qu'un nœud envoie au broyeur faute de mieux reste disponible pour un vrai besoin.
 const spare = (plan, C) => { const o = {}; for (const l of plan.links) { const b = C.N[l.b]; if (b?.k === 'sink' && !b.main && C.flow[l.id] > .005) { const e = o[l.a] ||= {}; e[l.i] = (e[l.i] || 0) + C.flow[l.id]; } } return o; };
 // Relie ce qui dépasse à ce qui manque. `focus` limite aux liens touchant ces nœuds.
@@ -135,7 +140,7 @@ function autolink(plan, focus) {
 // Un puits d'azote reste en un seul bloc par tuyau : ses extracteurs partagent un pressuriseur.
 // Fin de ligne : un bâtiment par convoyeur ou tuyau. Arrivée : autant de foreuses que le débit l'exige, et jamais plus d'un convoyeur chacune.
 const count = (n, mk) => {
-  if (n.k in LOGI) return 0; if (n.sh) return 1; if (n.k === 'r') return n.n; if (isEnd(n)) return n.n || (n.g || POSED.has(n) ? 1 : n.rate ? linesFor(n.item, n.rate) : ENDS.get(n) || 1);
+  if (n.k in LOGI) return 0; if (n.via || n.sh) return 1; /* une gare et ses quais restent un seul dessin, marqué ×3 */ if (n.k === 'r') return n.n; if (isEnd(n)) return n.n || (n.g || POSED.has(n) ? 1 : n.rate ? linesFor(n.item, n.rate) : ENDS.get(n) || 1);
   return Math.max(POSED.has(n) ? 1 : linesFor(n.item, n.rate), n.item === 'NitrogenGas' ? 1 : Math.ceil((extractor(n, mk)?.n || 1) - 1e-3));
 };
 // Un groupe éclaté trop gros pour un convoyeur se coupe en lignes indépendantes, pleines sauf la dernière. perLine : machines par ligne ; n : une de ses machines.
@@ -433,11 +438,11 @@ function build(plan, sol, goals, { merge = false, out = true, mine } = {}) {
   const add = [], base = merge ? plan.nodes : [];
   const get = (f, mk) => { const e = base.find(f); if (e) return e; const n = mk(); add.push(n); return n; };
   for (const [r, a] of Object.entries(sol.recipes)) { const n = get(n => n.k === 'r' && n.r === r, () => newRecipe(r, 1e-9, 0, 0)); setAmount(n, (add.includes(n) ? 0 : amount(n)) + a); }
-  for (const [item, q] of Object.entries(sol.raw)) { const n = get(n => n.k === 'src' && n.item === item && !n.sh, () => ({ id: uid(), k: 'src', item, rate: 0, x: 0, y: 0 })); n.rate += q; }
+  for (const [item, q] of Object.entries(sol.raw)) { const n = get(n => n.k === 'src' && n.item === item && !n.sh && !n.via, () => ({ id: uid(), k: 'src', item, rate: 0, x: 0, y: 0 })); n.rate += q; }
   mine?.(add); // une partie peut venir de foreuses déjà bâties ailleurs (miners.js)
   if (out) for (const item in goals) if (item !== 'Power') add.push({ id: uid(), k: 'out', item, rate: goals[item] * sol.t, x: 0, y: 0 });
   // reste solide : au broyeur, ou en stockage s'il le refuse (déchets radioactifs)
-  for (const item in sol.surplus) if (sol.surplus[item] > .01 && !fluid(item) && !(item in goals)) { const k = ITEMS[item][2] > 0 ? 'sink' : 'out'; get(n => n.k === k && n.item === item && !n.rate, () => ({ id: uid(), k, item, rate: 0, x: 0, y: 0 })); }
+  for (const item in sol.surplus) if (sol.surplus[item] > .01 && !fluid(item) && !(item in goals)) { const k = ITEMS[item][2] > 0 ? 'sink' : 'out'; get(n => n.k === k && n.item === item && !n.rate && !n.via, () => ({ id: uid(), k, item, rate: 0, x: 0, y: 0 })); }
   plan.nodes.push(...add); autolink(plan);
   // Un débit trop infime pour être relié (moins de 0,01/min) ne mérite pas de bâtiment : on retire les nouveaux venus sans débouché, puis ceux qui ne servaient qu'à eux.
   for (let gone = true; gone;) {

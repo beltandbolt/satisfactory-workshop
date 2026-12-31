@@ -316,7 +316,7 @@ const bring = (p, w, wx, wy, o) => {
   const e = { x: half(wx), y: half(wy), dx: 0, dy: 0 }, F = freePorts(p, A_, w.io, w.i, fl).sort((a, b) => bend(a, e) - bend(b, e))[0]; if (!F) return { bad: _`Tous les branchements sont occupés.` };
   for (const v of ['x', 'y']) if (Math.abs(e[v] - F[v]) < .6 && !F['d' + v]) e[v] = F[v]; const l = { id: uid(), a: null, b: null, pts: w.io === 'out' ? route(p, F, e) : route(p, e, F) }; if (w.io === 'out') { l.a = w.n; l.ap = F.p; } else { l.b = w.n; l.bp = F.p; } p.links.push(dress(l, fl)); return { l };
 }
-const pic1 = n => isLogi(n) ? MAN.icon(LN[n.k]) : mach(n.k === 'r' ? RATE[n.r].m : n.k === 'sink' ? 'ResourceSink' : n.k === 'out' ? 'StorageContainerMk1' : extractor(n, E.kit().mk)?.m || inlet(n.item));
+const pic1 = n => isLogi(n) ? MAN.icon(LN[n.k]) : mach(n.via ? stopOf(n) : n.k === 'r' ? RATE[n.r].m : n.k === 'sink' ? 'ResourceSink' : n.k === 'out' ? 'StorageContainerMk1' : extractor(n, E.kit().mk)?.m || inlet(n.item));
 const held = () => { let e = $('#hold'); if (!e) { e = document.createElement('div'); e.id = 'hold'; $('#world').append(e); } return e; }, wipe = () => { const e = $('#hold'); if (e?.firstChild) e.textContent = ''; $('#field').classList.remove('ho'); };
 // Dessine l'essai : l'objet fantôme et son convoyeur, rouges si la place ne convient pas.
 const sketch = () => {
@@ -348,7 +348,7 @@ const choose = (id) => {
   const was = E.sel && node(E.sel), n = id && node(id); MAN.hand = null; MAN.pend = n && isLogi(n) && parts(n).length ? { n: id, auto: true } : null; MAN.more = false; const J = n && was && was !== n && !isLogi(was) ? joints(was, n) : []; MAN.offer = J.length ? { to: id, J, k: 0 } : null; select(id || null);
 }
 const down = () => { const h = MAN.hand, w = MAN.pend; MAN.hand = MAN.pend = null; MAN.at2 = null; $('#field').style.cursor = ''; const id = h?.from?.n || w?.n; if (w?.auto || !id || !node(id) || w?.p) { MAN.offer = null; select(null); } else select(id); }; // on repose ce qu'on tient
-const who = n => esc(isLogi(n) ? lname(n) : n.k === 'r' && RATE[n.r].gen ? mname(RATE[n.r].m) : n.k === 'sink' ? mname('ResourceSink') : name(mainOut(n)));
+const who = n => esc(isLogi(n) ? lname(n) : n.k === 'r' && RATE[n.r].gen ? mname(RATE[n.r].m) : n.via ? mname(stopOf(n)) : n.k === 'sink' ? mname('ResourceSink') : name(mainOut(n)));
 const mks = (a, fl, cur) => (fl ? PIPES : BELTS).map((v, k) => `<button data-act="${a}" data-v="${k}" class="${k === cur ? 'on' : App.lkc(refMk(fl, k))}"${App.lka(refMk(fl, k))}>Mk.${k + 1}<small>${v}</small></button>`).join('');
 // Bloc « Relier » en tête de la fiche d'un bâtiment.
 MAN.relier = (el, n) => {
@@ -381,6 +381,10 @@ MAN.keep = () => MAN.hand ? { h: { ...MAN.hand } } : MAN.pend ? { w: MAN.pend } 
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && MAN.hand && !isLogi(MAN.hand.proto) && !e.target.matches('input,textarea')) { const h = MAN.hand, N = setDown(copy(), h, ...h.at).N; h.rot = ((h.rot ?? N.rot) + 1) % 4; sketch(); } });
 // Barre de pièces : un clic prend l'objet en main, relié au bâtiment choisi s'ils vont ensemble.
 MAN.tile = (t, id) => {
+  if (t === 'l' && STOPS[id]) { // une gare : sens et pièce d'abord ; en automatique, app.js la pose sans quitter ce mode
+    const none = !P().nodes.length && !P().links.length, n = E.sel && node(E.sel); if (!P().man && !(none && S.set.man !== false)) return false;
+    App.askStop(id, o => { if (none) { P().man = true; P().x = false; } const f = n && parts(n).find(q => q.known && q.i === o.item && q.io === (o.k === 'out' ? 'out' : 'in')), m = f && C().st[n.id].miss?.[o.item]; if (o.k === 'src' && m > .01) o.rate = m; MAN.take(o, f && { n: n.id, io: f.io, i: f.i }); }); return true;
+  }
   if (!P().man) { if (t === 'l') { S.set.man = true; act(MAN.convert); toast(_`Mode manuel : chaque convoyeur est à vous.`); } else if (!P().nodes.length && !P().links.length && S.set.man !== false) { P().man = true; P().x = false; } else return false; }
   const n = E.sel && node(E.sel), go = N => { const L = n ? parts(n) : [], f = N.k in LOGI ? [n && partOf(n)].find(q => q && fluid(q.i) === (N.k === 'tee')) : L.find(q => q.known && (q.io === 'out' ? takes(N) : gives(N)).includes(q.i)); MAN.take(N, f && { n: n.id, io: f.io, i: f.i }); };
   if (t === 'l' && id in LOGI) go({ k: id }); else if (t === 'l') App.pickItem(id === 'out' ? _`Que livre ce conteneur ?` : _`Que recevra le broyeur ?`, Object.keys(META).filter(i => i !== 'PortableMiner' && i !== 'Power' && !(id === 'sink' && (fluid(i) || !ITEMS[i][2]))), i => { App.shut(); go({ k: id, item: i, rate: 0 }); });

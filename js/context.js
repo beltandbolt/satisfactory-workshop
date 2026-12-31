@@ -18,7 +18,7 @@
     const man = E.P.man, L = E.P.links.filter(l => l.a === n.id || l.b === n.id), logi = isLogi(n), del = [D.del, _`Démolir`, gone(on(n.id, 'del')), { bad: 1, key: _`Suppr`, sub: logi && L.length === 2 ? _`Les deux bouts se rejoignent` : '' }], see = [D.see, _`Régler`, () => E.select(n.id)], dup = [D.dup, _`Dupliquer`, on(n.id, 'dup')];
     if (logi) show(x, y, MAN.pic(n), MAN.nameOf(n), [see, n.k !== 'tee' && [D.swap, n.k === 'split' ? _`Changer en groupeur` : _`Changer en séparateur`, on(n.id, 'e-swap')], dup, null, del].filter(i => i !== false));
     else {
-      const done = [D.ok, n.done ? _`Pas encore construit` : _`Marquer construit`, () => { on(n.id, 'done')(); E.select(null); }], k = n.g ? 2 : E.cnt(n), part = man && MAN.partOf(n), i = part?.i, title = n.k === 'r' ? mname(RATE[n.r].m) : n.k === 'sink' ? mname('ResourceSink') : name(n.item);
+      const done = [D.ok, n.done ? _`Pas encore construit` : _`Marquer construit`, () => { on(n.id, 'done')(); E.select(null); }], k = n.g ? 2 : E.cnt(n), part = man && MAN.partOf(n), i = part?.i, title = n.via ? mname(stopOf(n)) : n.k === 'r' ? mname(RATE[n.r].m) : n.k === 'sink' ? mname('ResourceSink') : name(n.item);
       show(x, y, MAN.pic1(n), title, [see, part && [D.wire, fluid(i) ? _`Tirer un tuyau` : _`Tirer un convoyeur`, on(n.id, 'm-take', { v: 'belt' })], man && [D.rot, _`Tourner`, on(n.id, 'e-rot'), { key: 'R' }], !man && k > 1 && [D.grid, n.g ? _`Regrouper` : _`Éclater`, on(n.id, 'burst1')], done, dup, null, del].filter(i => i !== false && i !== undefined));
     }
     ring(n);

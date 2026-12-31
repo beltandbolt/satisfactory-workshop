@@ -26,3 +26,27 @@ function haul(v, { item, rate, rt, line, maxW = 8 }) {
   const dock = 8 / 60, stations = Math.max(Math.ceil(rate / (2 * line) - 1e-6), Math.ceil(units * dock / rt - 1e-6), 1);
   return { cap, units, stations: stations * 2, fill: moving / (units * cap), buffer: moving };
 }
+
+// ---- Gares posées dans une usine ----
+// Une arrivée ('src') ou une livraison ('out') peut passer par une gare : n.via, le véhicule, et n.rt, l'aller-retour en minutes. Sans via : un conteneur ou un tuyau, jamais un véhicule supposé.
+// v : véhicules servis ; mw : puissance d'une gare ; ref : ce qui la débloque (une gare absente de js/data.js arrive avec son véhicule). Chiffres : js/codex-data.js, vérifiés par tests/stations.test.js.
+const STOPS = {
+  TruckStation: { v: ['tractor', 'truck'], mw: 20, ref: 'b:TruckStation' }, FluidTruckStation: { v: ['truck'], fl: true, mw: 20, ref: 'b:Truck' },
+  TrainDockingStation: { v: ['train'], mw: 50, ref: 'b:Locomotive' }, TrainDockingStationLiquid: { v: ['train'], fl: true, mw: 50, ref: 'b:Locomotive' }, DroneStation: { v: ['drone'], mw: 100, ref: 'b:DroneStation' },
+}, HALT = 'TrainStation', HALTMW = 50, RT = 10; // HALT : la gare ferroviaire, une par usine pour tous ses quais ; RT : trajet par défaut
+Object.assign(COSTS, {
+  TruckStation: { ModularFrame: 15, Rotor: 20, Cable: 50 }, FluidTruckStation: { ModularFrame: 15, Stator: 20, Rubber: 20, Plastic: 50 }, DroneStation: { ModularFrameHeavy: 20, HighSpeedConnector: 20, AluminumPlate: 50, AluminumCasing: 50, ModularFrameLightweight: 10 },
+  TrainStation: { SteelPlateReinforced: 10, Plastic: 50, Cement: 50, Wire: 200 }, TrainDockingStation: { Motor: 5, SteelPlateReinforced: 10, Plastic: 25, Cement: 50, Wire: 100 }, TrainDockingStationLiquid: { Motor: 5, SteelPlateReinforced: 10, Plastic: 25, Cement: 50, Wire: 100 },
+  Tractor: { ModularFrame: 5, Rotor: 5, IronPlateReinforced: 10 }, Truck: { Motor: 15, SteelPlateReinforced: 20, ModularFrame: 20, Rubber: 50 }, FluidTruck: { Motor: 15, SteelPlateReinforced: 20, ModularFrame: 20, Plastic: 50 },
+  Locomotive: { ModularFrame: 5, Motor: 10, SteelPipe: 20, Rubber: 20, Wire: 50 }, FreightWagon: { ModularFrame: 5, SteelPipe: 10, SteelPlate: 10 }, DroneTransport: { Motor: 4, AluminumPlate: 10, ModularFrameLightweight: 1, CircuitBoardHighSpeed: 2, PortableMiner: 1 },
+});
+const stopOf = n => Object.keys(STOPS).find(b => STOPS[b].v.includes(n.via) && !!STOPS[b].fl === fluid(n.item));
+// Un champ venu d'ailleurs : le véhicule existe et sait porter cette pièce, sinon c'est un simple conteneur.
+const fixVia = n => { if ((n.k !== 'src' && n.k !== 'out') || !Object.hasOwn(VEHICLES, n.via) || !ITEMS[n.item] || !loadOf(n.via, n.item)) { delete n.via; delete n.rt; } else n.rt = n.rt >= .1 && n.rt <= 600 ? +n.rt : RT; return n; };
+/* Gares et véhicules pour q par minute. k : gares de ce côté-ci ; veh : [[véhicule, nombre]…] pour tout le trajet ; bad : trajet trop court.
+   Quai et gare routière : deux convoyeurs chacun, comme dans haul(). Port de drones : un drone par paire de ports, et un seul convoyeur compté par port. */
+function hop(n, q) {
+  const b = stopOf(n), line = lineCap(n.item), h = haul(n.via, { item: n.item, rate: q, rt: n.rt || RT, line }), mw = STOPS[b].mw; if (!h) return { b, mw, line, bad: true, k: Math.max(1, Math.ceil(q / (2 * line) - 1e-6)), veh: [] };
+  const k = n.via === 'train' ? h.wagons : n.via === 'drone' ? Math.max(h.units, linesFor(n.item, q)) : h.stations / 2;
+  return { ...h, b, mw, line, k, veh: n.via === 'train' ? [['Locomotive', h.locos], ['FreightWagon', h.wagons * h.trains]] : n.via === 'drone' ? [['DroneTransport', k]] : [[n.via === 'tractor' ? 'Tractor' : STOPS[b].fl ? 'FluidTruck' : 'Truck', h.units]] };
+}

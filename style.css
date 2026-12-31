@@ -1500,3 +1500,8 @@ body{zoom:var(--z,1)}
 @media(orientation:landscape){.mkm #mtop{top:12px;bottom:12px;width:262px;align-content:flex-start;overflow-y:auto}.mkm #mtop>b{flex:1 1 100%;font-size:18px}.mkm #mtop>p{flex:1 1 100%;min-height:58px}.mkl{flex-direction:column;flex-wrap:nowrap;gap:5px}.mkl button{width:100%;min-height:36px;padding-block:1px}.mkl button>span:last-child{flex:1;display:flex;justify-content:space-between;align-items:center}.mkl .pic{width:27px;height:27px}.mkn{margin:4px 0 0;flex:1 1 100%}#mtop .mkn+.cta{flex:1 1 100%;position:sticky;bottom:0;z-index:1;box-shadow:0 14px 0 var(--pa),0 -8px 8px var(--pa)}}
 @media(orientation:landscape) and (max-height:520px){.mkm #mtop{top:6px;bottom:6px;left:6px;width:212px;padding:8px}.mkm #mtop>b{font-size:16px}.mkm #mtop>p{font-size:13.5px;line-height:1.2;min-height:34px}.mkl button{min-height:34px}}
 @media(orientation:portrait){.mkm #mtop{width:auto;left:8px;right:8px;max-width:none}.mkl{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px}.mkl button{flex:none}}
+/* fiche d'une gare : ce qu'il faut bâtir, en deux colonnes serrées */
+.hop h3{font-size:14px;font-weight:600;color:var(--mu);margin:12px 0 2px}.hop .mini{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.hop .mini small{display:block;color:var(--mu);font-size:13px;line-height:1.2}
+.node.src>:is(.sp,.it) svg{width:100%;height:100%;margin:0;fill:#000;stroke:none;stroke-width:1}
+/* téléphone debout : les noms des gares tiennent sur deux lignes */
+@media(orientation:portrait){#tray .tile[data-t=l]{width:90px}#tray .tile[data-t=l] span{-webkit-line-clamp:2}}

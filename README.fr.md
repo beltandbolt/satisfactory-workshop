@@ -99,7 +99,7 @@ Pièces, bâtiments, créatures et lieux sont montrés avec de **vraies images d
 | Codex (`img/cx/`) | Icônes du jeu, par SatisfactoryMapRenderer, [ErpForFactoryGames](https://github.com/erp-for-factory-games/ErpForFactoryGames) et [SatisFacts](https://github.com/PhysoxNB/SatisFacts) |
 | Carte et zones de départ | Carte du jeu et captures officielles, par [Albis0/ficsit_planner](https://github.com/Albis0/ficsit_planner) et [Michaelangel007/satisfactory_cheat_sheet](https://github.com/Michaelangel007/satisfactory_cheat_sheet) |
 
-Encore sans image : le crabe volant et une fenêtre en acier, qui montrent leurs initiales. Dans les Réglages, on peut remplacer les images du jeu par les dessins de l'app. Sans `img/` et `js/pics.js`, elle prend ces dessins d'elle-même.
+Encore sans image : le crabe volant et une fenêtre en acier, qui montrent leurs initiales. Sans `img/` et `js/pics.js`, l'app prend ses propres dessins. `OFFICIAL` dans `js/icons.js` ramène le choix des images dans les Réglages.
 
 ## Données et crédits
 - **Recettes et jalons** : [greeny/SatisfactoryTools](https://github.com/greeny/SatisfactoryTools) (code MIT), vérifiés avec [satisfactory.wiki.gg](https://satisfactory.wiki.gg) (contenu CC BY-NC-SA 4.0). Les carcasses ont été vérifiées avec le même wiki.

@@ -146,11 +146,15 @@ const DRAW = {
   Truck: () => P('M8 30h50v40H8z', OR) + F('M44 31h13v38H44z', tint(OR, -.2)) + P('M58 42h18l12 14v14H58z', LG) + P('M64 47h11l8 10H64z', '#7fd6f0') + P('M6 68h84v7H6z', DK) + C(24, 78, 9, DK) + C(24, 78, 4, LG) + C(74, 78, 9, DK) + C(74, 78, 4, LG) + L('M18 40h24M18 50h24', '#fff', 4),
 };
 DRAW.MinerMk2 = DRAW.MinerMk3 = DRAW.MinerMk1; DRAW.FrackingSmasher = DRAW.FrackingExtractor;
+DRAW.TruckStation = DRAW.FluidTruckStation = DRAW.FluidTruck = DRAW.Truck; DRAW.TrainStation = DRAW.TrainDockingStation = DRAW.TrainDockingStationLiquid = DRAW.FreightWagon = DRAW.Locomotive = DRAW.train; DRAW.DroneStation = DRAW.DroneTransport = DRAW.drone; DRAW.Tractor = DRAW.tractor; // sans images du jeu, une gare montre son véhicule
 
 // Images personnelles importées par le joueur (IndexedDB) : elles remplacent les dessins.
 const PICS = {};
 // Ordre : image importée, image du jeu (js/pics.js, si présent et choisi), dessin original.
 let REALPICS = true;
+// Images officielles seulement : ni dessins au choix, ni images importées, ni fond de carte au choix. Les dessins restent dans le code ; mettre false ici ramène tous les réglages.
+// La version sans images du jeu (Android) garde ses dessins et ses réglages.
+const OFFICIAL = true, artFixed = () => OFFICIAL && typeof GAMEPICS !== 'undefined', wantReal = set => artFixed() || set.pics !== 'draw';
 const hasGame = () => REALPICS && typeof GAMEPICS !== 'undefined';
 // Le S officiel de Satisfactory, © Coffee Stain Studios : il dit de quel jeu on parle. Le texte à côté dit toujours « non officiel ».
 const MARK = () => hasGame() ? '<img class="smk" src="img/logoS.webp" width="144" height="144" alt="Satisfactory">' : '', BRAND = () => `<div class="bdl">${MARK()}<span><b>Satisfactory Workshop</b><small>${_`Planificateur non officiel, fait par un fan`}</small></span></div>`;
@@ -163,10 +167,13 @@ const noPic = id => {
 const GEYSER = '<g fill="none" stroke="#26282c" stroke-width="2.500" stroke-linejoin="round"><path d="M8 56l12-16h24l12 16z" fill="#b08a63"/><path d="M26 42c-4-10 2-14 0-24 6 4 6 8 6 8s2-10 8-14c-2 10 4 18-2 30z" fill="#9fd9f2"/></g>';
 const SIGNS = ['Power', 'Geyser']; // dessin de l'app, même sans image fournie
 const picOf = id => PICS[id] || (!hasGame() ? '' : GAMEPICS.has(id) ? 'img/' + id.replace(':', '_') + '.webp' : SIGNS.includes(id) ? '' : noPic(id));
+// Bâtiment dont l'image du jeu n'existe que sur une planche du codex (js/codex-pics.js : 10 x 8 cases de 96 px) : [planche, x, y].
+let CELLS = null; const cellOf = id => { if (!hasGame() || PICS[id] || GAMEPICS.has(id) || !id.startsWith('m:') || typeof CXPICS === 'undefined') return null; CELLS ||= new Map(CXPICS.split(' ').map((k, i) => [k, i])); const i = CELLS.get(id.slice(2)); return i === undefined ? null : [`img/cx/${i / 80 | 0}.webp`, i % 10 * 96, (i % 80 / 10 | 0) * 96]; };
+const cellSvg = ([u, x, y], id, box) => `<svg ${box} viewBox="${x} ${y} 96 96" aria-hidden="true"><image href="${u}" width="960" height="768" data-pic="${id}"/></svg>`;
 const icon = id => { const p = picOf(id); return p ? `<img class="ic" src="${p}" data-pic="${id}" alt="" decoding="async">` : `<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-${id}"/></svg>`; };
-const mach = id => { const p = picOf('m:' + id); return p ? `<img class="ic mi" src="${p}" data-pic="m:${id}" alt="" decoding="async">` : `<svg class="ic" viewBox="0 0 96 96" aria-hidden="true"><use href="#m-${id}"/></svg>`; };
+const mach = id => { const c = cellOf('m:' + id); if (c) return cellSvg(c, 'm:' + id, 'class="ic mi"'); const p = picOf('m:' + id); return p ? `<img class="ic mi" src="${p}" data-pic="m:${id}" alt="" decoding="async">` : `<svg class="ic" viewBox="0 0 96 96" aria-hidden="true"><use href="#m-${id}"/></svg>`; };
 // À l'intérieur d'un SVG : box = attributs de position
-const inSvg = (id, box) => { const p = picOf(id); return p ? `<image href="${p}" ${box}/>` : `<use href="#${id.startsWith('m:') ? 'm-' + id.slice(2) : 'i-' + id}" ${box}/>`; };
+const inSvg = (id, box) => { const c = cellOf(id); if (c) return cellSvg(c, id, box); const p = picOf(id); return p ? `<image href="${p}" ${box}/>` : `<use href="#${id.startsWith('m:') ? 'm-' + id.slice(2) : 'i-' + id}" ${box}/>`; };
 // Fichier introuvable : même case, une seule fois.
-if (typeof document !== 'undefined') document.addEventListener('error', e => { const t = e.target; if (t.dataset?.pic && !t.dataset.ko) { t.dataset.ko = 1; t.src = noPic(t.dataset.pic); } }, true);
+if (typeof document !== 'undefined') document.addEventListener('error', e => { const t = e.target; if (t.dataset?.pic && !t.dataset.ko) { t.dataset.ko = 1; if (t.href) { const s = t.ownerSVGElement; s.setAttribute('viewBox', '0 0 96 96'); for (const [k, v] of [['width', 96], ['height', 96], ['href', noPic(t.dataset.pic)]]) t.setAttribute(k, v); } else t.src = noPic(t.dataset.pic); } }, true);
 const symbols = (all = !hasGame()) => `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${(all ? [...Object.keys(META), 'Power'] : ['Power']).map(i => `<symbol id="i-${i}" viewBox="0 0 64 64">${itemSvg(i)}</symbol>`).join('')}${all ? `<symbol id="i-Geyser" viewBox="0 0 64 64">${GEYSER}</symbol>` : ''}${Object.keys(DRAW).filter(i => all || SIGNS.includes('m:' + i)).map(i => `<symbol id="m-${i}" viewBox="0 0 96 96">${DRAW[i]()}</symbol>`).join('')}</svg>`;
