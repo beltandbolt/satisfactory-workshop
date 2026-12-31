@@ -307,7 +307,6 @@ function render(same) {
   $('#stats').innerHTML = P.nodes.length ? `<button data-act="report">${icon('Power')}${C.tot.gen ? (net >= 0 ? _`${mw(net)} en trop` : _`${mw(-net)} manquants`) : _`${mw(C.tot.use)} requis`}</button>${e ? `<button class="warn" data-act="issues">${_`${e} à régler`}</button>` : `<button class="fine" data-act="issues">${_`Équilibrée`}</button>`}` : '';
   const tip = !S.set.tips || !P.nodes.length ? '' : C.issues.some(i => i.t === 'miss') ? _`Bulle rouge : il manque une pièce. Touche-la pour choisir comment la produire.` : e ? _`Bulle jaune : un sous-produit est coincé. Touche-la pour lui trouver un usage.` : !sel ? (matchMedia('(hover:hover)').matches ? _`Cliquez sur un bâtiment ou un convoyeur pour le régler. Glissez un bâtiment pour le déplacer.` : _`Touche un bâtiment pour le régler. Garde le doigt dessus pour le déplacer.`) : '';
   const mt = P.man && MAN.tip(); $('#hint').hidden = P.man ? !mt : !tip; $('#hint').innerHTML = P.man ? mt : tip && `<span>${tip}</span><button data-act="notips">${_`Masquer`}</button>`; burstB();
-  $('#side [data-act=steps]').classList.toggle('on', !!App.steps?.on);
   $('[data-act=undo]').disabled = !undo.length; $('[data-act=redo]').disabled = !redo.length;
   document.body.classList.toggle('sel', !!sel || !!(P.man && MAN.selL) || !!App.steps?.on); inspect(); App.steps?.veil();
 }
@@ -319,7 +318,7 @@ const setSt = (p, v) => { const was = stOf(p); if (v === 'done' || was === 'done
 const stPick = (act, cur, x = '') => `<div class="stp">${Object.entries(ST()).map(([v, [l, d]]) => `<button data-act="${act}" data-v="${v}" ${x} class="${v}${v === cur ? ' on' : ''}" aria-pressed="${v === cur}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>`;
 const ICO = { save: '<svg viewBox="0 0 24 24"><path d="M5 3h11l4 4v14H4V3zM8 3v6h7V3M8 21v-7h8v7"/></svg>', ok: '<svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.500"/></svg>' };
 function auto() {
-  App.nextBar?.(P);
+  App.nextBar?.(P); $('#mnt').hidden = !P.nodes.length; // toujours là dès qu'il y a une usine
   const kb = $('#keep'); kb.hidden = !P.nodes.length; kb.className = P.saved ? 'ok ' + stOf(P) : ''; kb.innerHTML = P.saved ? `${ICO.ok}<span><b>${ST()[stOf(P)][0]}</b><small>${_`Changer l’état`}</small></span>` : `${ICO.save}<span><b>${_`Enregistrer`}</b><small>${S.games.length > 1 ? _`dans « ${esc(gname())} »` : _`dans Ma base`}</small></span>`;
   const e = $('#auto'), empty = !P.nodes.length; e.hidden = !empty; if (e.hidden) return; e.classList.add('mid');
   e.innerHTML = App.propose();
@@ -603,7 +602,7 @@ function place(asNew) {
   const huge = machines(T, S.set.mk) > LOT; T.x = !huge && (P.man || P.x); if (huge && !P.nodes.length) P.x = false; T.h = P.h; T.eq = !P.man && P.eq; T.wide = P.man; spread(T); fresh.clear();
   T.h = P.h; sel = null; T.nodes.forEach(n => fresh.add(n.id)); shut(); go('build');
   act(() => { const ox = P.nodes.length ? Math.max(...P.nodes.map(n => n.x)) + 6 : 0, oy = P.nodes.length ? Math.min(...P.nodes.map(n => n.y)) : 0; tidy(T, T.nodes, ox, oy); if (P.man) toManual(T, S.set); if (T.x !== P.x && !P.nodes.length) P.x = T.x; P.nodes.push(...T.nodes); P.links.push(...T.links); P.rt = P.man ? [] : [...(P.rt || []), ...(T.rt || [])]; P.ln = lanesKey(P); }, true);
-  fit(); if (!$('#toast').classList.contains('on')) toast(huge && !lot(P) && !P.man ? _`${nf(real(P))} machines placées et reliées, une icône par étape.` : _`${real(P)} machines placées et reliées. Touche-en une pour l’ajuster.`, ['steps', _`Étape par étape`]);
+  fit(); if (!$('#toast').classList.contains('on')) toast(huge && !lot(P) && !P.man ? _`${nf(real(P))} machines placées et reliées, une icône par étape.` : _`${real(P)} machines placées et reliées. Touche-en une pour l’ajuster.`);
 }
 
 // Bulles : il manque / il reste
@@ -728,7 +727,7 @@ let minText = () => { minText = () => {}; const go = L => { for (const r of L) {
 { const d = document.createElement('div'), G = Element.prototype.getBoundingClientRect; d.style.cssText = 'position:absolute;zoom:2;width:10px;height:1px'; document.body.append(d); const old = d.getBoundingClientRect().width < 15; d.remove();
   if (old) Element.prototype.getBoundingClientRect = function () { const r = G.call(this); if (Z === 1 || this.closest('#field,#mc,#m3,#vils,#ghost') || this.closest('#tour') && !this.closest('.say')) return r; return new DOMRect(r.x * Z, r.y * Z, r.width * Z, r.height * Z); }; }
 // ---- Tout est-il à jour ? La version de l'app, les recettes connues, les recettes nouvelles. Trois lignes qui se cochent : ça se voit même sans animation. ----
-const BUILD = 97, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
+const BUILD = 98, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
 let ck = { n: 3, last: null, fail: false }; // n : lignes déjà vérifiées ; last : numéro de la version en ligne (0 : inconnu)
 const newest = async () => { if (!HOSTED) return 0; try { const r = await fetch('sw.js', { cache: 'no-store', signal: AbortSignal.timeout?.(1e4) }), m = r.ok && /atelier-(\d+)/.exec(await r.text()); return m ? +m[1] : 0; } catch { return 0; } };
 function wikiBox() {
