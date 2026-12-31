@@ -41,7 +41,7 @@ function extractor(n, mk) {
   const i = n.item, p = PURITY[n.pur || 'norm'];
   if (i === 'Water') return { m: 'WaterPump', per: 120, mw: 20, n: n.rate / 120 };
   if (i === 'LiquidOil') return { m: 'OilPump', per: 120 * p, mw: 40, n: n.rate / (120 * p) };
-  if (i === 'NitrogenGas') return { m: 'FrackingExtractor', per: 60 * p, mw: 0, base: n.bs ?? 150 * Math.max(1, Math.ceil(n.rate / 800 - 1e-3)), n: n.ex ?? n.rate / (60 * p) }; // un pressuriseur par puits : environ 800/min
+  if (i === 'NitrogenGas') return { m: 'FrackingExtractor', per: 60 * p, mw: 0, base: n.sh ? 0 : n.bs ?? 150 * Math.max(1, Math.ceil(n.rate / 800 - 1e-3)), n: n.ex ?? n.rate / (60 * p) }; // un pressuriseur par puits : environ 800/min
   if (i in RAW) return { m: 'MinerMk' + mk, per: 30 * 2 ** mk * p, mw: [5, 15, 45][mk - 1], n: n.rate / (30 * 2 ** mk * p) };
   return null;
 }
@@ -97,7 +97,7 @@ function compute(plan, set = { mk: 2 }) {
     s.block = n.k === 'r' ? Object.keys(s.left).filter(i => outs.length > 1 && i !== mainOut(n) || RATE[n.r].gen) : [];
     s.mw = 0;
     if (n.k === 'r') { const r = RATE[n.r]; tot.machines += n.n; if (r.gen) { s.mw = -r.out.Power * amount(n); tot.gen -= s.mw; } else { s.mw = n.n * r.mw * (n.c / 100) ** 1.321929; tot.use += s.mw; } }
-    if (n.k === 'src') { tot.raw[n.item] = (tot.raw[n.item] || 0) + n.rate; const e = extractor(n, set.mk); s.ext = e; if (e) { s.mw = (e.base || 0) + e.mw * e.n; tot.use += s.mw; tot.machines += n.item === 'NitrogenGas' ? bats(e.n) : count(n, set.mk); } }
+    if (n.k === 'src') { tot.raw[n.item] = (tot.raw[n.item] || 0) + n.rate; const e = extractor(n, set.mk); s.ext = e; if (e) { s.mw = (e.base || 0) + e.mw * e.n; tot.use += s.mw; tot.machines += n.sh ? 0 : n.item === 'NitrogenGas' ? bats(e.n) : count(n, set.mk); } }
     if (n.k === 'sink') { const k = count(n); s.mw = 30 * k; tot.use += 30 * k; tot.machines += k; const p = (s.got[n.item] || 0) * ITEMS[n.item][2]; s.points = p; tot.points += p; }
     if (n.k === 'out') tot.make[n.item] = (tot.make[n.item] || 0) + (s.got[n.item] || 0);
     for (const i in s.miss) issues.push({ id: n.id, t: 'miss', i, q: s.miss[i] });
@@ -135,7 +135,7 @@ function autolink(plan, focus) {
 // Un puits d'azote reste en un seul bloc par tuyau : ses extracteurs partagent un pressuriseur.
 // Fin de ligne : un bâtiment par convoyeur ou tuyau. Arrivée : autant de foreuses que le débit l'exige, et jamais plus d'un convoyeur chacune.
 const count = (n, mk) => {
-  if (n.k in LOGI) return 0; if (n.k === 'r') return n.n; if (isEnd(n)) return n.n || (n.g || POSED.has(n) ? 1 : n.rate ? linesFor(n.item, n.rate) : ENDS.get(n) || 1);
+  if (n.k in LOGI) return 0; if (n.sh) return 1; if (n.k === 'r') return n.n; if (isEnd(n)) return n.n || (n.g || POSED.has(n) ? 1 : n.rate ? linesFor(n.item, n.rate) : ENDS.get(n) || 1);
   return Math.max(POSED.has(n) ? 1 : linesFor(n.item, n.rate), n.item === 'NitrogenGas' ? 1 : Math.ceil((extractor(n, mk)?.n || 1) - 1e-3));
 };
 // Un groupe éclaté trop gros pour un convoyeur se coupe en lignes indépendantes, pleines sauf la dernière. perLine : machines par ligne ; n : une de ses machines.
@@ -429,11 +429,12 @@ function nearestFree(plan, x, y) {
 }
 
 // Transforme une solution du moteur en nœuds. Avec `merge`, agrandit les bâtiments déjà posés.
-function build(plan, sol, goals, { merge = false, out = true } = {}) {
+function build(plan, sol, goals, { merge = false, out = true, mine } = {}) {
   const add = [], base = merge ? plan.nodes : [];
   const get = (f, mk) => { const e = base.find(f); if (e) return e; const n = mk(); add.push(n); return n; };
   for (const [r, a] of Object.entries(sol.recipes)) { const n = get(n => n.k === 'r' && n.r === r, () => newRecipe(r, 1e-9, 0, 0)); setAmount(n, (add.includes(n) ? 0 : amount(n)) + a); }
-  for (const [item, q] of Object.entries(sol.raw)) { const n = get(n => n.k === 'src' && n.item === item, () => ({ id: uid(), k: 'src', item, rate: 0, x: 0, y: 0 })); n.rate += q; }
+  for (const [item, q] of Object.entries(sol.raw)) { const n = get(n => n.k === 'src' && n.item === item && !n.sh, () => ({ id: uid(), k: 'src', item, rate: 0, x: 0, y: 0 })); n.rate += q; }
+  mine?.(add); // une partie peut venir de foreuses déjà bâties ailleurs (miners.js)
   if (out) for (const item in goals) if (item !== 'Power') add.push({ id: uid(), k: 'out', item, rate: goals[item] * sol.t, x: 0, y: 0 });
   // reste solide : au broyeur, ou en stockage s'il le refuse (déchets radioactifs)
   for (const item in sol.surplus) if (sol.surplus[item] > .01 && !fluid(item) && !(item in goals)) { const k = ITEMS[item][2] > 0 ? 'sink' : 'out'; get(n => n.k === k && n.item === item && !n.rate, () => ({ id: uid(), k, item, rate: 0, x: 0, y: 0 })); }
@@ -479,7 +480,7 @@ function balance(plan) {
   const drop = new Set();
   for (const r of allow) { const g = mov.filter(n => n.r === r), cur = g.reduce((a, n) => a + amount(n), 0), k = (s.recipes[r] || 0) / cur; g.forEach(n => k < 1e-6 ? drop.add(n.id) : setAmount(n, amount(n) * k)); }
   const src = plan.nodes.filter(n => n.k === 'src'), add = [];
-  for (const i of new Set(src.map(n => n.item))) { const g = src.filter(n => n.item === i), cur = g.reduce((a, n) => a + n.rate, 0), q = s.raw[i] || 0; g.forEach(n => q < 1e-6 ? drop.add(n.id) : n.rate = cur ? n.rate * q / cur : q / g.length); }
+  for (const i of new Set(src.map(n => n.item))) { let g = src.filter(n => n.item === i), q = s.raw[i] || 0; const lent = g.filter(n => n.sh).reduce((a, n) => a + n.rate, 0); if (lent && q >= lent && g.some(n => !n.sh)) { g = g.filter(n => !n.sh); q -= lent; } const cur = g.reduce((a, n) => a + n.rate, 0); /* ce qui est emprunté ailleurs ne bouge pas : seules les foreuses d'ici s'ajustent */ g.forEach(n => q < 1e-6 ? drop.add(n.id) : n.rate = cur ? n.rate * q / cur : q / g.length); }
   for (const i in s.raw) if (!src.some(n => n.item === i)) { const [x, y] = nearestFree(plan, plan.nodes[0].x, Math.min(...plan.nodes.flatMap(n => [n.y, ...(n.ps || []).map(q => q[1] ?? n.y)])) - 5); const n = { id: uid(), k: 'src', item: i, rate: s.raw[i], x, y }; plan.nodes.push(n); add.push(n); }
   plan.nodes = plan.nodes.filter(n => !drop.has(n.id)); plan.links = plan.links.filter(l => !drop.has(l.a) && !drop.has(l.b));
   autolink(plan); return true;

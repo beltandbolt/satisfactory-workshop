@@ -1,6 +1,6 @@
 // Un rechargement (nouvelle version, onglet mis en veille par l'appareil) ne doit pas se voir : on retient où en est la personne et on s'y remet.
 {
-const { S, $, A } = App, KEY = 'fw-ou', LIFE = 30 * 60e3, SCR = ['#models', '#progress', '#transport', '#base .bl', '#base .bp', '#sheet .bd', '#insp', '#leg', '#mcard', '#hello .hb'];
+const { S, $, A } = App, KEY = 'fw-ou', LIFE = 30 * 60e3, SCR = ['#models', '#progress', '#transport', '#base .bl', '#base .bp', '#codex', '#sheet .bd', '#insp', '#leg', '#mcard', '#hello .hb'];
 // Fenêtres qu'on peut rouvrir en rejouant le geste qui les a ouvertes : aucune ne change une usine.
 const OPENS = new Set(['calc', 'pw', 'settings', 'coup', 'plans', 'look', 'report', 'issues', 'games', 'keep', 'alts', 'inv', 'f-menu', 'sg', 't-line', 't-phase', 'g-build', 't-pw', 'swap', 'in', 'out', 'h-visit', 'p-share', 'raw', 'wipe', 'man']);
 let op = null, was = '', last = '';

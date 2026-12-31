@@ -144,7 +144,7 @@ const shape = p => p.nodes.map(n => n.id).join() + '|' + p.links.map(l => l.a + 
 function act(fn, free, same) { // same : seules des places ou des états changent, le calcul reste bon
   if (other()) return inGear(P, () => act(fn, free, same));
   const s = snap(), was = snapC && { k: sig(snapC, P), f: form(P) }, ids = new Set(P.nodes.map(n => n.id)), ok = !free && !was && !P.man && P.nodes.length > 1 && neat(P), k = was ? '' : shape(P), x0 = Math.min(...P.nodes.map(n => n.x)), y0 = Math.min(...P.nodes.map(n => n.y)), hand = P.man; let r;
-  try { r = fn(); if (hand && !P.man && machines(P, S.set.mk) > LOT) P.x = false; if (!P.man && !lot(P)) fitLines(P); spread(P, was); } catch (e) { restore(s); sel = null; render(); throw e; } // une action qui échoue ne laisse jamais une usine à moitié changée
+  try { r = fn(); App.digs?.check(true); if (hand && !P.man && machines(P, S.set.mk) > LOT) P.x = false; if (!P.man && !lot(P)) fitLines(P); spread(P, was); } catch (e) { restore(s); sel = null; render(); throw e; } // une action qui échoue ne laisse jamais une usine à moitié changée
   fresh.forEach(id => ids.has(id) && fresh.delete(id));
   // une usine bien rangée le reste
   if (ok && !P.man && !P.eq && !lot(P) && shape(P) !== k && !neat(P)) tidy(P, P.nodes, x0, y0);
@@ -261,7 +261,7 @@ function drawLinks() {
   world.classList.toggle('still', P.links.length > 45); world.classList.toggle('h', !!P.h);
 }
 // Combien de bâtiments derrière une icône : machines, foreuses, broyeurs, conteneurs. 0 : un seul conteneur ou broyeur, rien à dire.
-const built = n => n.k === 'src' && n.item === 'NitrogenGas' ? Math.ceil((C.st[n.id]?.ext || extractor(n, kit().mk)).n - 1e-3) : cnt(n), tally = n => { const k = built(n); return k > 1 || n.k === 'r' || n.k === 'src' && C.st[n.id].ext ? k : 0; };
+const built = n => n.k === 'src' && n.item === 'NitrogenGas' ? Math.ceil((C.st[n.id]?.ext || extractor(n, kit().mk)).n - 1e-3) : cnt(n), tally = n => { if (n.sh) return 0; const k = built(n); return k > 1 || n.k === 'r' || n.k === 'src' && C.st[n.id].ext ? k : 0; };
 // Ce qu'un bâtiment affiche
 function face(n) {
   const s = C.st[n.id], main = mainOut(n), gen = n.k === 'r' && RATE[n.r].gen, miss = Object.keys(s.miss), it = gen ? Object.keys(RATE[n.r].in)[0] : main;
@@ -274,7 +274,7 @@ function nodeHtml(n) {
   if (isLogi(n)) return MAN.nodeHtml(n);
   const { s, it, rate, lab, ct, miss, left } = face(n);
   const bub = (i, c) => `<button class="bub ${c}" data-bub="${c === 'miss' ? 'in' : 'out'}" data-n="${n.id}" data-i="${i}" aria-label="${c === 'miss' ? _`Il manque` : _`Disponible :`} ${esc(name(i))}">${icon(i)}<b>${c === 'miss' ? '−' + nf(s.miss[i]) : '+' + nf(s.left[i])}</b></button>`;
-  return `<div class="node ${n.k}${P.man && n.rot & 1 ? ' rv' : ''}${sel === n.id ? ' sel' : ''}${miss.length ? ' bad' : ''}${n.done ? ' done' : ''}${fresh.has(n.id) ? ' pop' : ''}" data-node="${n.id}" role="button" tabindex="0" aria-label="${esc(lab)} ${rate}" style="left:${n.x * CELL}px;top:${n.y * CELL}px${fresh.has(n.id) ? `;animation-delay:${Math.min(1400, Math.round((P.h ? n.x * 3 + n.y : n.y * 3 + n.x) * grow))}ms` : ''}"><div class="sp">${mach(sprite(n))}</div><div class="it">${icon(it)}</div>${byHand(n) ? `<div class="ct hnd" title="${_`Dépôt manuel`}">${HANDSVG}<span>${_`À la main`}${ct ? ' ×' + ct : ''}</span></div>` : ct ? `<div class="ct"${ct < 2 ? " data-one" : ""}>×${ct}</div>` : ''}<div class="lb"><span>${esc(lab)}</span><b>${rate.replace(/( ?m³)?\/min$/, '<u>$&</u>')}</b></div>${miss.length && !P.man ? `<div class="bubs up">${miss.map(i => bub(i, 'miss')).join('')}</div>` : ''}${left.length && !P.man ? `<div class="bubs dn">${left.map(i => bub(i, s.block.includes(i) ? 'block' : '')).join('')}</div>` : ''}</div>`;
+  return `<div class="node ${n.k}${P.man && n.rot & 1 ? ' rv' : ''}${sel === n.id ? ' sel' : ''}${miss.length ? ' bad' : ''}${n.done ? ' done' : ''}${fresh.has(n.id) ? ' pop' : ''}" data-node="${n.id}" role="button" tabindex="0" aria-label="${esc(lab)} ${rate}" style="left:${n.x * CELL}px;top:${n.y * CELL}px${fresh.has(n.id) ? `;animation-delay:${Math.min(1400, Math.round((P.h ? n.x * 3 + n.y : n.y * 3 + n.x) * grow))}ms` : ''}"><div class="sp">${mach(sprite(n))}</div><div class="it">${icon(it)}</div>${byHand(n) ? `<div class="ct hnd" title="${_`Dépôt manuel`}">${HANDSVG}<span>${_`À la main`}${ct ? ' ×' + ct : ''}</span></div>` : n.sh ? `<div class="ct hnd shr">${_`Partagée`}</div>` : ct ? `<div class="ct"${ct < 2 ? " data-one" : ""}>×${ct}</div>` : ''}<div class="lb"><span>${esc(lab)}</span><b>${rate.replace(/( ?m³)?\/min$/, '<u>$&</u>')}</b></div>${miss.length && !P.man ? `<div class="bubs up">${miss.map(i => bub(i, 'miss')).join('')}</div>` : ''}${left.length && !P.man ? `<div class="bubs dn">${left.map(i => bub(i, s.block.includes(i) ? 'block' : '')).join('')}</div>` : ''}</div>`;
 }
 let grow = 0;
 const burst_ = () => P.nodes.some(n => n.g) && !P.nodes.some(n => cnt(n) > 1); // tout est-il éclaté ?
@@ -325,7 +325,7 @@ const seg = (act, o, cur, ref) => `<div class="seg">${o.map(([v, l]) => { const 
 const opts = (act, o, cur) => `<div class="op">${o.map(([v, l, d]) => `<button data-act="${act}" data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}" aria-pressed="${String(cur) === String(v)}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>`;
 const inf = k => `<button class="inf" data-act="info" data-k="${k}" aria-label="${_`Explication`}">i</button>`;
 const INFO = {
-  grid: () => _`Ce que tes centrales produisent, moins ce que toutes tes usines consomment. En rouge : il manque du courant.`,
+  grid: () => _`Ce que vos centrales produisent, moins ce que vos usines consomment. Seules les usines terminées comptent ; en gris, le résultat une fois tout construit. En rouge, avec un moins : il manque ce courant. À zéro, la production égale la consommation.`,
   todo: () => _`Les pièces qu’il faut livrer ou payer pendant cette phase. Une usine que tu planifies ici coche sa pièce toute seule.`,
   net: () => _`Ce que tes usines livrent, moins ce que tes autres usines vont chercher ailleurs. En rouge : il en manque.`,
   near: () => _`Filons les plus proches de ta base que tu n’as pas marqués exploités, à vol d’oiseau. Les distances au sol sont plus longues.`,
@@ -378,8 +378,9 @@ function inspect() {
     const e = s.ext, hb = byHand(n), t = { src: e ? mname(e.m) : hb ? _`Dépôt manuel dans un conteneur` : fluid(n.item) ? _`Entrée par tuyau` : _`Conteneur d’entrée`, out: _`Livraison`, sink: mname('ResourceSink') }[n.k];
     h = head(icon(n.item), n.item, esc(name(n.item)), `${esc(t)}${e ? ` · ${mw(s.mw)}` : ''}${n.k === 'sink' ? ` · ${_`${nf(sum(m => C.st[m.id].points))} points/min`}` : ''}`);
     if (n.k !== 'sink') h += `<div class="ctl"><label for="f-q">${n.k === 'src' ? _`Débit` : _`Objectif`}${unit(n.item)}${stepper('f-q', n.rate ? plain(sum(m => m.rate)) : '', _`Débit`)}</label><label>${n.k === 'src' ? _`Disponible` : _`Reçu`}<span class="st ro">${nf(n.k === 'src' ? s.left[n.item] || 0 : sum(m => C.st[m.id].got[n.item] || 0))}</span></label></div>`;
-    if (e && n.item !== 'Water') h += `<div class="fld" style="margin-top:10px">${_`Pureté du nœud`} ${inf('pur')}${seg('pur', [['imp', _`Impur`], ['norm', _`Normal`], ['pur', _`Pur`]], n.pur || 'norm')}</div>`;
-    if (e) h += `<p class="nt">${_`${bats(e.n)} × ${esc(mname(e.m))} à ${nf(e.n / bats(e.n) * 100)} %, soit ${nf(e.per)}${unit(n.item)} chacun au maximum.`}</p>`;
+    if (e && n.item !== 'Water' && !n.sh) h += `<div class="fld" style="margin-top:10px">${_`Pureté du nœud`} ${inf('pur')}${seg('pur', [['imp', _`Impur`], ['norm', _`Normal`], ['pur', _`Pur`]], n.pur || 'norm')}</div>`;
+    if (e && !n.sh) h += `<p class="nt">${_`${bats(e.n)} × ${esc(mname(e.m))} à ${nf(e.n / bats(e.n) * 100)} %, soit ${nf(e.per)}${unit(n.item)} chacun au maximum.`}</p>`;
+    if (e) h += App.digs.note(n);
     if (hb) { const q = sum(m => m.rate); h += `<div class="hbx">${HANDSVG}<div><b>${_`Vous déposez cette matière vous-même.`}</b><p>${HOW[n.item]()}</p><p>${_`Quantité : ${nf(q * 60)} par heure de jeu. Un conteneur plein dure ${nf(24 * ITEMS[n.item][4] / q / 60, 1)} h.`}</p></div></div>`; }
     if (n.k !== 'sink' && n.item !== 'Water' && !hb) more = `<button class="bt" data-act="haul" data-i="${n.item}" data-q="${n.k === 'src' ? n.rate : n.rate || s.got[n.item] || 0}">${_`Calculer le transport`}</button>`;
   }
@@ -461,7 +462,7 @@ function mapMax(q, got, f) { // débit que donne la carte exploitée en entier, 
 }
 let sol = null; // { s: solution, goals, name }
 const row = (o, d) => Object.entries(o).filter(([, q]) => q > .004).map(([i, q]) => `<span title="${esc(name(i))}">${icon(i)}${nf(q)}</span>`).join('') || d;
-const real = p => p.nodes.reduce((s, n) => s + (n.k === 'out' ? 0 : cnt(n, p)), 0); // ce qui se construit vraiment, extracteurs compris, sans le conteneur de sortie
+const real = p => p.nodes.reduce((s, n) => s + (n.k === 'out' || n.sh ? 0 : cnt(n, p)), 0); // ce qui se construit vraiment, extracteurs compris, sans le conteneur de sortie
 function sizing(s, goals, end) { const p = { nodes: [], links: [] }; build(p, s, goals); if (end) App.grind?.(p, goals, true); fitLines(p); const t = compute(p, S.set).tot, ms = {}; p.nodes.forEach(x => { const m = x.k === 'r' ? RATE[x.r].m : x.k === 'sink' ? 'ResourceSink' : x.k === 'out' || x.k === 'src' && !(x.item in RAW) && !fluid(x.item) ? 'StorageContainerMk1' : ''; if (m) ms[m] = (ms[m] || 0) + cnt(x, p); }); return { t, ms, n: real(p) }; }
 // ---- À la main ou automatique ? ----
 const handOf = s => Object.keys(s.raw || {}).filter(i => NATURE.includes(i));
@@ -494,7 +495,7 @@ function facts(s, goals) {
 }
 // Où prendre les ressources, et quel transport devient utile, si la base est placée.
 function near(s) {
-  if (!S.me.base || !App.near) return ''; const L = Object.entries(s.raw).filter(([i]) => i !== 'Water').map(([i, q]) => [i, q, App.near(i, q)]).filter(e => e[2]); if (!L.length) return '';
+  if (!S.me.base || !App.near) return ''; const L = Object.entries(s.raw).filter(([i]) => i !== 'Water').map(([i, q]) => [i, App.digs.share(i, q)?.own ?? q]).filter(e => e[1] > .01).map(([i, q]) => [i, q, App.near(i, q)]).filter(e => e[2]); if (!L.length) return '';
   const how = (i, q, d) => d < 500 ? (fluid(i) ? _`tuyau` : _`convoyeur`) : d < 1500 ? (fluid(i) ? _`tuyau avec pompes ou train` : _`long convoyeur ou camion`) : _`train conseillé`;
   return `<div class="nr"><p>${_`Le plus proche de ta base`} ${inf('near')}</p>${L.map(([i, q, n]) => `<button data-act="n-go" data-i="${i}" data-q="${q}" data-m="${n.d}"><span class="pic">${icon(i)}</span><span><b>${n.d < 1000 ? nf(n.d) + ' m' : nf(n.d / 1000, 1) + ' km'}</b> ${n.k > 1 ? _`${n.k} filons` : _`1 filon`} · ${how(i, q, n.d)}</span></button>`).join('')}</div>`;
 }
@@ -516,8 +517,10 @@ function result() {
   if (part > 1 + 1e-6 && !ph && !s.mix) { const r = best(capped(qm || q), c.hand).s; if (c.mode !== 'max' && r.ok && r.t > .99999) { s = r; [top, part] = shareOf(s); } else lim = part < Infinity ? mapMax(qm || q, got, part) : 0; } // un autre dosage tient parfois dans la carte
   App.recPrune(c, s); const miss = lacks(s); sol = { s, q, qm, got, hand: c.hand, goals: q.goals, miss, name: () => ph ? _`Usine complète, phase ${c.ph + 1}` : pw ? `${App.fuelName(c.gen)} ${mw(got)}` : `${name(c.want)} ${nf(got)}${unit(c.want)}` };
   const big = ph ? `${App.phaseIcon(c.ph)}<span>${_`Phase ${c.ph + 1}`} <small>${_`${Object.keys(q.goals).length} pièces différentes`}</small></span>` : `${icon(c.want)}<span>${pw ? mw(got).replace(/ (.W)$/, '<small> $1</small>') : `${nf(got)}<small>${unit(c.want)}</small>`}</span>`;
-  return lackBox(miss) + `<div class="res"><div class="big">${big}</div>${pw ? App.powerNote(sizing(s, q.goals).t, s) : ''}${s.mix ? App.mixNote(s, got) : s.t < .999 && c.mode !== 'max' ? `<p class="nt">${_`Tes ressources ne permettent que ${nf(s.t * 100)} % du débit voulu.`}</p>` : ''}${part ? mapBar(s, part, lim) : ''}${facts(s, q.goals)}<div id="c-tip"></div></div>${handBox(w, c.hand)}${ph ? `<button class="bt wide" data-act="pw" data-p="${c.ph}">${icon('Power')}${_`Bâtir la centrale qu’il lui faut`}</button><h3>${_`Produit par minute`}</h3><div class="mini">${Object.entries(q.goals).sort((a, b) => b[1] - a[1]).map(([i, v]) => `<span>${icon(i)}<span><b>${nf(v)}</b> ${esc(name(i))}</span></span>`).join('')}</div>` : ''}`;
+  return lackBox(miss) + `<div class="res"><div class="big">${big}</div>${pw ? App.powerNote(sizing(s, q.goals).t, s) : ''}${s.mix ? App.mixNote(s, got) : s.t < .999 && c.mode !== 'max' ? `<p class="nt">${_`Tes ressources ne permettent que ${nf(s.t * 100)} % du débit voulu.`}</p>` : ''}${part ? mapBar(s, part, lim) : ''}${App.digs.tip(s, got)}${pw || c.burn ? '' : nukeNote(s)}${facts(s, q.goals)}<div id="c-tip"></div></div>${handBox(w, c.hand)}${ph ? `<button class="bt wide" data-act="pw" data-p="${c.ph}">${icon('Power')}${_`Bâtir la centrale qu’il lui faut`}</button><h3>${_`Produit par minute`}</h3><div class="mini">${Object.entries(q.goals).sort((a, b) => b[1] - a[1]).map(([i, v]) => `<span>${icon(i)}<span><b>${nf(v)}</b> ${esc(name(i))}</span></span>`).join('')}</div>` : ''}`;
 }
+// Une pièce faite de déchets radioactifs oblige à bâtir des réacteurs : il faut le dire, sinon ce courant semble sortir de nulle part.
+const nukeNote = s => { const L = Object.entries(s.recipes).filter(([r, n]) => RATE[r].gen && n > 1e-6); if (!L.length) return ''; const n = L.reduce((t, [, k]) => t + Math.ceil(k - 1e-3), 0), w = Object.keys(RATE[L[0][0]].netOut).find(i => i !== 'Power'); return `<p class="nt nuk">${icon('Power')}<span>${w ? _`Il faut : ${low(w)}. Seule une centrale en produit : ${n} × ${esc(mname(RATE[L[0][0]].m))} incluse(s), qui donnent aussi ${mw(L.reduce((t, [r, k]) => t + k * RATE[r].netOut.Power, 0))}.` : _`Centrales incluses : ${n}.`}</span></p>`; };
 const mapBar = (s, f, lim) => { // une ligne par matière première : cette usine, et derrière elle ce que prennent déjà les autres
   const w = App.mapTot(), o = others(), pct = f => { const p = f * 100; return pcs(p > 0 && p < .1 ? '< ' + nf(.1) : nf(p)); }, L = Object.entries(s.raw).filter(([i, v]) => w[i] && v > 1e-6).map(([i, v]) => [i, v / w[i], (o.raw[i] || 0) / w[i]]).sort((a, b) => b[1] + b[2] - a[1] - a[2]), some = L.some(e => e[2] > 1e-6), over = f > 1 + 1e-6, alone = L.some(e => e[1] > 1 + 1e-6);
   return `<div class="msh"><p><span>${_`Part de la carte`} ${inf('mapmax')}</span></p>${some ? `<p class="mlg"><span><i></i>${_`Cette usine`}</span><span><i class="o"></i>${_`Vos autres usines (${o.n})`}</span></p>` : ''}<div class="mrs">${L.map(([i, a, b]) => `<div class="mr${a + b > 1 + 1e-6 ? ' over' : ''}">${icon(i)}<div><p><b>${esc(name(i))}</b><em>${pct(a)}</em></p><div class="bar"><i class="o" style="width:${Math.min(100, b * 100)}%"></i><i style="width:${Math.max(a * 100 > .6 ? 0 : .6, Math.min(100 - Math.min(100, b * 100), a * 100))}%"></i></div>${b > 1e-6 ? `<small>${_`Avec vos autres usines : ${`<b>${pct(a + b)}</b>`}`}</small>` : ''}</div></div>`).join('')}</div>${over ? `<p class="mno">${alone ? _`La planète entière n’y suffit pas. Un tel appétit est noté à votre dossier.` : _`Vos autres usines en prennent déjà trop : la carte ne peut plus tout fournir.`}</p>` : ''}${lim ? `<button class="tip" data-act="c-map">${_`Ramener au maximum de la carte : ${`<b>${nf(lim)}${unit(S.calc.want)}</b>`}`}</button>` : ''}</div>`;
@@ -527,7 +530,7 @@ function resRows() {
   const c = S.calc, raw = sol?.s.raw || {}, ord = i => { const k = Object.keys(RAW).indexOf(i); return k < 0 ? 99 : k; }, max = c.mode === 'max', L = [...new Set([...c.have.filter(h => isRes(h[0])).map(h => h[0]), ...Object.keys(raw).filter(isRes)])].sort((a, b) => ord(a) - ord(b));
   const line = (i, v, set, sub, rm) => `<div class="have hv${set ? ' set' : ''}" data-i="${i}"><button class="pk" data-act="c-item" data-i="${i}" aria-label="${_`Changer`}">${icon(i)}</button><div><b>${esc(name(i))}</b><small>${sub}</small></div>${stepper('h-' + i, plain(r2q(v)), name(i) + unit(i))}${rm ? `<button class="rm" data-act="c-rm" data-i="${i}" aria-label="${_`Retirer`}">×</button>` : ''}</div>`;
   const used = (i, v) => { const u = raw[i] || 0; return !sol ? '' : u > v * .999 ? `<em class="lim">${_`Limite : tout est utilisé`}</em>` : _`${nf(u)} utilisés sur ${nf(v)}`; };
-  return L.map(i => { const h = c.have.find(h => h[0] === i), typed = max && h && h[1] > 0; return line(i, typed ? h[1] : raw[i] || 0, typed, typed ? used(i, h[1]) : _`calculé`, typed || h && c.only); }).join('') + parts().map(([i, v]) => line(i, v, true, `${_`D’une autre usine`}${sol ? ' · ' + used(i, v) : ''}`, true)).join('');
+  return L.map(i => { const h = c.have.find(h => h[0] === i), typed = max && h && h[1] > 0; return line(i, typed ? h[1] : raw[i] || 0, typed, (typed ? used(i, h[1]) : isRes(i) && raw[i] ? '' : _`calculé`) + (raw[i] ? App.digs.line(i, raw[i]) || (typed ? '' : _`calculé`) : ''), typed || h && c.only); }).join('') + parts().map(([i, v]) => line(i, v, true, `${_`D’une autre usine`}${sol ? ' · ' + used(i, v) : ''}`, true)).join('');
 }
 const inGW = () => S.calc.kind === 'power' && S.calc.gw, shown = q => inGW() ? plain(q / 1000) : plain(r2q(q));
 // Mise à jour pendant la frappe : le champ actif n'est jamais reconstruit, le calcul attend une pause.
@@ -562,7 +565,7 @@ function calc() {
   <div class="row qk">${[60, 120, 240, 300, 480, 600, 780, 1200].map(v => `<button data-act="c-qk" data-v="${v}">${v}</button>`).join('')}</div>
   <button class="bt" data-act="c-add" style="margin-top:10px;width:100%">${_`Ajouter une ressource ou une pièce`}</button>`;
   open(_`Nouvelle usine`, `${App.kindBar(c)}<div class="two"><div class="a">${k === 'phase' ? App.phasePane(c) : both()}</div>
-  <div class="r"><div id="calc-res">${res}</div>${drawOpt()}</div>
+  <div class="r"><div id="calc-res">${res}</div>${App.digs.sw()}${drawOpt()}</div>
   <div class="o"><div id="rec-box">${App.recBox()}</div>
   ${pw ? '' : sw('c-burn', c.burn, _`Brûler les restes de carburant`, _`Les sous-produits pétroliers alimentent des génératrices au lieu du broyeur`)}
   ${k === 'phase' ? '' : sw('c-only', c.only, _`Rien d’autre que ces ressources`, _`Sinon les minerais manquants sont ajoutés. L’eau reste permise.`)}</div></div>`, foot(), 'calc');
@@ -579,7 +582,7 @@ function preview(o) {
 }
 function place(asNew) {
   if (!sol || sol.miss?.length) return; if (sol.s.mix) sol = App.mixCut(sol); const { s, goals } = sol, T = { nodes: [], links: [] }; if (P.nodes.length ? !asNew && P.gear : (delete P.gear, 0)) T.gear = P.gear; // ajoutée à une usine : même équipement qu'elle
-  build(T, s, goals); App.grind?.(T, goals); fitLines(T);
+  build(T, s, goals, { mine: App.digs.split(asNew || !P.nodes.length ? null : P) }); App.grind?.(T, goals); fitLines(T);
   if (asNew && P.nodes.length) { rest(); asleep = null; const p = mkPlan(''); S.plans.unshift(p); P = p; S.cur = p.id; undo = []; redo = []; }
   if (!P.nodes.length) { P.man = false; P.links = []; P.name = sol.name().slice(0, 60); if (sol.pow) P.pow = sol.pow; P.h = land(); P.x = S.set.x; P.eq = S.set.eq; }
   const huge = machines(T, S.set.mk) > LOT; T.x = !huge && (P.man || P.x); if (huge && !P.nodes.length) P.x = false; T.h = P.h; T.eq = !P.man && P.eq; T.wide = P.man; spread(T); fresh.clear();
@@ -621,7 +624,7 @@ function buildQ() {
 }
 const extend = only => { for (const q of buildQ()) { const r = complete(P, only, q); if (r.ok) return r; } return { ok: false }; };
 // Un bâtiment et son nombre, ou rien pour une livraison vide
-const whatOf = n => { const m = isLogi(n) ? MAN.kind(n) : n.k === 'r' ? RATE[n.r].m : n.k === 'sink' ? 'ResourceSink' : n.k === 'out' ? 'StorageContainerMk1' : C.st[n.id].ext?.m || (fluid(n.item) ? null : inlet(n.item)); return m && [m, isLogi(n) ? 1 : built(n)]; };
+const whatOf = n => { if (n.sh) return null; const m = isLogi(n) ? MAN.kind(n) : n.k === 'r' ? RATE[n.r].m : n.k === 'sink' ? 'ResourceSink' : n.k === 'out' ? 'StorageContainerMk1' : C.st[n.id].ext?.m || (fluid(n.item) ? null : inlet(n.item)); return m && [m, isLogi(n) ? 1 : built(n)]; };
 const bill = () => { const ms = {}; let n = 0; const lines = P.man ? P.links.reduce((s, l) => s + (l.par || 1), 0) : kitUse(P, null, S.set).lines; for (const x of P.nodes) { const w = whatOf(x); if (!w) continue; ms[w[0]] = (ms[w[0]] || 0) + w[1]; if (!isLogi(x)) n += w[1]; } return { ms, n, lines, t: C.tot, bad: C.issues.length }; };
 // Essai : f transforme l'usine, le résultat est noté, puis tout revient en place. Rien n'est enregistré ni dessiné.
 function trial(f) {
@@ -676,7 +679,7 @@ const basePick = (cur, act, skip, neu = '') => `<div class="op bases">${S.games.
 // Range une usine dans une autre base que celle ouverte. Vide si l'appareil n'a plus de place, ou si la base n'existe plus : rien n'a bougé.
 function sendTo(p, id, label) {
   const neu = id === '+', t = Date.now(); if (!neu && !S.games.some(g => g.id === id)) return ''; if (neu) { id = uid(); S.games.push({ id, name: label || '' }); }
-  const o = stash(id) || {}, q = { ...structuredClone(lite(p)), gm: id, saved: true, t: t + 1 }; if (STORE.frozen) { if (neu) S.games.pop(); return ''; } /* ne jamais écraser une sauvegarde illisible */ if (!q.gear && stOf(q) === 'done') q.gear = kitOf(S.set); delete q.b; o.plans = [q, ...(o.plans || []).filter(x => x.id !== p.id && (x.nodes.length || x.saved))]; o.cur = q.id;
+  const o = stash(id) || {}, q = { ...structuredClone(lite(p)), gm: id, saved: true, t: t + 1 }; if (STORE.frozen) { if (neu) S.games.pop(); return ''; } /* ne jamais écraser une sauvegarde illisible */ if (!q.gear && stOf(q) === 'done') q.gear = kitOf(S.set); delete q.b; q.nodes.forEach(n => { delete n.sh; delete n.from; }); /* ses prêteurs restent dans l'ancienne partie */ o.plans = [q, ...(o.plans || []).filter(x => x.id !== p.id && (x.nodes.length || x.saved))]; o.cur = q.id;
   try { localStorage.setItem(gkey(id), JSON.stringify(o)); } catch { if (neu) S.games.pop(); return ''; }
   S.plans = S.plans.filter(x => x.id !== p.id); S.gone[p.id] = t; if (cloud) cloud(q); /* partie d'ici : un autre onglet ouvert ne la ramène pas */ if (P.id === p.id) { if (!S.plans.length) { const n = mkPlan(NEW()); n.h = land(); n.x = S.set.x; S.plans.push(n); } openPlan(S.plans.find(x => !x.nodes.length) || S.plans[0]); } local(); labels(); return id;
 }
@@ -706,7 +709,7 @@ let minText = () => { minText = () => {}; const go = L => { for (const r of L) {
 { const d = document.createElement('div'), G = Element.prototype.getBoundingClientRect; d.style.cssText = 'position:absolute;zoom:2;width:10px;height:1px'; document.body.append(d); const old = d.getBoundingClientRect().width < 15; d.remove();
   if (old) Element.prototype.getBoundingClientRect = function () { const r = G.call(this); if (Z === 1 || this.closest('#field,#mc,#m3,#vils,#ghost') || this.closest('#tour') && !this.closest('.say')) return r; return new DOMRect(r.x * Z, r.y * Z, r.width * Z, r.height * Z); }; }
 // ---- Tout est-il à jour ? La version de l'app, les recettes connues, les recettes nouvelles. Trois lignes qui se cochent : ça se voit même sans animation. ----
-const BUILD = 88, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
+const BUILD = 90, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
 let ck = { n: 3, last: null, fail: false }; // n : lignes déjà vérifiées ; last : numéro de la version en ligne (0 : inconnu)
 const newest = async () => { if (!HOSTED) return 0; try { const r = await fetch('sw.js', { cache: 'no-store', signal: AbortSignal.timeout?.(1e4) }), m = r.ok && /atelier-(\d+)/.exec(await r.text()); return m ? +m[1] : 0; } catch { return 0; } };
 function wikiBox() {
@@ -846,7 +849,7 @@ const endPtr = e => {
 };
 field.addEventListener('pointerup', endPtr); field.addEventListener('pointercancel', endPtr);
 field.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || !e.shiftKey) zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), e.clientX, e.clientY); else { V.x -= e.deltaY; view(); } }, { passive: false });
-field.addEventListener('contextmenu', e => { e.preventDefault(); if (P.man) return e.pointerType === 'touch' ? undefined : MAN.menu(e.clientX, e.clientY); const n = e.target.closest('.node') || BIG.at(e.clientX, e.clientY); if (n && sel !== n.dataset.node) select(n.dataset.node); });
+field.addEventListener('contextmenu', e => { e.preventDefault(); if (P.man) return e.pointerType === 'touch' ? undefined : MAN.menu(e.clientX, e.clientY); if (e.pointerType === 'touch') return; const n = e.target.closest('.node') || BIG.at(e.clientX, e.clientY), c = e.target.closest('.chip'); App.ctx(e.clientX, e.clientY, n?.dataset.node, !n && (c ? P.links.find(l => l.id === c.dataset.link) : autoBelt(e.clientX, e.clientY))); });
 field.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || pts.size) return; if (P.man) MAN.hover(e); else field.style.cursor = !e.target.closest('.node,.bub,.chip') && (BIG.hit(e.clientX, e.clientY) || autoBelt(e.clientX, e.clientY)) ? 'pointer' : ''; });
 // En automatique, un convoyeur se touche aussi : sa fiche propose de le modifier à la main.
 function autoBelt(x, y) { if (BIG.on) return BIG.belt(x, y); const [wx, wy] = toWorld(x, y).map(v => v / CELL), t = 11 / (CELL * V.s); let b = null, d0 = t; for (const r of P.rt || []) for (const s of r.seg) { const d = Math.hypot(Math.max(Math.min(s[0], s[2]) - wx, 0, wx - Math.max(s[0], s[2])), Math.max(Math.min(s[1], s[3]) - wy, 0, wy - Math.max(s[1], s[3]))); if (d < d0) { const l = P.links.find(l => covers(r, l)); if (l) { d0 = d; b = l; } } } return b; }
@@ -949,7 +952,7 @@ const A = {
     setCalc({});
   }), 'c-new': () => { if (liveT) live(); place(true); }, 'c-here': () => { if (liveT) live(); place(false); },
   'p-open': d => { close(); openPlan(S.plans.find(p => p.id === d.v)); }, 'p-new': () => { const p = mkPlan(NEW()); p.h = land(); p.x = S.set.x; p.eq = S.set.eq; S.plans.unshift(p); shut(); go('build'); openPlan(p); }, 'p-dup': () => { const p = { ...structuredClone(lite(P)), id: uid(), name: P.name + ' ' + _`(copie)`, t: Date.now() }; S.plans.unshift(p); openPlan(p); save(); plans(); },
-  'p-kill': id => { S.gone[id] = Date.now(); S.plans = S.plans.filter(p => p.id !== id); if (cloud) cloud({ id, gone: true, t: Date.now() }); if (!S.plans.length) S.plans.push(mkPlan(NEW())); if (P.id === id) openPlan(S.plans[0]); local(); }, 'p-del': d => { if (sure !== d.v) { sure = d.v; return plans(); } sure = null; A['p-kill'](d.v); plans(); },
+  'p-kill': id => { S.gone[id] = Date.now(); S.plans = S.plans.filter(p => p.id !== id); if (cloud) cloud({ id, gone: true, t: Date.now() }); if (!S.plans.length) S.plans.push(mkPlan(NEW())); if (P.id === id) openPlan(S.plans[0]); App.digs.check(); local(); }, 'p-del': d => { if (sure !== d.v) { sure = d.v; return plans(); } sure = null; A['p-kill'](d.v); plans(); },
   'p-share': share, 'p-copy': async () => { try { await navigator.clipboard.writeText($('#p-code').value); toast(_`Code copié`); } catch { $('#p-code').select(); toast(_`Code sélectionné : copie-le à la main`); } },
   'p-import': () => { try { const p = clean(dec($('#p-in').value)); compute(p); S.plans.unshift(p); back = null; close(); openPlan(p); save(); } catch { toast(_`Ce code est incomplet ou abîmé. Recopie-le en entier.`); } },
 ...Object.fromEntries(['belt', 'pipe', 'mk'].map(k => ['s-' + k, d => { S.set[k] = +d.v; S.tr.own = null; local(); render(); sheet.dataset.t === 'settings' ? settings() : App.show[S.view]?.(); }])), 's-theme': d => { S.set.theme = d.v; local(); theme(); settings(); if (S.view === 'map') App.show.map(); }, 's-size': d => { S.set.size = d.v; local(); theme(); settings(); S.view === 'build' ? (dock(), fit()) : App.show[S.view]?.(); }, 's-lang': d => { S.set.lang = d.v; local(); refresh(); },
@@ -995,7 +998,7 @@ App.back = () => {
   if (!$('#hello').hidden) { A['h-skip'](); return true; } if (!sheet.hidden) { close(); return true; }
   if (S.view === 'build' && (sel || MAN.selL || MAN.busy())) { if (P.man && MAN.busy()) MAN.cancel(); else select(null); return true; } if (S.view !== 'build') { go('build'); return true; } return false;
 };
-App.ed = { kit, get undo() { return undo; }, set undo(v) { undo = v; redo = []; }, touch: () => { rev++; asleep = null; }, tally, nodeHtml, face, curve, elbow, shifts, chip: chipOf, lanes, mkOf, color, sprite, byHand, get rev() { return rev; }, $, CELL, SZ, V, esc, nf, name, mname, unit, toast, act, render, select, seg, toWorld, view, calm, buzz, inTrash, fit, fresh, MAXX, get P() { return P; }, get C() { return C; }, set C(v) { C = v; }, get sel() { return sel; }, set sel(v) { sel = v; }, line: lineC, lineSvg, CASE, marks, setCat: v => { cat = v; dock(); } };
+App.linkSheet = id => linkSheet(id); App.redo_ = () => { save(); render(); }; App.low = low; App.ed = { kit, cnt: (n, p) => cnt(n, p), get undo() { return undo; }, set undo(v) { undo = v; redo = []; }, touch: () => { rev++; asleep = null; }, tally, nodeHtml, face, curve, elbow, shifts, chip: chipOf, lanes, mkOf, color, sprite, byHand, get rev() { return rev; }, $, CELL, SZ, V, esc, nf, name, mname, unit, toast, act, render, select, seg, toWorld, view, calm, buzz, inTrash, fit, fresh, MAXX, get P() { return P; }, get C() { return C; }, set C(v) { C = v; }, get sel() { return sel; }, set sel(v) { sel = v; }, line: lineC, lineSvg, CASE, marks, setCat: v => { cat = v; dock(); } };
 App.cloudPut = p => cloud?.(p); App.redrawAll = () => { theme(); App.redrawMap?.(); refresh(); };
 Object.assign(App, { still, partsAll: () => craft, recipesFor, DEF, KEY, pack, stash, enter, settings, kit, cnt, bill, retune: p => tune(p, true), rest: () => rest(), wake: () => wake(), pcs, used, closed, shutR, buildQ, lkc, lka, lit, lacks, opens, openTxt, lkTag, mineQ, best, base: stdSet, last: () => last, sol: () => sol, recRow, swapOf: () => { const n = C.N[sel], i = mainOut(n); return { n, i, q: C.st[n.id].make[i] }; }, HANDSVG, myMs, msKey, setCalc: o => setCalc(o), pickNode: id => select(id), sheetName: () => sheet.hidden ? '' : sheet.dataset.t, gname, ST, stOf, setSt, stPick, openPlan: p => openPlan(p), calcSet: o => Object.assign(S.calc, o), unsel: () => select(null), keep: (...l) => { l.filter(Boolean).forEach(p => { p.t = Date.now(); if (cloud) cloud(p); }); local(); }, opts, inf, S, $, A, esc, nf, plain, name, mname, unit, mw, low, local, render, fit, go, open, shut, toast, seg, stepper, found, craft, mine, lk, sizing, preview, later, real, gear, recipesFor, dock, land, norm, slim, idbPut: (u, id) => tx(s => s.put(u, id)), pickItem: pick });
 // ---- Démarrage (appelé par start.js une fois toutes les vues chargées) ----

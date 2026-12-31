@@ -96,11 +96,13 @@ function hits() {
 const pane = () => st.q ? hits() : st.id ? (hid(st.id) ? spoil() : card(st.id)) : (([, , , L]) => `<div class="cxc" role="group" aria-label="${_`Catégories`}"><button data-act="cx-c" data-v="" class="${st.c ? '' : 'on'}" aria-pressed="${!st.c}">${_`Tout`}</button>${L.map(([k, l]) => `<button data-act="cx-c" data-v="${k}" class="${st.c === k ? 'on' : ''}" aria-pressed="${st.c === k}">${l} <small>${nf(count(k))}</small></button>`).join('')}</div>${L.filter(([k]) => !st.c || st.c === k).map(([k], i) => i < 2 ? grid(k) : `<div data-late="${k}"></div>`).join('')}`)(GROUPS().find(g => g[0] === st.g));
 const rail = () => GROUPS().map(([g, l, p, L]) => `<button data-act="cx-g" data-v="${g}" class="${!st.q && st.g === g ? 'on' : ''}" aria-current="${!st.q && st.g === g}"><span class="pic">${pic(p)}</span><span><b>${l}</b><small>${nf(L.reduce((s, [k]) => s + count(k), 0))}</small></span></button>`).join('');
 const bar = () => `${st.id || st.q || st.h.length ? `<button class="bt cxb" data-act="cx-back">${X_}<span>${_`Retour`}</span></button>` : ''}`;
-const bd = () => $('#sheet .bd'), up = () => App.sheetName() === 'codex' && !!$('#cx-m');
+// Le Codex vit dans sa page (barre de gauche) ; appelé d'ailleurs, il s'ouvre en fenêtre par-dessus, pour ne pas quitter ce qu'on faisait.
+const pg = $('#codex'), own = () => S.view === 'codex', bd = () => own() ? pg : $('#sheet .bd'), up = () => own() ? !!pg.querySelector('#cx-m') : App.sheetName() === 'codex' && !!$('#cx-m');
+const frame = () => `<div class="cx"><div class="cxh"><span id="cx-b"></span><input id="q-cx" type="search" autocomplete="off" enterkeyhint="search" placeholder="${_`Chercher dans tout le jeu`}" aria-label="${_`Chercher dans tout le jeu`}"><span id="cx-f"></span></div><nav class="cxn" id="cx-n" aria-label="${_`Catégories`}"></nav><div class="cxm" id="cx-m"></div></div>`;
 // Les sections du bas s'ajoutent à l'image suivante : l'ouverture ne fige jamais.
 let turn = 0; const late = () => { const t = ++turn, go = () => { const e = t === turn && $('#cx-m [data-late]'); if (!e) return; e.outerHTML = grid(e.dataset.late); requestAnimationFrame(go); }; requestAnimationFrame(go); };
 function draw(y = 0) {
-  if (!up()) { App.open(_`Codex`, `<div class="cx"><div class="cxh"><span id="cx-b"></span><input id="q-cx" type="search" autocomplete="off" enterkeyhint="search" placeholder="${_`Chercher dans tout le jeu`}" aria-label="${_`Chercher dans tout le jeu`}"><span id="cx-f"></span></div><nav class="cxn" id="cx-n" aria-label="${_`Catégories`}"></nav><div class="cxm" id="cx-m"></div></div>`, '', 'codex'); $('#q-cx').value = st.q; }
+  if (!up()) { if (own()) pg.innerHTML = App.head(_`Codex`, _`Tout ce que FICSIT a jugé utile de nommer : ${nf(total())} fiches.`) + frame(); else { pg.innerHTML = ''; App.open(_`Codex`, frame(), '', 'codex'); } $('#q-cx').value = st.q; }
   $('#q-cx').placeholder = S.prog.limit && innerWidth <= 480 ? _`Chercher` : _`Chercher dans tout le jeu`; // téléphone : le bouton « Débloqué » prend la place de la phrase entière
   $('#cx-b').innerHTML = bar(); $('#cx-f').innerHTML = S.prog.limit ? `<button class="bt cxf" data-act="cx-f" aria-pressed="${!!st.f}">${st.f ? OKS : ''}<span>${_`Débloqué`}</span></button>` : ''; $('#cx-n').innerHTML = rail(); $('#cx-n .on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); $('#cx-m').innerHTML = pane(); bd().classList.toggle('one', !!st.id && !st.q); late();
   if ($('#q-cx').value !== st.q) $('#q-cx').value = st.q; if (y !== null) bd().scrollTop = y; if (y > 0) setTimeout(() => { if (up()) bd().scrollTop = y; }, 90);
@@ -114,10 +116,9 @@ Object.assign(A, {
   'cx-map': d => { const M = S.map, ore = !/:/.test(d.v) && !(d.v in FINDS); App.shut(); if (ore) M.finds = []; App.go('map'); if (me.map === 0) return; if (!ore) return A['w-solo'](d); A['m-solo'](d); if (d.v === 'LiquidOil') A['m-tog']({ v: 'LiquidOil*' }); },
 });
 let typing = 0; document.addEventListener('input', e => {
-  if (e.target.id === 'q-cx0') { const q = e.target.value; if (!q.trim()) return; e.target.value = ''; A.cx({ q }); const i = $('#q-cx'); i.focus(); i.setSelectionRange(q.length, q.length); return; }
   if (e.target.id !== 'q-cx') return; const q = e.target.value; clearTimeout(typing); typing = setTimeout(() => { if (!up()) return; if (q.trim() && !st.q) push(); if (!q.trim() && st.q) { const o = st.h.pop(); st.q = ''; if (o) Object.assign(st, { g: o.g, c: o.c, id: o.id }); } else st.q = q.trim() ? q : ''; st.all = 0; draw(); }, 60);
 });
-{ const was = App.back; App.back = () => { if (App.sheetName() === 'codex' && $('#tour').hidden && (st.h.length || st.id || st.q)) { A['cx-back'](); return true; } return was(); }; } // touche Retour d'Android : une fiche à la fois
+{ const was = App.back; App.back = () => { if ((own() ? !App.sheetName() : App.sheetName() === 'codex') && $('#tour').hidden && (st.h.length || st.id || st.q)) { A['cx-back'](); return true; } return was(); }; } // touche Retour d'Android : une fiche à la fois
 
 // <conseils> Conseils des fiches : attaques [nom, texte], différences (dif), tactique (tac), après la mort (end), bon à savoir (good), ou paisible (calm).
 // Sources : notes de mise à jour officielles (Update 6, 7, 8, 1.0, 1.2), fichier Docs du jeu, en-têtes C++, propriétaire du projet, et le reste seulement quand deux sources s'accordent. Rien de douteux ici.
@@ -248,9 +249,9 @@ function card(id) {
 }
 const HOW = { Leaves: () => tr('Cueillez les buissons et les plantes.'), Wood: () => tr('Coupez des arbres à la tronçonneuse.'), Mycelia: () => tr('Cueillez des champignons, surtout dans les grottes.'), HogParts: () => tr('Abattez des hogs, puis ramassez leurs restes.'), SpitterParts: () => tr('Abattez des cracheurs, puis ramassez leurs restes.'), StingerParts: () => tr('Abattez des dardeurs, puis ramassez leurs restes.'), HatcherParts: () => tr('Détruisez des éclosoirs, puis ramassez leurs restes.') };
 
-// Encadré de la Progression : recherche et groupes. Lien depuis la fiche d'un bâtiment de l'usine.
-const inBox = () => `<p class="nt">${_`Tout ce que FICSIT a jugé utile de nommer : ${nf(total())} fiches.`}</p><input id="q-cx0" class="txt" type="search" autocomplete="off" placeholder="${_`Chercher dans tout le jeu`}" aria-label="${_`Chercher dans tout le jeu`}"><div class="cxbx">${GROUPS().map(([g, l, p, L]) => `<button data-act="cx" data-g="${g}"><span class="pic">${pic(p)}</span><span><b>${l}</b><small>${_`${nf(L.reduce((s, [k]) => s + count(k), 0))} fiches`}</small></span></button>`).join('')}</div>`;
-App.codex = { box: () => App.bx('codex', '8', _`Codex`, _`Pièces, recettes, bâtiments, créatures`, inBox()), link: id => { index(); const i = id.startsWith('m:') ? toB(Object.keys(ALIAS).find(a => ALIAS[a] === id.slice(2)) || id.slice(2)) : id; return has(i) ? `<button class="wk cxa" data-act="cx" data-v="${i}">${_`Fiche du codex`}</button>` : ''; }, card, index, state, nm, pic };
+// Lien depuis la fiche d'un bâtiment de l'usine.
+App.show.codex = () => { index(); const y = up() ? pg.scrollTop : 0; pg.innerHTML = ''; draw(y); };
+App.codex = { link: id => { index(); const i = id.startsWith('m:') ? toB(Object.keys(ALIAS).find(a => ALIAS[a] === id.slice(2)) || id.slice(2)) : id; return has(i) ? `<button class="wk cxa" data-act="cx" data-v="${i}">${_`Fiche du codex`}</button>` : ''; }, card, index, state, nm, pic };
 // Où en est le codex, pour s'y remettre après un rechargement
 App.codexAt = s => { if (s === undefined) return up() ? { ...snap(), f: st.f, peek: st.peek, h: st.h.slice(-20) } : null; index(); if (s.id && !has(s.id)) return; const y = s.y; Object.assign(st, s); delete st.y; draw(y); };
 }
