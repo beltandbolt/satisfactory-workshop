@@ -728,7 +728,7 @@ let minText = () => { minText = () => {}; const go = L => { for (const r of L) {
 { const d = document.createElement('div'), G = Element.prototype.getBoundingClientRect; d.style.cssText = 'position:absolute;zoom:2;width:10px;height:1px'; document.body.append(d); const old = d.getBoundingClientRect().width < 15; d.remove();
   if (old) Element.prototype.getBoundingClientRect = function () { const r = G.call(this); if (Z === 1 || this.closest('#field,#mc,#m3,#vils,#ghost') || this.closest('#tour') && !this.closest('.say')) return r; return new DOMRect(r.x * Z, r.y * Z, r.width * Z, r.height * Z); }; }
 // ---- Tout est-il à jour ? La version de l'app, les recettes connues, les recettes nouvelles. Trois lignes qui se cochent : ça se voit même sans animation. ----
-const BUILD = 96, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
+const BUILD = 97, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
 let ck = { n: 3, last: null, fail: false }; // n : lignes déjà vérifiées ; last : numéro de la version en ligne (0 : inconnu)
 const newest = async () => { if (!HOSTED) return 0; try { const r = await fetch('sw.js', { cache: 'no-store', signal: AbortSignal.timeout?.(1e4) }), m = r.ok && /atelier-(\d+)/.exec(await r.text()); return m ? +m[1] : 0; } catch { return 0; } };
 function wikiBox() {
@@ -1064,6 +1064,11 @@ if (!artFixed()) idb().then(d => { const r = d.transaction('p').objectStore('p')
     if (ch) { const real = S.plans.filter(p => p.t); if (real.length && P.demo && !P.t) { S.plans = real; openPlan(real.sort((a, b) => b.t - a.t)[0]); } else { const p = S.plans.find(p => p.id === P.id); if (p && p !== P || !p) openPlan(p || S.plans[0]); } labels(); local(); }
   } catch {}
 })().catch(() => {});
-if ('serviceWorker' in navigator && window.top === window && !/claude/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && window.top === window && !/claude/.test(location.hostname)) {
+  // Mise à jour sans rien faire : une nouvelle version trouvée à l'ouverture recharge la page une seule fois ; plus tard, elle attend qu'on quitte l'app et y revienne. resume.js remet la personne où elle était.
+  const sw = navigator.serviceWorker, had = !!sw.controller, t0 = performance.now(); let due = false, last = Date.now(); const go = () => { due = false; local(); location.reload(); }, calm = () => sheet.hidden && $('#tour').hidden && $('#hello').hidden && !document.activeElement?.matches('input,textarea,select');
+  sw.addEventListener('controllerchange', () => { if (!had || due) return; if (performance.now() - t0 < 2e4 && calm()) go(); else due = true; });
+  sw.register('sw.js', { updateViaCache: 'none' }).then(r => document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (due) return go(); if (Date.now() - last > 6e4) { last = Date.now(); r.update().catch(() => {}); } })).catch(() => {});
+}
 };
 }
