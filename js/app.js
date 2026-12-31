@@ -337,7 +337,7 @@ const INFO = {
   hand: () => _`Certaines matières ne se produisent pas : feuilles, bois, mycélium, restes de créatures, limaces. Vous les ramassez, puis les déposez dans un conteneur relié à l’usine.`,
   alts: () => _`Base : les recettes d’origine, par défaut. Avec les autres réglages, je retiens la recette la plus économe pour chaque pièce. Vous pouvez aussi choisir pièce par pièce, plus bas.`,
   have: () => _`Saisissez le débit : les ressources suivent. Saisissez une ressource : elle devient une limite, et le débit suit. L’eau est illimitée.`,
-  mapmax: () => _`Tous les filons et puits de la carte, à 100 % de cadence, avec la meilleure foreuse. La ressource la plus sollicitée est affichée.`,
+  mapmax: () => S.prog.limit ? _`Tous les filons et puits de la carte, à 100 % de cadence, avec votre foreuse Mk.${S.set.mk}. Vos usines enregistrées dans cette partie comptent aussi, même celles qui restent à bâtir. L’eau est illimitée.` : _`Tous les filons et puits de la carte, à 100 % de cadence, avec la meilleure foreuse. Vos usines enregistrées dans cette partie comptent aussi, même celles qui restent à bâtir. L’eau est illimitée.`,
   wire: () => _`Manifold : la ligne passe devant toutes les machines et chacune se sert. Les ratios restent justes, mais il faut quelques minutes pour que tout se remplisse. Équilibré : le débit est divisé d’avance avec des séparateurs et des groupeurs, donc tout démarre en même temps.`,
   draw: () => _`Modifiable à tout moment avec le bouton Affichage, ou dans la fiche d’une machine.`,
   gear: () => _`Sert à dire combien de convoyeurs, de tuyaux ou de foreuses il te faut. Choisis le meilleur que tu as débloqué.`,
@@ -346,7 +346,7 @@ const INFO = {
   mam: () => _`Le M.A.M. est la machine de recherche. Coche ce que tu y as étudié : caterium, quartz, soufre…`,
   altr: () => _`Des recettes de rechange, souvent plus efficaces, débloquées en analysant les disques durs des épaves.`,
   size: () => _`Juste la phase : le minimum. Prévoir la suite : une réserve pour la phase suivante. Grande : deux fois « Prévoir la suite » : les pièces sont prêtes deux fois plus vite, mais il y a deux fois plus à bâtir.`,
-  world: () => _`Total de la carte avec des foreuses Mk.${S.set.mk}, à 100 %, sans surcadençage ni accélérateur. Tu changes le modèle de foreuse dans Réglages.`,
+  world: () => _`Total de la carte avec des foreuses Mk.${S.prog.limit ? S.set.mk : 3}, à 100 %, sans surcadençage ni accélérateur. Tu changes le modèle de foreuse dans Réglages.`,
   rt: () => _`Du départ jusqu’au retour au même quai, chargement et déchargement compris.`,
   carry: () => _`Combien d’objets ou de m³ doivent arriver chaque minute à destination.`,
   mk: () => _`Mk.1, Mk.2 et Mk.3 extraient de plus en plus vite. Le débit affiché en tient compte.`,
@@ -444,9 +444,17 @@ const setRes = (i, v) => { const c = S.calc; if (isRes(i) && c.mode !== 'max') {
 const mainRes = () => { const c = S.calc, r = solve({ ...request(), max: false, goals: { [c.want]: 1 }, have: {}, only: false }), L = Object.keys(r.raw || {}).filter(x => isRes(x) && x !== 'Water').sort((a, b) => r.raw[b] * (RAW[b] || 1) - r.raw[a] * (RAW[a] || 1)); return !L.length || c.have.some(h => h[1] > 0 && (h[0] === L[0] || !isRes(h[0]))); };
 // La ressource saisie ne sert plus au nouveau produit : on prend sa ressource principale.
 App.refit = () => { const c = S.calc; if (c.mode !== 'max' || c.gen === 'mix') return; const r = solve({ ...request(), max: false, goals: { [c.want]: 1 }, have: {}, only: false }), L = Object.keys(r.raw || {}).filter(x => isRes(x) && x !== 'Water'); if (L.length && !c.have.some(h => r.raw[h[0]])) c.have = [[L.sort((a, b) => r.raw[b] * (RAW[b] || 1) - r.raw[a] * (RAW[a] || 1))[0], 120], ...parts()]; };
-// Part de la carte entière (tous les filons et puits, meilleure foreuse, 100 %) : la ressource la plus sollicitée
-const shareOf = s => { const w = App.worldMax(); return Object.entries(s.raw).filter(([i]) => w[i]).map(([i, v]) => [i, v / w[i]]).sort((a, b) => b[1] - a[1])[0] || ['OreIron', 0]; };
-const capped = q => { const w = App.worldMax(); return { ...q, cap: w, have: Object.fromEntries(Object.entries(q.have || {}).map(([i, v]) => [i, Math.min(v, w[i] || v)])) }; };
+// La carte et ce qu'il en reste. Total : tous les filons et puits à 100 %, avec la foreuse du joueur (la meilleure si tout est débloqué). Même règle dans Ma base et pour les centrales.
+App.mapTot = () => S.prog.limit ? Object.fromEntries(Object.entries(App.world()).filter(([i]) => i !== 'Water').map(([i, e]) => [i, e.max])) : App.worldMax();
+// Ce que prennent déjà les usines enregistrées de la partie ouverte, même celles qui restent à bâtir. Calculé une seule fois tant qu'elles ne changent pas.
+let othK = '', othV = null; const others = () => {
+  const L = S.plans.filter(p => p.saved && p.nodes.length), k = S.set.mk + '|' + S.set.belt + '|' + L.map(p => p.id + ':' + p.nodes.reduce((t, n) => t + (n.n || 1) * (n.c || 100) + (n.rate || 0), p.nodes.length)).join(); if (k === othK && othV) return othV;
+  const raw = {}; let n = 0; for (const p of L) { const t = compute(p, S.set).tot.raw; let any = false; for (const i in t) if (i !== 'Water' && t[i] > 1e-6) { raw[i] = (raw[i] || 0) + t[i]; any = true; } if (any) n++; } othK = k; return othV = { raw, n };
+};
+const leftMap = () => { const w = App.mapTot(), u = others().raw; return Object.fromEntries(Object.entries(w).map(([i, v]) => [i, Math.max(0, v - (u[i] || 0))])); };
+// La ressource la plus sollicitée, par rapport à ce qui reste : au-dessus de 1, la carte ne suffit pas
+const shareOf = s => { const w = leftMap(); return Object.entries(s.raw).filter(([i, v]) => i in w && v > 1e-6).map(([i, v]) => [i, w[i] > 1e-6 ? v / w[i] : Infinity]).sort((a, b) => b[1] - a[1])[0] || ['OreIron', 0]; };
+const capped = q => { const w = leftMap(); return { ...q, cap: w, have: Object.fromEntries(Object.entries(q.have || {}).map(([i, v]) => [i, Math.min(v, w[i] ?? v)])) }; };
 function mapMax(q, got, f) { // débit que donne la carte exploitée en entier, avec les recettes choisies
   for (let R = got / Math.max(f, 1e-9) * 3, k = 0; k < 4; k++, R *= 20) { const r = best(capped({ ...q, max: false, have: q.max && !q.only ? Object.fromEntries(Object.entries(q.have).filter(([i]) => !isRes(i))) : q.have, goals: { [S.calc.want]: R } }), S.calc.hand).s; if (!r.ok) return 0; if (r.t < .999) return Math.floor(r.t * R * 1000 + .01) / 1000; }
   return 0;
@@ -460,7 +468,7 @@ const handOf = s => Object.keys(s.raw || {}).filter(i => NATURE.includes(i));
 // Pour une demande : la voie avec récolte manuelle et la voie sans, avec les recettes à débloquer pour l'avoir. null si rien ne se récolte.
 let wayK = '', wayV = null;
 function ways(q) {
-  const k = JSON.stringify([q.goals, q.max, q.have, q.only, q.burn, q.alts === 'all' ? 'all' : [...(q.alts || [])], q.gens && [...q.gens], q.locked && [...q.locked].length, msKey(), S.set.alts, q.noRaw && [...q.noRaw], q.pins, q.cap && 1]); if (k === wayK) return wayV; wayK = k;
+  const k = JSON.stringify([q.goals, q.max, q.have, q.only, q.burn, q.alts === 'all' ? 'all' : [...(q.alts || [])], q.gens && [...q.gens], q.locked && [...q.locked].length, msKey(), S.set.alts, q.noRaw && [...q.noRaw], q.pins, q.cap]); if (k === wayK) return wayV; wayK = k;
   const ok = r => r.ok && (q.max ? r.t > 1e-6 : r.t > .999), s0 = solve(q); let hand = ok(s0) && handOf(s0).length ? s0 : null;
   if (!hand) { const h = solve({ ...q, hand: true }); if (ok(h) && handOf(h).length) hand = h; }
   if (!hand) return wayV = null;
@@ -492,12 +500,12 @@ function near(s) {
 }
 function result() {
   const c = S.calc, say = m => `<div class="res"><p>${m}</p></div>`, ph = c.kind === 'phase', pw = !ph && c.want === 'Power'; if (!ph) c.kind = pw ? 'power' : 'part'; if (pw && !c.gen) c.gen = App.firstFuel(); if (!c.rec || S.prog.limit && c.alts === 'all') { c.rec ||= {}; c.alts = 'std'; } // avant, « mes alternatives » s'activait toute seule
-  App.recClean(c.rec); App.recNote(); let q = request(); sol = null;
+  App.recClean(c.rec); App.recNote(); let q = request(), qm = null; sol = null; // qm : même demande sans les verrous, quand la pièce n'est pas encore débloquée
   if (!ph && c.mode === 'max' && !Object.values(q.have).some(v => v < Infinity)) return say(_`Ajoute au moins une ressource pour savoir jusqu’où tu peux aller.`);
   let { s, w } = best(q, c.hand); if (!s.ok && s.why !== 'unbounded') { const f = App.recFix(q, c.rec, c.alts); if (f) { c.rec = f; q = request(); ({ s, w } = best(q, c.hand)); } }
   if (!s.ok) {
     if (s.why === 'unbounded') return say(_`Rien ne limite la production : ce produit n’utilise pas ce que tu as mis. Ajoute une ressource dont il a besoin, ou choisis « Je veux un débit ».`);
-    const f = S.prog.limit && solve({ ...q, locked: null, noRaw: null }); if (f && f.ok) s = f; // seuls les verrous empêchent : les chiffres restent lisibles, la construction est fermée
+    const f = S.prog.limit && solve({ ...q, locked: null, noRaw: null }); if (f && f.ok) { s = f; qm = { ...q, locked: null, noRaw: null }; } // seuls les verrous empêchent : les chiffres restent lisibles, la construction est fermée
     else return say(c.only ? _`Impossible avec ces ressources seulement. Désactive « Rien d’autre que ces ressources » ou ajoute ce qui manque.` : _`Aucune recette autorisée n’y arrive. Essaie avec toutes les alternatives.`);
   }
   let got = ph ? 1 : c.mode === 'max' ? s.t : s.t * c.rate, [top, part] = shareOf(s), lim = 0;
@@ -505,12 +513,15 @@ function result() {
     const net = x => { const t = sizing(x, q.goals).t; return t.gen - t.use; }; if (c.mode === 'max') got = Math.max(0, net(s)); else for (let k = 0, d; k < 3 && (d = c.rate - net(s)) > .5; k++) { q.goals.Power += d; const r = best(q, c.hand).s; if (!r.ok) break; s = r; }
     q.goals.Power = c.mode === 'max' ? 1 : c.rate; [top, part] = shareOf(s);
   }
-  if (part > 1 + 1e-6 && !ph && !s.mix) { const r = best(capped(q), c.hand).s; if (c.mode !== 'max' && r.ok && r.t > .99999) { s = r; [top, part] = shareOf(s); } else lim = mapMax(q, got, part); } // un autre dosage tient parfois dans la carte
-  App.recPrune(c, s); const miss = lacks(s); sol = { s, q, got, hand: c.hand, goals: q.goals, miss, name: () => ph ? _`Usine complète, phase ${c.ph + 1}` : pw ? `${App.fuelName(c.gen)} ${mw(got)}` : `${name(c.want)} ${nf(got)}${unit(c.want)}` };
+  if (part > 1 + 1e-6 && !ph && !s.mix) { const r = best(capped(qm || q), c.hand).s; if (c.mode !== 'max' && r.ok && r.t > .99999) { s = r; [top, part] = shareOf(s); } else lim = part < Infinity ? mapMax(qm || q, got, part) : 0; } // un autre dosage tient parfois dans la carte
+  App.recPrune(c, s); const miss = lacks(s); sol = { s, q, qm, got, hand: c.hand, goals: q.goals, miss, name: () => ph ? _`Usine complète, phase ${c.ph + 1}` : pw ? `${App.fuelName(c.gen)} ${mw(got)}` : `${name(c.want)} ${nf(got)}${unit(c.want)}` };
   const big = ph ? `${App.phaseIcon(c.ph)}<span>${_`Phase ${c.ph + 1}`} <small>${_`${Object.keys(q.goals).length} pièces différentes`}</small></span>` : `${icon(c.want)}<span>${pw ? mw(got).replace(/ (.W)$/, '<small> $1</small>') : `${nf(got)}<small>${unit(c.want)}</small>`}</span>`;
-  return lackBox(miss) + `<div class="res"><div class="big">${big}</div>${pw ? App.powerNote(sizing(s, q.goals).t, s) : ''}${s.mix ? App.mixNote(s, got) : s.t < .999 && c.mode !== 'max' ? `<p class="nt">${_`Tes ressources ne permettent que ${nf(s.t * 100)} % du débit voulu.`}</p>` : ''}${part ? mapBar(top, part, lim) : ''}${facts(s, q.goals)}<div id="c-tip"></div></div>${handBox(w, c.hand)}${ph ? `<button class="bt wide" data-act="pw" data-p="${c.ph}">${icon('Power')}${_`Bâtir la centrale qu’il lui faut`}</button><h3>${_`Produit par minute`}</h3><div class="mini">${Object.entries(q.goals).sort((a, b) => b[1] - a[1]).map(([i, v]) => `<span>${icon(i)}<span><b>${nf(v)}</b> ${esc(name(i))}</span></span>`).join('')}</div>` : ''}`;
+  return lackBox(miss) + `<div class="res"><div class="big">${big}</div>${pw ? App.powerNote(sizing(s, q.goals).t, s) : ''}${s.mix ? App.mixNote(s, got) : s.t < .999 && c.mode !== 'max' ? `<p class="nt">${_`Tes ressources ne permettent que ${nf(s.t * 100)} % du débit voulu.`}</p>` : ''}${part ? mapBar(s, part, lim) : ''}${facts(s, q.goals)}<div id="c-tip"></div></div>${handBox(w, c.hand)}${ph ? `<button class="bt wide" data-act="pw" data-p="${c.ph}">${icon('Power')}${_`Bâtir la centrale qu’il lui faut`}</button><h3>${_`Produit par minute`}</h3><div class="mini">${Object.entries(q.goals).sort((a, b) => b[1] - a[1]).map(([i, v]) => `<span>${icon(i)}<span><b>${nf(v)}</b> ${esc(name(i))}</span></span>`).join('')}</div>` : ''}`;
 }
-const mapBar = (i, f, lim) => { const p = f * 100, t = p > 0 && p < .1 ? '< ' + nf(.1) : nf(p); return `<div class="msh${f > 1 + 1e-6 ? ' over' : ''}"><p><span>${_`Part de la carte`} ${inf('mapmax')}</span><b>${pcs(t)} · ${esc(name(i))}</b></p><div class="bar"><i style="width:${Math.min(100, p)}%"></i></div>${f > 1 + 1e-6 ? `<p>${_`La planète entière n’y suffit pas. Un tel appétit est noté à votre dossier.`}</p>` : ''}${lim ? `<button class="tip" data-act="c-map">${_`Ramener au maximum de la carte : ${`<b>${nf(lim)}${unit(S.calc.want)}</b>`}`}</button>` : ''}</div>`; };
+const mapBar = (s, f, lim) => { // une ligne par matière première : cette usine, et derrière elle ce que prennent déjà les autres
+  const w = App.mapTot(), o = others(), pct = f => { const p = f * 100; return pcs(p > 0 && p < .1 ? '< ' + nf(.1) : nf(p)); }, L = Object.entries(s.raw).filter(([i, v]) => w[i] && v > 1e-6).map(([i, v]) => [i, v / w[i], (o.raw[i] || 0) / w[i]]).sort((a, b) => b[1] + b[2] - a[1] - a[2]), some = L.some(e => e[2] > 1e-6), over = f > 1 + 1e-6, alone = L.some(e => e[1] > 1 + 1e-6);
+  return `<div class="msh"><p><span>${_`Part de la carte`} ${inf('mapmax')}</span></p>${some ? `<p class="mlg"><span><i></i>${_`Cette usine`}</span><span><i class="o"></i>${_`Vos autres usines (${o.n})`}</span></p>` : ''}<div class="mrs">${L.map(([i, a, b]) => `<div class="mr${a + b > 1 + 1e-6 ? ' over' : ''}">${icon(i)}<div><p><b>${esc(name(i))}</b><em>${pct(a)}</em></p><div class="bar"><i class="o" style="width:${Math.min(100, b * 100)}%"></i><i style="width:${Math.max(a * 100 > .6 ? 0 : .6, Math.min(100 - Math.min(100, b * 100), a * 100))}%"></i></div>${b > 1e-6 ? `<small>${_`Avec vos autres usines : ${`<b>${pct(a + b)}</b>`}`}</small>` : ''}</div></div>`).join('')}</div>${over ? `<p class="mno">${alone ? _`La planète entière n’y suffit pas. Un tel appétit est noté à votre dossier.` : _`Vos autres usines en prennent déjà trop : la carte ne peut plus tout fournir.`}</p>` : ''}${lim ? `<button class="tip" data-act="c-map">${_`Ramener au maximum de la carte : ${`<b>${nf(lim)}${unit(S.calc.want)}</b>`}`}</button>` : ''}</div>`;
+};
 // Lignes de ressources : saisies (limites) ou calculées, dans un ordre fixe pour ne pas bouger pendant la frappe
 function resRows() {
   const c = S.calc, raw = sol?.s.raw || {}, ord = i => { const k = Object.keys(RAW).indexOf(i); return k < 0 ? 99 : k; }, max = c.mode === 'max', L = [...new Set([...c.have.filter(h => isRes(h[0])).map(h => h[0]), ...Object.keys(raw).filter(isRes)])].sort((a, b) => ord(a) - ord(b));
@@ -695,7 +706,7 @@ let minText = () => { minText = () => {}; const go = L => { for (const r of L) {
 { const d = document.createElement('div'), G = Element.prototype.getBoundingClientRect; d.style.cssText = 'position:absolute;zoom:2;width:10px;height:1px'; document.body.append(d); const old = d.getBoundingClientRect().width < 15; d.remove();
   if (old) Element.prototype.getBoundingClientRect = function () { const r = G.call(this); if (Z === 1 || this.closest('#field,#mc,#m3,#vils,#ghost') || this.closest('#tour') && !this.closest('.say')) return r; return new DOMRect(r.x * Z, r.y * Z, r.width * Z, r.height * Z); }; }
 // ---- Tout est-il à jour ? La version de l'app, les recettes connues, les recettes nouvelles. Trois lignes qui se cochent : ça se voit même sans animation. ----
-const BUILD = 87, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
+const BUILD = 88, GAME = '1.2', NREC = Object.keys(RECIPES).filter(r => !r.startsWith('Gen_')).length, HOSTED = !/claude|atelier\.local/.test(location.hostname);
 let ck = { n: 3, last: null, fail: false }; // n : lignes déjà vérifiées ; last : numéro de la version en ligne (0 : inconnu)
 const newest = async () => { if (!HOSTED) return 0; try { const r = await fetch('sw.js', { cache: 'no-store', signal: AbortSignal.timeout?.(1e4) }), m = r.ok && /atelier-(\d+)/.exec(await r.text()); return m ? +m[1] : 0; } catch { return 0; } };
 function wikiBox() {
@@ -830,7 +841,7 @@ const endPtr = e => {
     if (g.b) return g.b.dataset.bub === 'in' ? feedSheet(g.b.dataset.n, g.b.dataset.i) : useSheet(g.b.dataset.n, g.b.dataset.i);
     if (g.c) return linkSheet(g.c.dataset.link);
     if (!g.n) { const l = autoBelt(e.clientX, e.clientY); if (l) return linkSheet(l.id); }
-    select(g.n ? g.n.dataset.node === sel ? null : g.n.dataset.node : null);
+    if (g.n) select(g.n.dataset.node); // une fiche ne se ferme que par son X : ni le terrain ni un second clic n'y touchent
   }
 };
 field.addEventListener('pointerup', endPtr); field.addEventListener('pointercancel', endPtr);
@@ -928,7 +939,7 @@ const A = {
   goto: d => { close(); select(d.n); }, 'fin-go': () => { const p = plan_; plan_ = null; shut(); if (p && snap() === p.s) p.go(); else if (p) finish(); }, fixall: () => { close(); sel = null; finish(); }, balance: () => { close(); const s = snap(), ok = whole_(() => { const r = balance(P); if (!r) restore(s); return r; }); toast(ok ? _`Amont ajusté au plus juste` : _`Rien à ajuster, ou il manque une recette. Complète d’abord l’usine.`); },
   'c-mode': d => { // les chiffres affichés restent les mêmes : seul change celui qui commande
     const c = S.calc; if (d.v === c.mode) return; if (d.v === 'rate') { if (sol) c.rate = r2q(sol.got) || c.rate; toRate(); } else { const [i] = sol ? shareOf(sol.s) : [], raw = sol?.s.raw || {}, k = raw[i] ? i : Object.keys(raw).find(isRes) || 'OreIron'; setRes(k, r2q(raw[k] || 120)); } setCalc({});
-  }, 'c-map': () => { if (!sol) return; if (sol.s.mix) return App.mixTop(); const [, f] = shareOf(sol.s), m = mapMax(sol.q, sol.got, f); if (!m) return toast(_`Aucune ressource de la carte ne limite ce produit.`); toRate(); setCalc({ rate: m }); }, 'c-burn': () => setCalc({ burn: !S.calc.burn }), 'c-only': () => { const c = S.calc; if (!c.only && c.mode === 'rate' && sol) c.have = [...Object.keys(sol.s.raw).filter(i => isRes(i) && i !== 'Water').map(i => [i, 0]), ...parts()]; setCalc({ only: !c.only }); },
+  }, 'c-map': () => { if (!sol) return; if (sol.s.mix) return App.mixTop(); const [i, f] = shareOf(sol.s); if (f === Infinity) return toast(_`Vos autres usines prennent déjà tout : ${name(i)}.`); const m = mapMax(sol.qm || sol.q, sol.got, f); if (!m) return toast(_`Aucune ressource de la carte ne limite ce produit.`); toRate(); setCalc({ rate: m }); }, 'c-burn': () => setCalc({ burn: !S.calc.burn }), 'c-only': () => { const c = S.calc; if (!c.only && c.mode === 'rate' && sol) c.have = [...Object.keys(sol.s.raw).filter(i => isRes(i) && i !== 'Water').map(i => [i, 0]), ...parts()]; setCalc({ only: !c.only }); },
   'c-rm': d => { const c = S.calc, h = c.have.filter(h => h[0] !== d.i); if (c.mode === 'max' && !h.some(x => x[1] > 0)) { if (sol) c.rate = r2q(sol.got) || c.rate; c.have = h; toRate(); return setCalc({}); } setCalc({ have: h }); }, // plus aucune limite saisie : le débit commande
   'c-qk': d => { const c = S.calc, raw = sol?.s.raw || {}; setRes(lastI && (c.have.some(h => h[0] === lastI) || raw[lastI]) ? lastI : Object.keys(raw).filter(isRes).sort((a, b) => (raw[b] || 0) * (RAW[b] || 0) - (raw[a] || 0) * (RAW[a] || 0))[0] || c.have[0]?.[0] || 'OreIron', +d.v); setCalc({}); },
   'c-item': d => inCalc(_`Quelle ressource ?`, inputs, i => { const c = S.calc, h = c.have.find(h => h[0] === d.i); if (h && !c.have.some(x => x[0] === i)) h[0] = i; else setRes(i, fluid(i) ? 240 : 120); setCalc({}); }), 'c-add': () => inCalc(_`Quelle ressource ?`, inputs, i => { const c = S.calc; if (!c.have.some(x => x[0] === i)) isRes(i) && c.only && c.mode === 'rate' ? c.have.push([i, 0]) : setRes(i, fluid(i) ? 240 : 120); setCalc({}); }),
@@ -952,7 +963,7 @@ document.addEventListener('click', e => { const b = e.target.closest?.('[data-lk
 document.addEventListener('click', e => {
   const st = e.target.closest('[data-step]'); if (st) return step(st);
   const t = e.target.closest('.tile'); if (t) { if (t.dataset.skip) return; if (!t.closest('#tray')) return onPick?.(t.dataset.id); App.drawer(false); return MAN.tile(t.dataset.t, t.dataset.id) || drop(t.dataset.t, t.dataset.id, ...middle()); }
-  if (e.target.id === 'veil') return close(); if (!e.target.closest('.inf')) $('#info').hidden = true; if (!e.target.closest('#catm,#catb')) $('#catm').hidden = true; if (drawer && e.target.closest('#field')) App.drawer(false); if (!$('#modem').hidden && !e.target.closest('#modem,#burstb')) modes();
+  if (e.target.id === 'veil') return; if (!e.target.closest('.inf')) $('#info').hidden = true; if (!e.target.closest('#catm,#catb')) $('#catm').hidden = true; if (drawer && e.target.closest('#field')) App.drawer(false); if (!$('#modem').hidden && !e.target.closest('#modem,#burstb')) modes();
   const b = e.target.closest('[data-act]'); if (b && !b.disabled) { if (b.dataset.act !== 'p-del') sure = null; A[b.dataset.act](b.dataset, b); }
 });
 const nice = q => q >= 2e4 ? 1000 : q >= 2000 ? 100 : q >= 200 ? 30 : q >= 60 ? 10 : q >= 20 ? 5 : 1; // pas du bouton +/−

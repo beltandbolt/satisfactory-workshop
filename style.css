@@ -1465,3 +1465,8 @@ body{zoom:var(--z,1)}
 /* tablette couchée, grande taille : outils en icônes, sinon le nom de l'usine n'a plus de place */
 @media(orientation:landscape) and (max-width:1250px){:root:not(.tel)[data-size=g] #side span{display:none}:root:not(.tel)[data-size=g] #side button{min-width:44px}}
 @media(orientation:portrait) and (max-height:700px){.tel[data-size=g] #side{gap:3px}.tel[data-size=g] #side button{height:38px}}
+
+/* part de la carte : une ligne par matière première, cette usine en orange, les autres en gris */
+.msh>p{justify-content:space-between}.msh .mlg{gap:4px 16px;justify-content:flex-start;font-size:13.5px;margin-top:3px}.mlg i{width:12px;height:12px;border-radius:3px;background:#ff9320;margin-right:3px}.mlg i.o{background:#9aa0aa}
+.mrs{display:grid;gap:9px;margin:8px 0 14px}.msh .bar{box-shadow:inset 0 1px 2px #0009}.mr{display:flex;align-items:center;gap:9px;line-height:1.2}.mr>.ic{width:30px;height:30px;flex:none}.mr>div{flex:1;min-width:0}.mr p{justify-content:space-between;flex-wrap:nowrap;gap:8px}.mr p b{font-weight:700;min-width:0}.mr em{font-style:normal;font-weight:800;color:#ffae52;flex:none}.mr .bar{display:flex;margin:4px 0 0}.msh .mr .bar i{flex:none;background:#ff9320}.msh .mr .bar i.o{background:#9aa0aa}.mr small{display:block;margin-top:3px;font-size:13.5px;color:#d5d8dc}.mr small b{color:#fff}
+.mr.over small b,.mr.over em{color:#ff8b7f}.msh .mr.over .bar i:not(.o){background:#ff6b5e}.msh .mno{margin-top:9px;color:#ffae52;font-weight:600}

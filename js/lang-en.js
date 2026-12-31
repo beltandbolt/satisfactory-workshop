@@ -2011,6 +2011,13 @@ const EN = {
 "La pièce vient d’une autre usine. Le transport reste à votre choix.":"The part comes from another factory. How it gets here is up to you.",
 "conseillé":"suggested",
 "Toutes les pièces du jeu défilent ici, au hasard.":"Every part in the game passes through here, at random.",
+"Cette usine":"This factory",
+"Vos autres usines ({})":"Your other factories ({})",
+"Avec vos autres usines : {}":"With your other factories: {}",
+"Vos autres usines en prennent déjà trop : la carte ne peut plus tout fournir.":"Your other factories already take too much: the map can no longer supply it all.",
+"Vos autres usines prennent déjà tout : {}.":"Your other factories already take it all: {}.",
+"Tous les filons et puits de la carte, à 100 % de cadence, avec votre foreuse Mk.{}. Vos usines enregistrées dans cette partie comptent aussi, même celles qui restent à bâtir. L’eau est illimitée.":"Every node and well on the map, at 100% clock speed, with your Mk.{} miner. The factories saved in this game also count, even those not built yet. Water is unlimited.",
+"Tous les filons et puits de la carte, à 100 % de cadence, avec la meilleure foreuse. Vos usines enregistrées dans cette partie comptent aussi, même celles qui restent à bâtir. L’eau est illimitée.":"Every node and well on the map, at 100% clock speed, with the best miner. The factories saved in this game also count, even those not built yet. Water is unlimited.",
 };
 // Noms des jalons : les données du jeu sont en anglais, voici leur version française.
 const FR = {

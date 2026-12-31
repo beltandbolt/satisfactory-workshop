@@ -168,8 +168,8 @@ MAN.up = (e, off) => {
   }
   if (k.m !== 'wait') return; const h = k.tap;
   if (MAN.pend?.p) { const from = endOf(MAN.pend.n, MAN.pend.p); if (h?.t === 'port' && h.q.n === from.n) { if (h.q.p === from.p.p) return unpend(); if (!h.q.l) return pendTo(h.q); } return finishWire(from, target(x, y, from)); }
-  if (MAN.pend) { const o = h?.n || h?.q?.n; if (o?.id === MAN.pend.n) return MAN.pend.auto && h.t === 'port' && !h.q.l ? pendTo(h.q) : down(); if (!MAN.pend.auto || o) { const r = reach(x, y, o); if (r || !MAN.pend.auto) return; } }
-  if (h?.t === 'port') return h.q.l ? MAN.pick(h.q.l) : pendTo(h.q); if (h?.t === 'node') return choose(E.sel === h.n.id ? null : h.n.id); if (h && h.l) return MAN.pick(h.l, [x, y]); choose(null);
+  if (MAN.pend) { const o = h?.n || h?.q?.n; if (o?.id === MAN.pend.n) return MAN.pend.auto ? h.t === 'port' && !h.q.l ? pendTo(h.q) : void 0 : down(); if (!MAN.pend.auto || o) { const r = reach(x, y, o); if (r || !MAN.pend.auto) return; } }
+  if (h?.t === 'port') return h.q.l ? MAN.pick(h.q.l) : pendTo(h.q); if (h?.t === 'node') return choose(h.n.id); if (h && h.l) return MAN.pick(h.l, [x, y]); if (!E.sel && !MAN.selL) choose(null); // une fiche ouverte ne se ferme que par son X
 };
 const pendTo = q => { MAN.pend = { n: q.n.id, p: q.p }; select(null); }, unpend = () => { MAN.pend = null; render(); };
 MAN.pick = (l, at) => { E.sel = null; MAN.pend = MAN.hand = null; MAN.selL = l.id; MAN.at = at ? toWorld(...at).map(v => v / CELL) : null; render(); show(l, MAN.at || midOf(l)); };

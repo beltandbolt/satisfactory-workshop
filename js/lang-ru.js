@@ -2255,4 +2255,11 @@ const RU = {
 "La pièce vient d’une autre usine. Le transport reste à votre choix.":"Деталь поступает с другого завода. Способ доставки — на ваш выбор.",
 "conseillé":"рекомендуется",
 "Toutes les pièces du jeu défilent ici, au hasard.":"Здесь в случайном порядке появляются все детали игры.",
+"Cette usine":"Этот завод",
+"Vos autres usines ({})":"Ваши другие заводы ({})",
+"Avec vos autres usines : {}":"Вместе с другими заводами: {}",
+"Vos autres usines en prennent déjà trop : la carte ne peut plus tout fournir.":"Другие заводы уже берут слишком много: карта не может обеспечить всё.",
+"Vos autres usines prennent déjà tout : {}.":"Другие заводы уже забирают всё: {}.",
+"Tous les filons et puits de la carte, à 100 % de cadence, avec votre foreuse Mk.{}. Vos usines enregistrées dans cette partie comptent aussi, même celles qui restent à bâtir. L’eau est illimitée.":"Все месторождения и скважины карты при скорости 100 % с вашим буром Mk.{}. Учитываются и заводы, сохранённые в этой игре, даже ещё не построенные. Вода не ограничена.",
+"Tous les filons et puits de la carte, à 100 % de cadence, avec la meilleure foreuse. Vos usines enregistrées dans cette partie comptent aussi, même celles qui restent à bâtir. L’eau est illimitée.":"Все месторождения и скважины карты при скорости 100 % с лучшим буром. Учитываются и заводы, сохранённые в этой игре, даже ещё не построенные. Вода не ограничена.",
 };

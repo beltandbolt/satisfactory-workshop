@@ -2255,4 +2255,11 @@ const PT = {
 "La pièce vient d’une autre usine. Le transport reste à votre choix.":"A peça vem de outra fábrica. O transporte fica à sua escolha.",
 "conseillé":"sugerido",
 "Toutes les pièces du jeu défilent ici, au hasard.":"Todas as peças do jogo passam por aqui, ao acaso.",
+"Cette usine":"Esta fábrica",
+"Vos autres usines ({})":"As suas outras fábricas ({})",
+"Avec vos autres usines : {}":"Com as suas outras fábricas: {}",
+"Vos autres usines en prennent déjà trop : la carte ne peut plus tout fournir.":"As suas outras fábricas já consomem demais: o mapa não consegue fornecer tudo.",
+"Vos autres usines prennent déjà tout : {}.":"As suas outras fábricas já consomem tudo: {}.",
+"Tous les filons et puits de la carte, à 100 % de cadence, avec votre foreuse Mk.{}. Vos usines enregistrées dans cette partie comptent aussi, même celles qui restent à bâtir. L’eau est illimitée.":"Todos os nós e poços do mapa, a 100 % de velocidade, com a sua mineradora Mk.{}. As fábricas salvas neste jogo também contam, mesmo as que ainda não foram construídas. A água é ilimitada.",
+"Tous les filons et puits de la carte, à 100 % de cadence, avec la meilleure foreuse. Vos usines enregistrées dans cette partie comptent aussi, même celles qui restent à bâtir. L’eau est illimitée.":"Todos os nós e poços do mapa, a 100 % de velocidade, com a melhor mineradora. As fábricas salvas neste jogo também contam, mesmo as que ainda não foram construídas. A água é ilimitada.",
 };

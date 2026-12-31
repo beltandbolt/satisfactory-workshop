@@ -260,9 +260,9 @@ function tap_(x, y, f0) { fsel = f0;
   const best = hit(x, y);
   const g = V.pick(x, y);
   if (route && !route.b) { const n = best?.t === 'n' ? NODES[best.i] : null, p = n ? [n[2], n[3], best.i] : g && [g[0], g[1], -1]; if (!p) return; if (!route.a) route.a = p; else { route.b = p; route.d = Math.max(1, Math.round(Math.hypot(p[0] - route.a[0], p[1] - route.a[1]))); route.up = Math.round(V.R.height(p[0], p[1]) - V.R.height(route.a[0], route.a[1])); } }
-  else if (best?.t && best.t !== 'n') { const o = fsel && fsel[0] === best.t && fsel[1] === best.i; cur = zone = -1; fsel = o ? null : [best.t, best.i]; if (!roomy()) legend = false; drawLegend(); drawCard(); keepIn(); return paint(); }
-  else if (best?.t) { fsel = null; cur = best.i === cur ? -1 : best.i; zone = -1; }
-  else { fsel = null; const z = best ? best.zone : g ? V.Z.biome(g[0], g[1]) : -1; cur = -1; zone = z === zone ? -1 : z; }
+  else if (best?.t && best.t !== 'n') { cur = zone = -1; fsel = [best.t, best.i]; if (!roomy()) legend = false; drawLegend(); drawCard(); keepIn(); return paint(); }
+  else if (best?.t) { fsel = null; cur = best.i; zone = -1; }
+  else { const z = best ? best.zone : g ? V.Z.biome(g[0], g[1]) : -1; if (z < 0 || z === zone) return; fsel = null; cur = -1; zone = z; } // dans le vide ou sur le même biome : la fiche ouverte reste, seul son X la ferme
   if (!roomy() && (cur >= 0 || zone >= 0)) legend = false; drawLegend(); drawCard(); keepIn(); paint();
 }
 const flip = (a, l, on) => { for (const i of l) { const k = a.indexOf(i); if (on && k < 0) a.push(i); if (!on && k >= 0) a.splice(k, 1); } };

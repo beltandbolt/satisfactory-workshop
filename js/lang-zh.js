@@ -2255,4 +2255,11 @@ const ZH = {
 "La pièce vient d’une autre usine. Le transport reste à votre choix.":"该零件来自其他工厂。运输方式由您决定。",
 "conseillé":"建议",
 "Toutes les pièces du jeu défilent ici, au hasard.":"游戏中的所有零件都会在此随机轮换。",
+"Cette usine":"此工厂",
+"Vos autres usines ({})":"您的其他工厂（{}）",
+"Avec vos autres usines : {}":"加上您的其他工厂：{}",
+"Vos autres usines en prennent déjà trop : la carte ne peut plus tout fournir.":"您的其他工厂已占用过多：地图无法再满足全部需求。",
+"Vos autres usines prennent déjà tout : {}.":"您的其他工厂已全部占用：{}。",
+"Tous les filons et puits de la carte, à 100 % de cadence, avec votre foreuse Mk.{}. Vos usines enregistrées dans cette partie comptent aussi, même celles qui restent à bâtir. L’eau est illimitée.":"地图上的所有矿点和资源井，按 100% 时钟速度和您的 {} 级采矿机计算。本存档中已保存的工厂也计算在内，包括尚未建造的。水无限供应。",
+"Tous les filons et puits de la carte, à 100 % de cadence, avec la meilleure foreuse. Vos usines enregistrées dans cette partie comptent aussi, même celles qui restent à bâtir. L’eau est illimitée.":"地图上的所有矿点和资源井，按 100% 时钟速度和最高级采矿机计算。本存档中已保存的工厂也计算在内，包括尚未建造的。水无限供应。",
 };
